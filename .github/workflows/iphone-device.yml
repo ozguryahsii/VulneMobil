@@ -1,0 +1,46 @@
+name: iPhone device build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/mobile/**'
+      - 'contracts/**'
+      - 'scripts/iphone.sh'
+      - '.github/workflows/iphone-device.yml'
+permissions:
+  contents: read
+concurrency:
+  group: iphone-device-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  device:
+    runs-on: macos-15-intel
+    timeout-minutes: 65
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare the Xcode project as a user would
+        run: scripts/iphone.sh --no-open
+      - name: Compile for a real iPhone without signing
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          # As in the Xcode app, none of the script's variables are set here.
+          xcodebuild -workspace VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO -quiet build 2>&1 | tee "$RUNNER_TEMP/compile.log" || { grep -n 'error:' "$RUNNER_TEMP/compile.log" | head -40; exit 1; }
+      - name: Check the built app
+        working-directory: apps/mobile/ios
+        run: |
+          app="$RUNNER_TEMP/build/Build/Products/Release-iphoneos/VulneMobil.app"
+          lipo -archs "$app/VulneMobil" | grep -qx arm64
+          test -s "$app/main.jsbundle"
+          plutil -p "$app/Info.plist" | tee "$RUNNER_TEMP/info.txt"
+          grep -q com.vulnemobil.deneme "$RUNNER_TEMP/info.txt"
+          grep -q 192.168.0.0/16 "$RUNNER_TEMP/info.txt"
+          ! grep -E 'aps-environment|applesignin' VulneMobil/VulneMobil.entitlements
+          grep -A2 '<LaunchAction' VulneMobil.xcodeproj/xcshareddata/xcschemes/VulneMobil.xcscheme | grep -q Release
+      - name: Leave no change in the user's checkout
+        run: git diff --exit-code

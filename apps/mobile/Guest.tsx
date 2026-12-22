@@ -39,7 +39,7 @@ export default function Guest({
     fail(false);
     try {
       let result: Page;
-      if (__DEV__ && mock) {
+      if ((__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") && mock) {
         const { record } = require("./demo") as typeof import("./demo");
         result = {
           items: [2, 1]
