@@ -45,7 +45,7 @@ name: VulneMobil iOS trial with the local server
     centerElement: true
     timeout: 60000
 - tapOn: "Ürün"
-- inputText: "demo"
+- inputText: "Bulut"
 - pressKey: Enter
 - scrollUntilVisible:
     element: "Katalogda ara"
