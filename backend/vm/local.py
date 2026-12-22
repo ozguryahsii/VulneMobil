@@ -9,15 +9,16 @@ ends when its standard input closes, so it never outlives the app that started i
 import argparse
 import json
 import logging
+import os
 import platform
 import secrets
 import shutil
 import signal
 import socket
 import subprocess
-import sys
 import tempfile
 import threading
+import traceback
 from pathlib import Path
 
 import psycopg
@@ -159,7 +160,7 @@ def main() -> None:
         )
         # Signals and a closed stdin both end in one orderly shutdown.
         threading.Thread(target=watch, args=(server,), daemon=True).start()
-        worker = threading.Thread(target=jobs.loop, args=(stop, not args.offline))
+        worker = threading.Thread(target=jobs.loop, args=(stop, not args.offline), daemon=True)
         worker.start()
         ready = {
             "origin": f"http://127.0.0.1:{port}",
@@ -172,7 +173,7 @@ def main() -> None:
 
         serve(server, listener, announce)
         stop.set()
-        worker.join(timeout=20)
+        worker.join(timeout=3)  # an unfinished sync is rolled back and repeated next time
     finally:
         stop.set()
         db.close()
@@ -193,11 +194,25 @@ def serve(server: uvicorn.Server, listener: socket.socket, announce) -> None:
     asyncio.run(run())
 
 
+def leave(*_) -> None:
+    raise SystemExit(0)  # PostgreSQL is stopped in main's finally block
+
+
 def watch(server: uvicorn.Server) -> None:
-    sys.stdin.buffer.read()
+    while os.read(0, 4096):  # not sys.stdin, whose lock would abort the exit
+        pass
     server.should_exit = True
 
 
 if __name__ == "__main__":
+    # Uvicorn takes over SIGINT and SIGTERM while it runs, then raises them again here.
+    signal.signal(signal.SIGTERM, leave)
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
-    main()
+    try:
+        main()
+    except SystemExit as done:
+        os._exit(done.code or 0)
+    except BaseException:
+        traceback.print_exc()
+        os._exit(1)
+    os._exit(0)  # does not wait for a sync still downloading in the background

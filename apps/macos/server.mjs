@@ -135,5 +135,4 @@ export async function bundle() {
   return out;
 }
 
-if (process.argv[1] === import.meta.filename)
-  console.log(await bundle());
+if (process.argv[1] === import.meta.filename) console.log(await bundle());

@@ -193,6 +193,10 @@ export default function Live({
       ))}
     </View>
   );
+  const unitName = (id: string) => {
+    const u = units.find((unit) => unit.id === id);
+    return u ? u.productId + " · " + (u.version ?? "?") : id;
+  };
   const update = (p: Partial<S["Preferences"]>) =>
     run(() => api.preferences({ ...prefs, ...p }));
   function follow(
@@ -228,7 +232,8 @@ export default function Live({
       ),
     );
   }
-  const list = [...feed.items].sort((a, b) => liveRank(a) - liveRank(b));
+  const rank = (c: S["Cve"]) => liveRank(c, findings);
+  const list = [...feed.items].sort((a, b) => rank(a) - rank(b));
   const modes = ["important", "urgent", "digest", "off", "all"] as const;
   const labels = [
     l("Acil ve yüksek", "Urgent and high"),
@@ -264,7 +269,13 @@ export default function Live({
           {detail.matches.map((m) =>
             card(
               <>
-                {t(impact[m.impact] + " · " + priority[m.priority])}
+                {t(
+                  unitName(m.inventoryId) +
+                    " · " +
+                    impact[m.impact] +
+                    " · " +
+                    priority[m.priority],
+                )}
                 {t([...m.reasons, ...m.missing].join(" · "))}
               </>,
               m.inventoryId,
@@ -275,7 +286,7 @@ export default function Live({
             .map((f) =>
               card(
                 <>
-                  {t(f.inventoryId + " · " + findingStatus[f.status])}
+                  {t(unitName(f.inventoryId) + " · " + findingStatus[f.status])}
                   {(["open", "resolved", "deferred"] as const).map((status) => (
                     <View key={status}>
                       {b(
@@ -479,13 +490,13 @@ export default function Live({
           {list.map((c, i) =>
             card(
               <>
-                {(!i || liveRank(c) !== liveRank(list[i - 1])) &&
+                {(!i || rank(c) !== rank(list[i - 1])) &&
                   t(
                     [
                       l("Seni etkileyenler", "Affecting you"),
                       l("Doğrulama gerekiyor", "Check applicability"),
                       l("Genel akış", "General feed"),
-                    ][liveRank(c)],
+                    ][rank(c)],
                     19,
                   )}
                 {t(c.cveId, 14, mint)}
@@ -702,11 +713,21 @@ export default function Live({
     detail?.cveId ?? edit?.id ?? String(tab),
   );
 }
-function liveRank(c: S["Cve"]) {
+/** Installations already handled no longer pull a record to the top. */
+export function liveRank(c: S["Cve"], findings: S["Finding"][]) {
   if (c.status === "withdrawn") return 2;
-  return c.matches.some((m) => m.impact === "affected")
+  const open = c.matches.filter(
+    (m) =>
+      !findings.some(
+        (f) =>
+          f.cveId === c.cveId &&
+          f.inventoryId === m.inventoryId &&
+          f.status !== "open",
+      ),
+  );
+  return open.some((m) => m.impact === "affected")
     ? 0
-    : c.matches.some((m) => m.impact === "possible")
+    : open.some((m) => m.impact === "possible")
       ? 1
       : 2;
 }

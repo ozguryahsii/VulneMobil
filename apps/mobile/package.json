@@ -8,8 +8,9 @@
     "generate": "openapi-typescript ../../contracts/openapi.yaml -o generated.ts",
     "check": "tsc --noEmit && npm test && openapi-typescript ../../contracts/openapi.yaml -o generated.ts --check",
     "start": "expo start --dev-client",
-    "format": "prettier --check app *.tsx publicCache.ts alerts.ts api.ts push.ts demo.ts test.ts *.js",
-    "test:ios": "jest --runInBand"
+    "format": "prettier --check app *.tsx publicCache.ts alerts.ts trial.ts api.ts push.ts demo.ts test.ts *.js",
+    "test:ios": "jest --runInBand",
+    "test:trial": "jest --runInBand --forceExit"
   },
   "keywords": [],
   "author": "",

@@ -9,9 +9,11 @@ if (!__DEV__)
     return new Response(r.status === 204 ? null : r.body, { status: r.status });
   };
 const Demo = __DEV__ ? require("../mobile/DemoScreen").default : null;
+const trial = process.env.EXPO_PUBLIC_TRIAL === "1";
+let origin = process.env.EXPO_PUBLIC_API_URL;
 const api = () =>
   new Api(
-    process.env.EXPO_PUBLIC_API_URL,
+    origin,
     () => window.vm.load(),
     (s) => window.vm.save(s),
   );
@@ -24,12 +26,15 @@ function Desktop() {
   const l = (tr, eng) => (en ? eng : tr);
   useEffect(() => {
     if (!__DEV__) {
-      const a = api();
-      connect(a);
-      window.vm
-        .load()
-        .then((s) => set(s ? "api" : ""))
-        .catch(() => set(""));
+      (async () => {
+        if (trial) {
+          origin = await window.vm.endpoint();
+          if (localStorage.account)
+            await window.vm.account(localStorage.account);
+        }
+        connect(api());
+        set((await window.vm.load()) ? "api" : "");
+      })().catch(() => set(""));
     }
     function keys(e) {
       if (!e.metaKey && !e.ctrlKey) return;
@@ -48,9 +53,13 @@ function Desktop() {
     localStorage.active = id;
     set(id);
   }
-  async function login(provider) {
+  async function login(provider, account) {
     wait(true);
     try {
+      if (account) {
+        await window.vm.account(account);
+        localStorage.account = account;
+      }
       await client.login(provider, (nonce) =>
         window.vm.identity(provider, nonce),
       );
@@ -116,6 +125,21 @@ function Desktop() {
               {l(
                 "DEMO · KURGUSAL VERİ · YEREL KAYIT",
                 "DEMO · SAMPLE DATA · LOCAL ONLY",
+              )}
+            </small>
+          </>
+        ) : trial ? (
+          <>
+            <button onClick={() => login("apple", "a")}>
+              {l("Test hesabı A ile gir", "Sign in as test account A")}
+            </button>
+            <button onClick={() => login("apple", "b")}>
+              {l("Test hesabı B ile gir", "Sign in as test account B")}
+            </button>
+            <small>
+              {l(
+                "DENEME · GERÇEK CVE KAYITLARI · SUNUCU BU MAC'TE",
+                "TRIAL · REAL CVE RECORDS · SERVER ON THIS MAC",
               )}
             </small>
           </>

@@ -5,5 +5,12 @@ contextBridge.exposeInMainWorld("vm", {
   open: (url) => ipcRenderer.invoke("open", url),
   identity: (provider, nonce) =>
     ipcRenderer.invoke("identity", provider, nonce),
+  account: (id) => ipcRenderer.invoke("account", id),
+  endpoint: () => ipcRenderer.invoke("endpoint"),
+  changed: (fn) => {
+    const listener = () => fn();
+    ipcRenderer.on("changed", listener);
+    return () => ipcRenderer.off("changed", listener);
+  },
   request: (url, opts) => ipcRenderer.invoke("request", url, opts),
 });

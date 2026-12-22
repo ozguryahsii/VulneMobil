@@ -1,5 +1,7 @@
 module.exports = {
   preset: "jest-expo/ios",
-  testMatch: ["**/ios.test.js"],
-  testTimeout: 15000,
+  testMatch: [
+    process.env.VM_TRIAL_ORIGIN ? "**/trial.test.js" : "**/ios.test.js",
+  ],
+  testTimeout: 40000,
 };

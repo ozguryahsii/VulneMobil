@@ -2,6 +2,7 @@ import { packager } from "@electron/packager";
 import icons from "png2icons";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { bundle } from "./server.mjs";
 const version = JSON.parse(
   readFileSync("node_modules/electron/package.json"),
 ).version;
@@ -24,6 +25,10 @@ writeFileSync(
   "dist/icon.icns",
   icons.createICNS(readFileSync("../../assets/icon.png"), icons.BILINEAR, 0),
 );
+const trial = JSON.parse(readFileSync("dist/package.json")).trial;
+if (trial && arch !== process.arch)
+  throw Error("The trial server is built for this computer only");
+const extraResource = trial ? [await bundle()] : [];
 await packager({
   dir: "dist",
   name: "VulneMobil",
@@ -34,6 +39,7 @@ await packager({
   electronVersion: version,
   electronZipDir,
   asar: true,
+  extraResource,
   prune: false,
   icon: "dist/icon.icns",
   out: "out",

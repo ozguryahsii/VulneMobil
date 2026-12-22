@@ -1,0 +1,102 @@
+// Drives the real trial app with its real server. No CVE source is contacted.
+//   VM_APP=path/to/VulneMobil node trial.mjs
+import { _electron as electron } from "playwright-core";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import assert from "node:assert/strict";
+const profile = mkdtempSync(join(tmpdir(), "vm-trial-"));
+async function open() {
+  const app = await electron.launch({
+    executablePath: resolve(process.env.VM_APP),
+    args: [
+      ...(process.env.VM_APP_DIR ? [process.env.VM_APP_DIR] : []),
+      ...(process.platform === "linux"
+        ? ["--no-sandbox", "--password-store=basic"]
+        : ["--use-mock-keychain"]),
+      "--user-data-dir=" + profile,
+    ],
+    env: { ...process.env, VM_TRIAL_OFFLINE: "1" },
+    timeout: 60000,
+  });
+  // Only for running this check without a Mac: Linux here has no key store.
+  if (process.platform === "linux")
+    await app.evaluate(({ safeStorage }) =>
+      safeStorage.setUsePlainTextEncryption(true),
+    );
+  return app;
+}
+const step = (app, label) =>
+  app.evaluate(
+    ({ Menu }, name) =>
+      Menu.getApplicationMenu()
+        .items.find((i) => i.label === "Deneme")
+        .submenu.items.find((i) => i.label === name)
+        .click(),
+    label,
+  );
+let app = await open();
+try {
+  let page = await app.firstWindow();
+  page.setDefaultTimeout(15000);
+  page.on("dialog", (d) => d.accept());
+  const click = (name) => page.getByText(name, { exact: true }).first().click();
+  await page.getByText("Test hesabı A ile gir").waitFor();
+  await page.screenshot({ path: "out/trial-welcome.png" });
+  await click("Misafir olarak göz at");
+  await page.getByText("CVE-2099-1001").waitFor();
+  await click("Kişiselleştirmek için giriş yap");
+
+  await click("Test hesabı A ile gir");
+  await click("Envanter");
+  await page.getByLabel("Ürün").fill("Örnek");
+  await click("Katalogda ara");
+  await click("Kullanıyorum");
+  await click("Düzenle");
+  await page.getByLabel("Sürüm", { exact: true }).fill("4.2.1");
+  await click("Kaydet");
+  await page.getByText("demo · 4.2.1").waitFor();
+  await step(app, "Kurgusal CVE yayımla");
+  await page.waitForTimeout(1500);
+  await click("Yenile");
+  await click("Uyarılar");
+  await page.getByText(/CVE-2099-1002/).waitFor();
+  await page.screenshot({ path: "out/trial-alert.png" });
+  await click("Aç");
+  await page.getByText(/4\.2\.1 · Etkileniyor/).waitFor();
+  await page.screenshot({ path: "out/trial-detail.png" });
+
+  // A second account sees none of it.
+  await click("Hesap");
+  await click("Çıkış yap");
+  await click("Test hesabı B ile gir");
+  await click("Uyarılar");
+  await page.getByText("Uyarı yok").waitFor();
+  await click("Hesap");
+  await click("Çıkış yap");
+  await page.getByText("Test hesabı A ile gir").waitFor();
+  await click("Test hesabı A ile gir");
+  await click("Envanter");
+  await page.getByText("demo · 4.2.1").waitFor();
+
+  // Data and session survive a restart, and the server left with the app.
+  const origin = await page.evaluate(() => window.vm.endpoint());
+  assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
+  await app.close();
+  await assert.rejects(fetch(origin + "/healthz"));
+  app = await open();
+  page = await app.firstWindow();
+  page.setDefaultTimeout(15000);
+  await click("Envanter");
+  await page.getByText("demo · 4.2.1").waitFor();
+  console.log("Trial app passed");
+} catch (e) {
+  await app
+    .windows()[0]
+    ?.screenshot({ path: "out/trial-failure.png" })
+    .catch(() => {});
+  throw e;
+} finally {
+  await app.close();
+  rmSync(profile, { recursive: true, force: true });
+}

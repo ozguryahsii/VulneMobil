@@ -36,3 +36,46 @@ jobs:
           name: desktop-ui
           path: apps/macos/out/screens/
           retention-days: 7
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pip install uv
+      - run: uv sync --locked
+      - run: uv run ruff format --check
+      - run: uv run ruff check
+      - name: The trial server uses the locked versions
+        run: |
+          uv export -q --no-dev --no-emit-project --format requirements-txt -o requirements.txt
+          git diff --exit-code requirements.txt
+      - name: Tests on real PostgreSQL
+        env:
+          VM_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/vm_test
+        run: uv run pytest -q
+      - name: Celery and Redis run the schedule
+        env:
+          VM_ENV: test
+          VM_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/vm_celery
+          VM_PUBLIC_ORIGIN: http://127.0.0.1:8787
+        run: uv run python tests/celery_check.py
+      - name: Mac trial server with the iPhone screens
+        run: |
+          (cd ../apps/mobile && npm ci --no-audit --no-fund)
+          node ../apps/macos/server.mjs
+          ../scripts/check-trial.sh

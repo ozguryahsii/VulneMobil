@@ -67,7 +67,13 @@ export function theme(light = false) {
             VulneMobil
           </div>
           <nav>{footer}</nav>
-          <small>{__DEV__ ? "DEMO  ·  LOCAL" : "API  ·  HTTPS"}</small>
+          <small>
+            {__DEV__
+              ? "DEMO  ·  LOCAL"
+              : process.env.EXPO_PUBLIC_TRIAL === "1"
+                ? "DENEME  ·  BU MAC"
+                : "API  ·  HTTPS"}
+          </small>
         </aside>
         <main key={key}>
           <div className="column">{children}</div>

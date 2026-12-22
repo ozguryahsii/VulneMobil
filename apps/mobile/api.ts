@@ -1,4 +1,5 @@
 import type { components } from "./generated";
+import { isTrialOrigin } from "./trial";
 type S = components["schemas"];
 export interface Feed {
   list(): Promise<S["Cve"][]>;
@@ -40,7 +41,11 @@ export class Api implements Feed {
     private load: () => Promise<S["Session"] | null>,
     private save: (session: S["Session"] | null) => Promise<void>,
   ) {
-    if (!base.startsWith("https://")) throw Error("HTTPS API gerekli");
+    if (
+      !base.startsWith("https://") &&
+      !(process.env.EXPO_PUBLIC_TRIAL === "1" && isTrialOrigin(base))
+    )
+      throw Error("HTTPS API gerekli");
   }
   async call<T>(
     path: string,

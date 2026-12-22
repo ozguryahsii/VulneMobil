@@ -11,14 +11,19 @@ import * as Secure from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Live from "../Live";
 import { Api } from "../api";
+import TrialEntry, { type Saved } from "../TrialEntry";
+import { trialIdentity, type TrialServer } from "../trial";
 import { theme } from "../ui";
 const mock =
   (__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") &&
   process.env.EXPO_PUBLIC_MODE !== "api";
+const trial = process.env.EXPO_PUBLIC_TRIAL === "1" && !mock;
 const session = "vm-session";
+const trialKey = "vm-trial";
+let server: (Saved & Partial<TrialServer>) | null = null;
 const api = () =>
   new Api(
-    process.env.EXPO_PUBLIC_API_URL || "",
+    (trial ? server?.origin : process.env.EXPO_PUBLIC_API_URL) || "",
     async () => JSON.parse((await Secure.getItemAsync(session)) || "null"),
     (s) =>
       s
@@ -29,6 +34,10 @@ async function identity(
   provider: "apple" | "google",
   nonce: string,
 ): Promise<string> {
+  if (trial) {
+    if (!server?.account) throw Error("401");
+    return trialIdentity(server as TrialServer, nonce);
+  }
   if (provider === "apple") {
     const a = await Apple.signInAsync({ nonce });
     if (a.identityToken) return a.identityToken;
@@ -55,14 +64,21 @@ export default function Home() {
   }
   useEffect(() => {
     (async () => {
+      if (trial)
+        server = JSON.parse((await Secure.getItemAsync(trialKey)) || "null");
       if (mock) set((await AsyncStorage.getItem("active")) || "");
-      else if (await Secure.getItemAsync(session)) await feed();
+      else if ((!trial || server) && (await Secure.getItemAsync(session)))
+        await feed();
       else set("");
     })().catch((e) => {
       set("");
       Alert.alert(String(e));
     });
   }, []);
+  async function connect(next: Saved & Partial<TrialServer>) {
+    server = next;
+    await Secure.setItemAsync(trialKey, JSON.stringify(next));
+  }
   async function login(provider: "apple" | "google") {
     if (mock)
       return Alert.alert(
@@ -143,23 +159,38 @@ export default function Home() {
           }}
         />
       </View>
-      {button(
-        en ? "Browse as guest" : "Misafir olarak göz at",
-        () => visit(true),
-        true,
+      {trial ? (
+        <TrialEntry
+          en={en}
+          saved={server}
+          browse={(next) => connect(next).then(() => visit(true))}
+          login={async (next) => {
+            await connect(next);
+            await api().login("apple", (nonce) => identity("apple", nonce));
+            feed();
+          }}
+        />
+      ) : (
+        <>
+          {button(
+            en ? "Browse as guest" : "Misafir olarak göz at",
+            () => visit(true),
+            true,
+          )}
+          <Apple.AppleAuthenticationButton
+            buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
+            buttonStyle={Apple.AppleAuthenticationButtonStyle.WHITE}
+            cornerRadius={12}
+            style={{ height: 50 }}
+            onPress={() => login("apple")}
+          />
+          <GoogleSigninButton
+            style={{ width: "100%", height: 54 }}
+            size={GoogleSigninButton.Size.Wide}
+            onPress={() => login("google")}
+          />
+        </>
       )}
-      <Apple.AppleAuthenticationButton
-        buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
-        buttonStyle={Apple.AppleAuthenticationButtonStyle.WHITE}
-        cornerRadius={12}
-        style={{ height: 50 }}
-        onPress={() => login("apple")}
-      />
-      <GoogleSigninButton
-        style={{ width: "100%", height: 54 }}
-        size={GoogleSigninButton.Size.Wide}
-        onPress={() => login("google")}
-      />
       {mock &&
         button(
           en ? "Try demo account" : "Demo hesabıyla dene",

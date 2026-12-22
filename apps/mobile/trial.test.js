@@ -1,0 +1,134 @@
+// Drives the iPhone trial screens against a running local server:
+//   EXPO_PUBLIC_TRIAL=1 EXPO_PUBLIC_MODE=api VM_TRIAL_ORIGIN=... VM_TRIAL_CODE=... npm run test:trial
+import React from "react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react-native";
+import * as Notifications from "expo-notifications";
+import Home from "./app/index";
+import { trialOrigin } from "./trial";
+const mockStore = new Map();
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: async (k) => mockStore.get(k) ?? null,
+  setItemAsync: async (k, v) => void mockStore.set(k, v),
+  deleteItemAsync: async (k) => void mockStore.delete(k),
+}));
+jest.mock("@react-native-async-storage/async-storage", () =>
+  require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
+);
+jest.mock("expo-crypto", () => ({
+  randomUUID: () => require("node:crypto").randomUUID(),
+}));
+jest.mock("expo-apple-authentication", () => ({
+  AppleAuthenticationButton: () => null,
+}));
+jest.mock("@react-native-google-signin/google-signin", () => ({
+  GoogleSigninButton: () => null,
+}));
+jest.mock("expo-notifications", () => ({
+  setNotificationHandler: jest.fn(),
+  getPermissionsAsync: async () => ({ granted: true }),
+  addNotificationResponseReceivedListener: () => ({ remove() {} }),
+  addPushTokenListener: () => ({ remove() {} }),
+  getLastNotificationResponseAsync: async () => null,
+  getDevicePushTokenAsync: jest.fn(),
+  scheduleNotificationAsync: jest.fn(async () => "id"),
+}));
+jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaView: require("react-native").View,
+}));
+// React Native's own fetch needs a device; Node's reaches the real server.
+const http = require("node:http");
+global.fetch = (url, opts = {}) =>
+  new Promise((resolve, reject) => {
+    const req = http.request(
+      url,
+      { method: opts.method, headers: opts.headers },
+      (res) => {
+        let text = "";
+        res.on("data", (part) => (text += part));
+        res.on("end", () =>
+          resolve({
+            status: res.statusCode,
+            ok: res.statusCode < 300,
+            json: async () => JSON.parse(text),
+          }),
+        );
+      },
+    );
+    req.on("error", reject);
+    req.end(opts.body);
+  });
+const slow = { timeout: 10000 };
+const tap = async (text) =>
+  fireEvent.press((await screen.findAllByText(text, {}, slow))[0]);
+const step = (name) =>
+  fetch(process.env.VM_TRIAL_ORIGIN + "/trial/step", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ step: name, code: process.env.VM_TRIAL_CODE }),
+  });
+
+test("Only local addresses are accepted", () => {
+  expect(trialOrigin(" 192.168.1.20 ")).toBe("http://192.168.1.20:8787");
+  expect(trialOrigin("http://Mac-Studio.local:9000/")).toBe(
+    "http://mac-studio.local:9000",
+  );
+  for (const bad of [
+    "",
+    "example.com",
+    "https://192.168.1.2",
+    "8.8.8.8",
+    "172.32.0.1",
+    "10.0.0.1@example.com",
+    "10.0.0.1/x",
+  ])
+    expect(trialOrigin(bad)).toBeNull();
+});
+test("Pair, add a product, get a local notification, stay isolated", async () => {
+  await step("reset");
+  render(<Home />);
+  fireEvent.changeText(
+    await screen.findByLabelText("Mac adresi"),
+    process.env.VM_TRIAL_ORIGIN,
+  );
+  fireEvent.changeText(screen.getByLabelText("Eşleştirme kodu"), "WRONG-CODE");
+  await tap("Test hesabı A ile gir");
+  await screen.findByText(/Eşleştirme kodu yanlış/, {}, slow);
+  fireEvent.changeText(
+    screen.getByLabelText("Eşleştirme kodu"),
+    process.env.VM_TRIAL_CODE.toLowerCase(),
+  );
+  await tap("Test hesabı A ile gir");
+  await tap("Envanter");
+  fireEvent.changeText(screen.getByLabelText("Ürün"), "Örnek");
+  await tap("Katalogda ara");
+  await tap("Kullanıyorum");
+  await tap("Düzenle");
+  fireEvent.changeText(await screen.findByLabelText("Sürüm"), "4.2.1");
+  await tap("Kaydet");
+  await screen.findByText("demo · 4.2.1", {}, slow);
+  await step("publish");
+  await waitFor(
+    () => expect(Notifications.scheduleNotificationAsync).toHaveBeenCalled(),
+    slow,
+  );
+  const [{ content }] = Notifications.scheduleNotificationAsync.mock.calls[0];
+  expect(content.data.alertId).toBeTruthy();
+  expect(JSON.stringify(content)).not.toMatch(/CVE|demo|4\.2/);
+  expect(Notifications.getDevicePushTokenAsync).not.toHaveBeenCalled();
+  await tap("Uyarılar");
+  await tap("Yenile");
+  await screen.findByText(/CVE-2099-1002/, {}, slow);
+  await tap("Aç");
+  await screen.findByText(/4\.2\.1 · Etkileniyor/, {}, slow);
+
+  await tap("Hesap");
+  await tap("Çıkış yap");
+  await tap("Test hesabı B ile gir");
+  await tap("Uyarılar");
+  await screen.findByText("Uyarı yok", {}, slow);
+});

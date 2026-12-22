@@ -2,14 +2,17 @@ import { build } from "esbuild";
 import { resolve } from "node:path";
 import { copyFileSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 const endpoint = process.env.VM_API_URL || "";
+// The trial app starts its own server, so its address is known only at run time.
+const trial = process.env.VM_TRIAL === "1";
+if (trial && endpoint) throw Error("VM_TRIAL excludes VM_API_URL");
 if (
   endpoint &&
   (!endpoint.startsWith("https://") || new URL(endpoint).origin !== endpoint)
 )
   throw Error("VM_API_URL must be a canonical HTTPS origin");
 mkdirSync("dist", { recursive: true });
-const demo = !endpoint;
-for (const file of ["main.cjs", "preload.cjs", "style.css"])
+const demo = !endpoint && !trial;
+for (const file of ["main.cjs", "server.cjs", "preload.cjs", "style.css"])
   copyFileSync(file, "dist/" + file);
 for (const file of ["welcome.png", "icon.png"])
   copyFileSync("../../assets/" + file, "dist/" + file);
@@ -21,6 +24,7 @@ writeFileSync(
     version: "1.0.0",
     main: "main.cjs",
     endpoint,
+    trial,
   }),
 );
 writeFileSync(
@@ -41,7 +45,7 @@ await build({
     __DEV__: String(demo),
     "process.env.NODE_ENV": '"production"',
     "process.env.EXPO_PUBLIC_API_URL": JSON.stringify(endpoint),
-    "process.env.EXPO_PUBLIC_TRIAL": '""',
+    "process.env.EXPO_PUBLIC_TRIAL": JSON.stringify(trial ? "1" : ""),
   },
   alias: {
     react: resolve("node_modules/react"),
@@ -61,5 +65,6 @@ await build({
     },
   ],
 });
-if (!demo && readFileSync("dist/app.js", "utf8").includes("CVE-2099-"))
+// Trial builds keep the shared sample screens; released builds must not.
+if (endpoint && readFileSync("dist/app.js", "utf8").includes("CVE-2099-"))
   throw Error("Demo records in API bundle");

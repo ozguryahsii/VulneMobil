@@ -4,6 +4,16 @@ import * as Store from "expo-secure-store";
 import { Api } from "./api";
 import type { components } from "./generated";
 const name = "vm-device-id";
+const trial = process.env.EXPO_PUBLIC_TRIAL === "1";
+// Without a handler iOS shows nothing while the app is open.
+N.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
 export async function register(client: Api, ask = false) {
   let permission = await N.getPermissionsAsync();
   if (ask && permission.canAskAgain && !permission.granted)
@@ -12,6 +22,7 @@ export async function register(client: Api, ask = false) {
     await unregister(client);
     return false;
   }
+  if (trial) return true;
   const id = (await Store.getItemAsync(name)) ?? Crypto.randomUUID();
   await Store.setItemAsync(name, id);
   const token = await N.getDevicePushTokenAsync();
@@ -28,6 +39,43 @@ export async function unregister(client: Api) {
     await client.device(id);
     await Store.deleteItemAsync(name);
   }
+}
+/** Trial builds have no Apple push, so they ask the Mac while the app is open. */
+function poll(client: Api) {
+  let since = new Date().toISOString(),
+    pending = false;
+  const seen = new Set<string>();
+  const timer = setInterval(async () => {
+    if (pending) return;
+    pending = true;
+    try {
+      if (!(await N.getPermissionsAsync()).granted) return;
+      const page = await client.call<
+        components["schemas"]["DesktopNotifications"]
+      >("desktop/notifications?since=" + encodeURIComponent(since));
+      for (const alertId of page.alertIds) {
+        if (seen.has(alertId)) continue;
+        seen.add(alertId);
+        await N.scheduleNotificationAsync({
+          content: {
+            title: "VulneMobil",
+            body:
+              client.language === "en"
+                ? "A new alert needs your attention."
+                : "Kontrol etmen gereken yeni bir uyarı var.",
+            data: { alertId },
+          },
+          trigger: null,
+        });
+      }
+      since = page.asOf;
+    } catch {
+      /* The next round asks again. */
+    } finally {
+      pending = false;
+    }
+  }, 5000);
+  return () => clearInterval(timer);
 }
 export function observe(
   client: Api,
@@ -53,8 +101,10 @@ export function observe(
   const token = N.addPushTokenListener(() => register(client).catch(fail));
   N.getLastNotificationResponseAsync().then(handle).catch(fail);
   register(client).catch(fail);
+  const stop = trial ? poll(client) : undefined;
   return () => {
     active = false;
+    stop?.();
     response.remove();
     token.remove();
   };

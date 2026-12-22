@@ -80,8 +80,10 @@ export function observe(api, show, fail) {
     }
   }
   const timer = setInterval(poll, 30000);
+  const off = window.vm?.changed(poll);
   return () => {
     stopped = true;
+    off?.();
     clearInterval(timer);
   };
 }
