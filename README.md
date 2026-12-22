@@ -2,9 +2,16 @@
 
 Kullandığın ürünlerin güvenlik açıklarını, önceliklerini ve doğrulanmış çözümlerini takip et. Genel akış misafirlere açık. Kişisel uyarılar için hesap gerekir, envanter isteğe bağlıdır.
 
-**Geliştirme sürümü.** Demo kurgusal verilerle çalışır. Canlı hizmetin kurulumu ve gerçek sağlayıcı doğrulaması bekleniyor. Gerçek envanter veya gizli anahtar girmeyin.
+## Hemen dene
 
-[Claude devir belgesi](docs/CLAUDE_HANDOFF.md) · [Test sonuçları](docs/TEST_REPORT.md) · [API 1.4.0](contracts/openapi.yaml) · [Mac kurulum notları](docs/MAC.md) · [İş akışları](https://github.com/ozguryahsii/VulneMobil/actions)
+| Cihaz | Komut | Ayrıntı |
+|---|---|---|
+| Mac | `scripts/mac.sh` | [Mac belgesi](docs/MAC.md). Sunucu uygulamanın içinde çalışır, gerçek CVE kayıtlarını indirir |
+| iPhone | `scripts/iphone.sh` | [iPhone belgesi](docs/IPHONE.md). Mac'teki sunucuya bağlanır |
+
+**Deneme sürümü.** Seçilmiş bir sunucu yok, Apple ve Google girişi ile APNs gerçek hesaplarla denenmedi. Demo kipi kurgusal verilerle çalışır. Gerçek envanter veya gizli anahtar girmeyin.
+
+[Claude devir belgesi](docs/CLAUDE_HANDOFF.md) · [Test sonuçları](docs/TEST_REPORT.md) · [Sunucu](backend/README.md) · [Sunucu teslim raporu](docs/BACKEND_RETURN.md) · [API 1.4.0](contracts/openapi.yaml) · [Mac kurulum notları](docs/MAC.md) · [İş akışları](https://github.com/ozguryahsii/VulneMobil/actions)
 
 ![Masaüstü demo karşılama ekranı](docs/screens/welcome.png)
 

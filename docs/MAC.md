@@ -1,8 +1,44 @@
 # VulneMobil · Mac
 
-## İlk kullanım
+## Deneme sürümü: gerçek CVE kayıtları, kendi Mac'inde çalışan sunucu
 
-Geliştirme uygulaması açıldığında **Misafir olarak göz at** ile genel kayıtları ve ayrıntıları inceleyebilirsin. **Demo hesabıyla dene** seçeneği kişisel ekranları sentetik verilerle açar. Demo hesabı ve ayarlar aynı bilgisayardaki uygulama profiline kaydedilir. Gerçek veri girmeyin.
+Gereken tek araç Node 22 veya üstü. Proje klasöründe çalıştır:
+
+```sh
+scripts/mac.sh
+```
+
+Uygulama derlenir, `~/Applications/VulneMobil Deneme.app` olarak kurulur ve açılır. Sunucu ve veritabanı uygulamanın içindedir, uygulamayla birlikte açılır ve kapanır. İnternete açılmaz, başka bir yere kurulum yapmaz.
+
+1. İlk açılışta son üç günün CVE kayıtları ile CISA'nın aktif istismar listesi iner. Yaklaşık bir dakika sonra **Ara** veya **Yenile** ile akış dolar.
+2. **Test hesabı A** ve **B** ile gir. İkisinin envanteri, uyarıları ve tercihleri ayrıdır. Apple ve Google girişi bu sürümde yoktur.
+3. Hesap sekmesinden **Bildirimleri aç**'ı seç.
+4. Envanter'de **Örnek** ürününü arayıp ekle, sürümünü `4.2.1` yap. Üst menüdeki **Deneme** ile olayları sırayla dene:
+
+| Deneme menüsü | Ne görmelisin |
+|---|---|
+| Kurgusal CVE yayımla | Birkaç saniye içinde bildirim, Uyarılar'da tek kayıt |
+| Üretici yama yayımladı | Kaydın çözümü 4.2.4 olur, tek bir yama uyarısı gelir |
+| Aktif istismar doğrulandı | Öncelik Yüksek iken Acil olur ve ayrı bir uyarı gelir |
+| Kaynaklar çelişiyor, Kaynağa ulaşılamıyor, Kayıt geri çekildi | Kayıt ayrıntısındaki durum değişir |
+| Kurgusal kayıtları başa al | Senaryo baştan başlar |
+
+Olaydan sonra açık ekranı **Yenile** ile güncelle.
+
+### iPhone'u bağlama
+
+**Deneme > iPhone erişimi**'ni işaretle. Açılan pencerede Mac'in adresi ve eşleştirme kodu yazar. iPhone uygulamasında bu ikisini gir ([iPhone kurulumu](IPHONE.md)). Mac uygulaması açık kalmalı ve iki cihaz aynı Wi-Fi ağında olmalı. macOS gelen bağlantılar için sorarsa izin ver. İşareti kaldırınca ya da uygulama kapanınca erişim biter.
+
+### Sorun olursa
+
+- **Deneme > Sunucu kayıtlarını aç** sunucunun kaydını gösterir. Kayıtta anahtar veya envanter bulunmaz.
+- Her şeyi silmek için uygulamayı kapat ve `~/Library/Application Support/VulneMobil` klasörünü sil.
+- Yeniden derledikten sonra macOS, Anahtar Zinciri için bir kez izin isteyebilir. Uygulama noter onaylı olmadığından bu beklenen bir sorudur.
+- GitHub Actions'tan indirilen zip'i Gatekeeper engelleyebilir. `scripts/mac.sh` ile derlenen uygulamada bu sorun olmaz.
+
+## Örnek verili demo
+
+Geliştirme uygulaması `npm start` ile açıldığında **Misafir olarak göz at** ile genel kayıtları ve ayrıntıları inceleyebilirsin. **Demo hesabıyla dene** seçeneği kişisel ekranları sentetik verilerle açar. Demo hesabı ve ayarlar aynı bilgisayardaki uygulama profiline kaydedilir. Gerçek veri girmeyin.
 
 - ⌘1, ⌘2, ⌘3 ve ⌘4 ile Akış, Envanter, Uyarılar ve Hesap arasında geçiş yapın.
 - ⌘F ekrandaki ilk arama veya giriş alanına odaklanır.

@@ -15,6 +15,9 @@ on:
       - '.github/workflows/mac.yml'
 permissions:
   contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   mac:
     strategy:

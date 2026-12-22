@@ -63,8 +63,24 @@ try {
   await page.getByText(/CVE-2099-1002/).waitFor();
   await page.screenshot({ path: "out/trial-alert.png" });
   await click("Aç");
-  await page.getByText(/4\.2\.1 · Etkileniyor/).waitFor();
+  await page.getByText(/4\.2\.1 · Etkileniyor · Yüksek/).waitFor();
   await page.screenshot({ path: "out/trial-detail.png" });
+
+  // Later events change the open record without repeating an alert.
+  await step(app, "Aktif istismar doğrulandı");
+  await page.waitForTimeout(1500);
+  await click("Yenile");
+  await page.getByText(/4\.2\.1 · Etkileniyor · Acil/).waitFor();
+  for (const _ of [1, 2]) {
+    await step(app, "Üretici yama yayımladı");
+    await page.waitForTimeout(1500);
+  }
+  await click("Yenile");
+  await page.getByText("Yama var", { exact: true }).waitFor();
+  await click("Uyarılar");
+  const fixed = page.getByText("Doğrulanmış çözüm yayımlandı.");
+  await fixed.first().waitFor();
+  assert.equal(await fixed.count(), 1);
 
   // A second account sees none of it.
   await click("Hesap");
