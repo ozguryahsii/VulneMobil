@@ -1,0 +1,47 @@
+appId: com.vulnemobil.app
+name: VulneMobil iOS demo TR
+---
+# Start with the development client connected to Metro and demo A signed out.
+- scrollUntilVisible:
+    element: "Demo hesabıyla dene"
+- tapOn: "Demo hesabıyla dene"
+- tapOn: "Şimdilik atla"
+- scrollUntilVisible:
+    element: "Kullanıyorum"
+- tapOn: "Kullanıyorum"
+- assertVisible: "Takibe alındı"
+- takeScreenshot: 01-inventory
+- scrollUntilVisible:
+    element: "Yeni CVE yayımla"
+- tapOn: "Yeni CVE yayımla"
+- scrollUntilVisible:
+    element: ".*Sürümünü doğrula.*"
+- takeScreenshot: 02-possible
+- scrollUntilVisible:
+    element: "Düzenle"
+- tapOn: "Düzenle"
+- tapOn: "Sürüm"
+- inputText: "4.2.1"
+- hideKeyboard
+- tapOn: "İnternete açık.*"
+- tapOn: "Kaydet"
+- scrollUntilVisible:
+    element: ".*4.2.1.*Acil.*"
+- takeScreenshot: 03-urgent
+- scrollUntilVisible:
+    element: ".*Çözüm gelince bildir"
+- tapOn: ".*Çözüm gelince bildir"
+- scrollUntilVisible:
+    element: "Üretici yama yayımladı"
+- tapOn: "Üretici yama yayımladı"
+- tapOn: "Üretici yama yayımladı"
+- tapOn: "Uyarılar.*"
+- assertVisible: "Yama var.*4.2.4"
+- takeScreenshot: 04-inbox
+- tapOn:
+    text: "Kaydı aç"
+    index: 0
+- assertVisible: "CVE-2099-1002"
+- scrollUntilVisible:
+    element: "Yama var.*4.2.4"
+- takeScreenshot: 05-solution

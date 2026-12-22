@@ -1,0 +1,93 @@
+import React from "react";
+import { Text, Pressable, View, ScrollView, TextInput } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+export function theme(light = false) {
+  const bg = light ? "#F2F6FA" : "#01072a",
+    panel = light ? "white" : "#101E40",
+    ink = light ? "#101B38" : "#F7FAFF",
+    mint = light ? "#00685D" : "#56E2C9",
+    gold = "#FFD128";
+  const text = (label: string, size = 16, color = ink) => (
+    <Text
+      selectable
+      style={{
+        color,
+        fontSize: size,
+        fontWeight: size >= 18 ? "800" : "500",
+        lineHeight: size * 1.36,
+      }}
+    >
+      {label}
+    </Text>
+  );
+  const button = (label: string, onPress: () => void, primary = false) => (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        opacity: pressed ? 0.6 : 1,
+        minHeight: 46,
+        justifyContent: "center",
+        alignItems: "center",
+        borderRadius: 15,
+        backgroundColor: primary ? gold : light ? "#E2EAF6" : "#1A3058",
+        padding: 10,
+      })}
+    >
+      <Text
+        style={{
+          color: primary ? "#101B38" : ink,
+          fontWeight: "700",
+          textAlign: "center",
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+  const card = (children: React.ReactNode, key?: string | number) => (
+    <View
+      key={key}
+      style={{ backgroundColor: panel, borderRadius: 22, padding: 18, gap: 12 }}
+    >
+      {children}
+    </View>
+  );
+  const field = (
+    placeholder: string,
+    value: string,
+    onChangeText: (s: string) => void,
+  ) => (
+    <TextInput
+      accessibilityLabel={placeholder}
+      style={{
+        color: ink,
+        borderColor: mint,
+        borderWidth: 1,
+        borderRadius: 14,
+        padding: 13,
+        minHeight: 48,
+        fontSize: 17,
+      }}
+      placeholderTextColor={light ? "#526180" : "#A9B9D6"}
+      {...{ placeholder, value, onChangeText }}
+    />
+  );
+  const screen = (
+    children: React.ReactNode,
+    footer?: React.ReactNode,
+    key?: string,
+  ) => (
+    <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
+      <ScrollView
+        key={key}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: 18, gap: 15, flexGrow: 1 }}
+      >
+        {children}
+      </ScrollView>
+      {footer}
+    </SafeAreaView>
+  );
+  return { text, button, card, field, screen, mint, ink };
+}

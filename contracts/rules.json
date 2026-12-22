@@ -1,0 +1,13 @@
+[
+[{"version":"4.1.9"},"excluded","info"],
+[{"version":"4.2.0"},"affected","high"],
+[{"version":"4.2.3","internet":true},"affected","urgent"],
+[{"version":"4.2.4","kev":true},"excluded","info"],
+[{"version":"4.2.1","differentPlatform":true},"excluded","info"],
+[{"version":"4.2.1","conflict":true},"possible","check"],
+[{"version":"4.2.1","kev":true,"score":null},"affected","urgent"],
+[{"version":"4.2.1","score":null},"affected","review"],
+[{"version":null},"possible","check"],
+[{"version":"unknown","score":6},"possible","review"],
+[{"followingOnly":true},"none","info"]
+]

@@ -1,0 +1,46 @@
+{
+  "cveId": "CVE-2099-1002",
+  "title": "DEMO • Örnek Bulut Geçidi",
+  "summary": "DEMO",
+  "publishedAt": "2026-01-01T12:00:00Z",
+  "modifiedAt": "2026-01-01T12:00:00Z",
+  "status": "published",
+  "products": [
+    {
+      "productId": "demo",
+      "fromInclusive": "4.2.0",
+      "untilExclusive": "4.2.4",
+      "platform": null
+    }
+  ],
+  "cvss": [
+    {
+      "score": 9.4,
+      "version": "3.1",
+      "sourceId": "demo"
+    }
+  ],
+  "epss": null,
+  "epssAt": null,
+  "kev": null,
+  "sources": [
+    {
+      "id": "demo",
+      "title": "DEMO",
+      "url": null,
+      "checkedAt": "2026-01-01T12:00:00Z",
+      "available": true
+    }
+  ],
+  "matches": [],
+  "remediation": {
+    "status": "not_available",
+    "fixedVersions": [],
+    "patchIds": [],
+    "steps": [],
+    "workarounds": [],
+    "verification": [],
+    "sourceRefs": [],
+    "checkedAt": "2026-01-01T12:00:00Z"
+  }
+}

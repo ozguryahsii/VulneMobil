@@ -1,0 +1,25 @@
+# M2 · iPhone doğrulama raporu
+
+**Karar — Claude devri bekliyor.** Linux üzerinde Node 24.22.3, Expo SDK 54 kullanıldı. Demo senaryosu kurgusal bir ürün ve iki sentetik kayıttan oluşuyor. Gerçek cihaz veya canlı veri kullanılmadı.
+
+| Kontrol | Sonuç | Kanıt ve sınırlar |
+|---|---|---|
+| Temiz kopyada npm ci --no-fund --no-audit ve npm run format | Geçti | Bağımlılıklar baştan kuruldu ve Prettier geçti |
+| npm run check | Geçti | TypeScript, 28 test, OpenAPI tiplerinin güncelliği |
+| Kararlar ve sınırlar | Geçti | 11 örnek, platform, çelişki, eksik skor, 4.2.0 dahil ve 4.2.4 hariç |
+| Sözleşme örnekleri | Geçti | 35 işlemde JSON istek ve yanıt örnekleri AJV ile doğrulandı. Sunucu testi değildir |
+| Tekilleştirme ve kayıt | Geçti | Bellekte JSON dönüşü, öncelik yükselişi, tek yama, sürümün değişmemesi, kaldırma |
+| Senaryolar | Geçti | Kaynak durumlarının şeması, kişisel sıralama, susturma, erteleme, çoklu kurulum, tercih ve sessiz saat kararları |
+| HTTP ve kimlik | Geçti | Sahte yanıtlarla 401, 403, 404, 409, 422, 429, 500, iptal, eşzamanlı yenileme ve istek anahtarının korunması ve silmeden önce yeniden kimlik doğrulama |
+| npx expo export --platform ios ve --dev | Geçti | Üretim ve geliştirme paketleri üretildi. CVE-2099- yalnız geliştirme paketinde bulundu |
+| npx expo prebuild --platform ios --no-install | Geçti | Temiz kopyada Xcode proje dosyaları üretildi |
+| Xcode derlemesi ve Maestro | Çalıştırılamadı | Linux üzerinde iOS simülatörü yok. Ekran görüntüleri bekliyor |
+| İlk kullanım ve kalıcılık | Çalıştırılamadı | İki dilde arama, kaydetme, çift dokunma, geri alma, kapatıp açma, hesap geçişi ve silme cihazda sınanacak |
+| İzin ve erişilebilirlik | Çalıştırılamadı | İzin reddi, Ayarlar, bildirimden dönüş, küçük ve büyük iPhone, VoiceOver, büyük yazı ve iki tema |
+| Sağlayıcılar, sunucu ve APNs | Entegrasyon bekliyor | M4 sırasında iki hesap, erişim sınırları, çıkış, silme, yeniden giriş, teslimat ve yeniden denemeler |
+
+## Devri engelleyen noktalar
+
+Mac üzerinde yerel derleme, çalışan demo kanıtı ve ekran görüntüleri eksik. assets/README.md mevcut görsellerin yeniden üretildiğini belirtiyor. Tasarımların onayı teyit edilmedi. Google nonce doğrulaması ve hesap silme için yeniden yetkilendirme akışı açık. Gerçek API kipinde çevrimdışı kalıcı önbellek, bütün teknik alanların çevirisi tamamlanmadı. Uygulamada görünen gizlilik metni geliştirme amaçlıdır. Gerçek sunucu ve sağlayıcı bilgileri kullanılmadı.
+
+Taslak devir arşivi ayrı bir dizine açıldı. İçindeki sözleşme ve örnekler mobil test koduyla tekrar kontrol edildi. 28 test ve üretilen tip denetimi geçti.

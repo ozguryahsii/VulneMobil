@@ -1,0 +1,245 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import Ajv from "ajv/dist/2020";
+import formats from "ajv-formats";
+import fs from "node:fs";
+import { change, decide, fresh, quiet, record } from "./demo";
+const read = (name: string) =>
+  JSON.parse(fs.readFileSync("../../contracts/" + name, "utf8"));
+for (const [input, impact, priority] of read("rules.json"))
+  test(JSON.stringify(input), () =>
+    assert.deepEqual(decide(input), { impact, priority }),
+  );
+test("OpenAPI example and demo", () => {
+  const spec = read("openapi.yaml");
+  const validate = formats(new Ajv({ strict: false })).compile({
+    components: spec.components,
+    $ref: "#/components/schemas/Cve",
+  });
+  for (const data of [
+    spec.paths["/v1/cves/{cveId}"].get.responses[200].content[
+      "application/json"
+    ].example,
+    record(1, false, false),
+    record(2, true, true),
+  ])
+    assert.ok(validate(data), JSON.stringify(validate.errors));
+  const invalid = record(2, true, false);
+  invalid.remediation.sourceRefs = [];
+  assert.ok(!validate(invalid));
+});
+test("offline sequence", () => {
+  const unit = {
+    id: 1,
+    internet: false,
+    critical: false,
+    muted: false,
+    version: "",
+  };
+  let a = change(fresh(), { units: [unit] });
+  a = change(JSON.parse(JSON.stringify(a)), { second: true });
+  assert.equal(a.events[0].key, "check");
+  a = change(a, {
+    units: [{ ...unit, internet: true, version: "4.2.1" }],
+    watch: true,
+  });
+  assert.equal(a.events[0].key, "urgent");
+  a = change(change(a, { patch: true }), { patch: true });
+  assert.equal(a.events.filter((e) => e.key === "patch").length, 1);
+  assert.equal(a.units[0].version, "4.2.1");
+  assert.equal(fresh().events.length, 0);
+  assert.equal(change(a, { units: [], watch: false }).events.length, 0);
+});
+test("quiet hours", () =>
+  assert.deepEqual(
+    [21, 22, 0, 7].map((h) => quiet(h, 22, 7)),
+    [false, true, true, false],
+  ));
+import { Api } from "./api";
+for (const code of [401, 403, 404, 409, 422, 429, 500])
+  test("HTTP " + code, async (t) => {
+    t.mock.method(
+      globalThis,
+      "fetch",
+      async () => new Response("{}", { status: code }),
+    );
+    const api = new Api(
+      "https://example.invalid",
+      async () => ({
+        refreshToken: "test",
+        accessToken: "test",
+        expiresAt: "",
+      }),
+      async () => {},
+    );
+    await assert.rejects(api.list(), new RegExp(String(code)));
+  });
+import { rank, delivery, active } from "./demo";
+test("Every JSON request and response example matches OpenAPI", () => {
+  const spec = read("openapi.yaml");
+  const ajv = formats(new Ajv({ strict: false }));
+  const cache = new Map();
+  let count = 0;
+  for (const ops of Object.values<any>(spec.paths))
+    for (const op of Object.values<any>(ops)) {
+      count++;
+      for (const item of [op.requestBody, ...Object.values(op.responses)]) {
+        const media = item?.content?.["application/json"];
+        if (!media) continue;
+        const key = JSON.stringify(media.schema);
+        if (!cache.has(key))
+          cache.set(
+            key,
+            ajv.compile({ components: spec.components, ...media.schema }),
+          );
+        const check = cache.get(key);
+        assert.ok(check(media.example), key + JSON.stringify(check.errors));
+      }
+    }
+  assert.equal(count, 35);
+});
+const unit = { id: 1, version: "4.2.1", muted: false };
+test("rank, muted units, per-installation findings and reminder", () => {
+  let a = change(fresh(), { units: [unit] });
+  a = change(a, { second: true });
+  assert.equal(rank(a, 2), 0);
+  assert.equal(rank(change(a, { units: [{ ...unit, version: "" }] }), 2), 1);
+  assert.equal(
+    rank(change(a, { units: [{ ...unit, version: "4.2.4" }] }), 2),
+    2,
+  );
+  assert.deepEqual(change(a, { units: [{ ...unit, muted: true }] }).events, []);
+  const deferred = {
+    ...unit,
+    findings: {
+      2: { status: "deferred" as const, at: a.now, until: a.now + 3600000 },
+    },
+  };
+  a = change(a, { units: [deferred] });
+  assert.ok(active(a, deferred, 1));
+  assert.equal(a.events.length, 0);
+  assert.equal(
+    change(a, { units: [deferred, { ...unit, id: 2 }] }).units.filter((u) =>
+      active(a, u, 2),
+    ).length,
+    1,
+  );
+  a = change(a, { now: a.now + 3600000 });
+  assert.equal(a.events.length, 1);
+  assert.equal(change(a, { scenario: "withdrawn" }).events.length, 0);
+});
+test("notification defaults and overrides", () => {
+  const a = { ...fresh(), start: 0, end: 0, watch: true };
+  assert.deepEqual(
+    ["urgent", "high", "check", "review", "patch"].map((k) => delivery(a, k)),
+    ["now", "now", "off", "off", "now"],
+  );
+  assert.equal(delivery({ ...a, solutions: false }, "patch"), "off");
+  assert.equal(delivery({ ...a, mode: 3 }, "patch"), "off");
+  assert.equal(delivery({ ...a, mode: 4 }, "review"), "now");
+  assert.equal(delivery({ ...a, mode: 2 }, "urgent"), "digest");
+});
+test("source scenarios", () => {
+  const spec = read("openapi.yaml");
+  const check = formats(new Ajv({ strict: false })).compile({
+    components: spec.components,
+    $ref: "#/components/schemas/Cve",
+  });
+  for (const scenario of [
+    "normal",
+    "unverified",
+    "workaround_only",
+    "conflicting",
+    "wont_fix",
+    "withdrawn",
+    "outage",
+  ] as const) {
+    const c = record(2, false, false, scenario);
+    assert.ok(check(c), JSON.stringify(check.errors));
+    assert.equal(c.sources[0].available, scenario !== "outage");
+  }
+});
+test("parallel 401 refresh once and reuse creation key", async (t) => {
+  let session: Sess | null = {
+    accessToken: "a",
+    refreshToken: "b",
+    expiresAt: "",
+  };
+  type Sess = NonNullable<Awaited<ReturnType<typeof loadSession>>>;
+  async function loadSession(): Promise<
+    import("./generated").components["schemas"]["Session"] | null
+  > {
+    return session;
+  }
+  const api = new Api("https://example.invalid", loadSession, async (s) => {
+    session = s;
+  });
+  let refresh = 0;
+  t.mock.method(globalThis, "fetch", async (url: string, opts: any) => {
+    if (url.endsWith("refresh")) {
+      refresh++;
+      return Response.json({
+        accessToken: "next",
+        refreshToken: "new",
+        expiresAt: "",
+      });
+    }
+    assert.equal(opts.headers["Idempotency-Key"], "test-id");
+    return opts.headers.Authorization === "Bearer next"
+      ? Response.json({})
+      : new Response("{}", { status: 401 });
+  });
+  await Promise.all(
+    [1, 2].map(() =>
+      api.subscribe({ kind: "product", targetId: "demo" }, "test-id"),
+    ),
+  );
+  assert.equal(refresh, 1);
+});
+test("cancel before identity exchange never saves session", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ nonce: "demo" }),
+  );
+  const api = new Api(
+    "https://example.invalid",
+    async () => null,
+    async () => assert.fail(),
+  );
+  await assert.rejects(
+    api.login("apple", async () => {
+      throw Error("cancel");
+    }),
+    /cancel/,
+  );
+});
+test("account deletion requires fresh proof before DELETE", async (t) => {
+  const calls: string[] = [];
+  let cleared = false;
+  t.mock.method(globalThis, "fetch", async (url: string, opts: any) => {
+    calls.push(opts.method + " " + url.split("/v1/")[1]);
+    if (url.endsWith("challenge")) return Response.json({ nonce: "n" });
+    if (url.endsWith("reauth")) return Response.json({ reauthToken: "short" });
+    assert.deepEqual(JSON.parse(opts.body), { reauthToken: "short" });
+    return new Response(null, { status: 204 });
+  });
+  const api = new Api(
+    "https://example.invalid",
+    async () => ({ accessToken: "a", refreshToken: "r", expiresAt: "" }),
+    async (session) => {
+      cleared = session === null;
+    },
+  );
+  await assert.rejects(
+    api.deleteAccount(async () => {
+      throw Error("cancel");
+    }),
+  );
+  assert.deepEqual(calls, ["POST auth/challenge"]);
+  await api.deleteAccount(async (n) => n + "-proof");
+  assert.deepEqual(calls.slice(1), [
+    "POST auth/challenge",
+    "POST auth/reauth",
+    "DELETE me",
+  ]);
+  assert.ok(cleared);
+});

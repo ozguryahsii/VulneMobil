@@ -1,0 +1,660 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Alert, View, Linking } from "react-native";
+import { randomUUID } from "expo-crypto";
+import { Api } from "./api";
+import { observe, register, unregister } from "./push";
+import type { components } from "./generated";
+import { theme } from "./ui";
+type S = components["schemas"];
+const enc = encodeURIComponent;
+async function snapshot(api: Api, q: string) {
+  const [feed, units, prefs, alerts, stars, interests, findings] =
+    await Promise.all([
+      api.call<S["CvePage"]>("cves?sort=personal" + q),
+      api.pages<S["Inventory"]>("inventory"),
+      api.preferences(),
+      api.pages<S["Alert"]>("alerts"),
+      api.pages<S["Bookmark"]>("bookmarks"),
+      api.pages<S["Interest"]>("subscriptions"),
+      api.pages<S["Finding"]>("findings"),
+    ]);
+  return { feed, units, prefs, alerts, stars, interests, findings };
+}
+export default function Live({
+  identity,
+  api,
+  exit,
+}: {
+  identity: (provider: "apple" | "google", nonce: string) => Promise<string>;
+  api: Api;
+  exit: () => Promise<void>;
+}) {
+  const [data, set] = useState<Awaited<ReturnType<typeof snapshot>>>();
+  const [tab, go] = useState(0),
+    [detail, open] = useState<S["Cve"]>(),
+    [query, search] = useState(""),
+    [catalog, results] = useState<S["Product"][]>([]),
+    [edit, editing] = useState<S["Inventory"]>(),
+    [light, toggle] = useState(false),
+    [busy, wait] = useState(false);
+  const [filters, select] = useState<string[]>([]);
+  const [panel, expand] = useState(false);
+  const [vendor, setVendor] = useState("");
+  const [product, setProduct] = useState("");
+  const [since, setSince] = useState("");
+  const lock = useRef(false),
+    alive = useRef(true),
+    filter = useRef("");
+  const { screen, text: t, button: b, field, card, mint } = theme(light);
+  const l = (tr: string, en: string) => (api.language === "en" ? en : tr);
+  const choices = [
+    ["kev=true", l("Aktif istismar", "Known exploitation")],
+    ["fixStatus=fixed", l("Yama var", "Patched")],
+    ["bookmarked=true", l("Kaydettiklerim", "Bookmarks")],
+    ["severity=critical", l("Kritik", "Critical")],
+  ];
+  const fixLabels = {
+    fixed: l("Yama var", "Patch available"),
+    workaround_only: l("Geçici önlem", "Workaround"),
+    not_available: l(
+      "Henüz doğrulanmış bir çözüm yok.",
+      "No verified fix yet.",
+    ),
+    conflicting: l("Kaynaklar çelişiyor", "Conflicting sources"),
+    unverified: l("Doğrulanmadı", "Unverified"),
+    wont_fix: l("Yama planlanmıyor", "No patch planned"),
+    withdrawn: l("Geri çekildi", "Withdrawn"),
+  };
+  const titles = [
+    l("Akış", "Feed"),
+    l("Envanter", "Inventory"),
+    l("Uyarılar", "Alerts"),
+    l("Hesap", "Account"),
+  ];
+  async function run(work: () => Promise<unknown>, refresh = true) {
+    if (lock.current) return;
+    lock.current = true;
+    wait(true);
+    try {
+      await work();
+      if (refresh && alive.current) {
+        const next = await snapshot(api, filter.current);
+        if (alive.current) set(next);
+        if (detail && alive.current)
+          open(await api.call<S["Cve"]>("cves/" + enc(detail.cveId)));
+      }
+    } catch (e) {
+      if (!alive.current) return;
+      if (/^Error: 401/.test(String(e))) await exit();
+      else
+        Alert.alert(
+          l("İşlem tamamlanamadı", "Request failed"),
+          l(
+            "Veriler eski olabilir. Yenile ve tekrar dene.",
+            "Data may be stale. Refresh and retry.",
+          ),
+        );
+    } finally {
+      lock.current = false;
+      if (alive.current) wait(false);
+    }
+  }
+  useEffect(() => {
+    alive.current = true;
+    run(async () => {
+      api.language = (await api.call<S["Me"]>("me")).language;
+    });
+    const stop = observe(api, open, () => {
+      if (alive.current)
+        Alert.alert(
+          l("Bildirim bağlantısı kurulamadı", "Notifications unavailable"),
+        );
+    });
+    return () => {
+      alive.current = false;
+      stop();
+    };
+  }, []);
+  const refresh = b(l("Yenile", "Refresh"), () => run(async () => {}));
+  const logout = b(l("Çıkış yap", "Sign out"), () =>
+    run(async () => {
+      try {
+        await unregister(api).catch(() =>
+          Alert.alert(l("Cihaz kaydı kaldırılamadı", "Device unlink failed")),
+        );
+        await api.call("auth/logout", "POST");
+      } finally {
+        await exit();
+      }
+    }, false),
+  );
+  if (!data)
+    return screen(
+      <>
+        {t(
+          busy
+            ? l("Yükleniyor…", "Loading…")
+            : l("Bağlantı kurulamadı", "Connection failed"),
+        )}
+        {refresh}
+        {logout}
+      </>,
+    );
+  const { feed, units, prefs, alerts, stars, interests, findings } = data;
+  const nav = (
+    <View style={{ flexDirection: "row" }}>
+      {titles.map((title, i) => (
+        <View key={i} style={{ flex: 1 }}>
+          {b(
+            title,
+            () => {
+              open(undefined);
+              editing(undefined);
+              go(i);
+              search("");
+            },
+            i === tab,
+          )}
+        </View>
+      ))}
+    </View>
+  );
+  const update = (p: Partial<S["Preferences"]>) =>
+    run(() => api.preferences({ ...prefs, ...p }));
+  function follow(
+    kind: S["Interest"]["kind"],
+    targetId: string,
+    label: string,
+  ) {
+    const sub = interests.find(
+      (s) => s.kind === kind && s.targetId === targetId,
+    );
+    return b((sub ? "✓ " : "") + label, () =>
+      run(() =>
+        sub
+          ? api.call("subscriptions/" + enc(sub.id), "DELETE")
+          : api.subscribe({ kind, targetId }, randomUUID()),
+      ),
+    );
+  }
+  function add(productId: string) {
+    return b(l("Kullanıyorum", "I use this"), () =>
+      run(() =>
+        api.inventory(
+          {
+            productId,
+            version: null,
+            platform: null,
+            internet: null,
+            critical: null,
+            muted: false,
+          },
+          randomUUID(),
+        ),
+      ),
+    );
+  }
+  const list = [...feed.items].sort((a, b) => liveRank(a) - liveRank(b));
+  const modes = ["important", "urgent", "digest", "off", "all"] as const;
+  const labels = [
+    l("Acil ve yüksek", "Urgent and high"),
+    l("Yalnız acil", "Urgent only"),
+    l("Günlük özet", "Daily digest"),
+    l("Kapalı", "Off"),
+    l("Tüm eşleşmeler", "All matches"),
+  ];
+  const hour = (value: string | null) =>
+    String(((Number(value?.slice(0, 2)) || 0) + 1) % 24).padStart(2, "0") +
+    ":00";
+  return screen(
+    <View pointerEvents={busy ? "none" : "auto"} style={{ gap: 14 }}>
+      {t(busy ? "…" : titles[tab], 28)}
+      {detail ? (
+        <>
+          {b("‹ " + titles[tab], () => open(undefined))}
+          {t(detail.cveId, 16, mint)}
+          {t(detail.title, 24)}
+          {t(detail.summary)}
+          {t(
+            "CVSS " +
+              (detail.cvss[0]?.score ?? "—") +
+              " · EPSS " +
+              (detail.epss ?? "—") +
+              " · KEV " +
+              (detail.kev ?? "—"),
+          )}
+          {detail.matches.map((m) =>
+            card(
+              <>
+                {t(m.impact + " · " + m.priority)}
+                {t([...m.reasons, ...m.missing].join(" · "))}
+              </>,
+              m.inventoryId,
+            ),
+          )}
+          {findings
+            .filter((f) => f.cveId === detail.cveId)
+            .map((f) =>
+              card(
+                <>
+                  {t(f.inventoryId + " · " + f.status)}
+                  {(["open", "resolved", "deferred"] as const).map((status) => (
+                    <View key={status}>
+                      {b(
+                        {
+                          open: l("Yeniden aç", "Reopen"),
+                          resolved: l("Giderdim", "Resolved"),
+                          deferred: l("1 saat ertele", "Snooze 1h"),
+                        }[status],
+                        () =>
+                          run(() =>
+                            api.call("findings/" + enc(f.id), "PATCH", {
+                              status,
+                              until:
+                                status === "deferred"
+                                  ? new Date(Date.now() + 3600000).toISOString()
+                                  : null,
+                              reason: "",
+                              revision: f.revision,
+                            }),
+                          ),
+                      )}
+                    </View>
+                  ))}
+                </>,
+                f.id,
+              ),
+            )}
+          {detail.products.map((p, i) =>
+            card(
+              <>
+                {t(p.productId)}
+                {!units.some((u) => u.productId === p.productId) &&
+                  add(p.productId)}
+                {follow(
+                  "product",
+                  p.productId,
+                  l("Sadece takip et", "Follow only"),
+                )}
+              </>,
+              i,
+            ),
+          )}
+          {t(fixLabels[detail.remediation.status], 20)}
+          {detail.sources.some((s) => !s.available) &&
+            t(
+              l(
+                "Kaynağa ulaşılamadı. Bilgiler eski olabilir.",
+                "Source unavailable. Data may be stale.",
+              ),
+            )}
+          {t(
+            [
+              ...detail.remediation.fixedVersions,
+              ...detail.remediation.steps,
+              ...detail.remediation.workarounds,
+              ...detail.remediation.verification,
+            ].join("\n"),
+          )}
+          {detail.sources.map((s) => (
+            <View key={s.id}>
+              {t(s.title + " · " + s.checkedAt)}
+              {s.url?.startsWith("https://") &&
+                b(l("Kaynağı aç", "Open source"), () =>
+                  Linking.openURL(s.url!),
+                )}
+            </View>
+          ))}
+          {follow(
+            "solution",
+            detail.cveId,
+            l("Çözüm bildirimleri", "Solution alerts"),
+          )}
+          {b(
+            stars.some((s) => s.cveId === detail.cveId)
+              ? l("Kaydı kaldır", "Remove bookmark")
+              : l("Kaydet", "Bookmark"),
+            () =>
+              run(() =>
+                api.call(
+                  "bookmarks/" + enc(detail.cveId),
+                  stars.some((s) => s.cveId === detail.cveId)
+                    ? "DELETE"
+                    : "PUT",
+                ),
+              ),
+          )}
+        </>
+      ) : edit ? (
+        <>
+          {t(edit.productId)}
+          {field(l("Sürüm", "Version"), edit.version ?? "", (v) =>
+            editing({ ...edit, version: v || null }),
+          )}
+          {field(l("Platform", "Platform"), edit.platform ?? "", (v) =>
+            editing({ ...edit, platform: v || null }),
+          )}
+          {(["internet", "critical", "muted"] as const).map((k) => (
+            <View key={k}>
+              {b(
+                {
+                  internet: l("İnternete açık", "Internet facing"),
+                  critical: l("İş için kritik", "Business critical"),
+                  muted: l("Sessize al", "Mute"),
+                }[k] +
+                  " · " +
+                  (edit[k] === null
+                    ? l("Bilmiyorum", "Unknown")
+                    : edit[k]
+                      ? l("Evet", "Yes")
+                      : l("Hayır", "No")),
+                () =>
+                  editing({
+                    ...edit,
+                    [k]:
+                      k === "muted"
+                        ? !edit[k]
+                        : edit[k] === null
+                          ? true
+                          : edit[k]
+                            ? false
+                            : null,
+                  }),
+              )}
+            </View>
+          ))}
+          {b(l("Kaydet", "Save"), () =>
+            run(async () => {
+              const { id, ...body } = edit;
+              await api.call("inventory/" + enc(id), "PATCH", body);
+              editing(undefined);
+            }),
+          )}
+          {b(l("Vazgeç", "Cancel"), () => editing(undefined))}
+        </>
+      ) : tab === 0 ? (
+        <>
+          {t(feed.asOf, 14, mint)}
+          {field(l("CVE veya ürün", "CVE or product"), query, search)}
+          {b(l("Ara", "Search"), () =>
+            run(async () => {
+              const date = since.trim()
+                ? new Date(since.trim()).toISOString()
+                : "";
+              filter.current =
+                "&q=" +
+                enc(query) +
+                filters.map((f) => "&" + f).join("") +
+                (vendor ? "&vendorId=" + enc(vendor) : "") +
+                (product ? "&productId=" + enc(product) : "") +
+                (date ? "&since=" + enc(date) : "");
+              expand(false);
+            }),
+          )}
+          {b(
+            l("Filtreler", "Filters") +
+              " · " +
+              (filters.length +
+                Number(!!vendor) +
+                Number(!!product) +
+                Number(!!since)),
+            () => expand(!panel),
+          )}
+          {panel &&
+            card(
+              <>
+                {choices.map(([key, label]) => (
+                  <View key={key}>
+                    {b(
+                      label,
+                      () =>
+                        select(
+                          filters.includes(key)
+                            ? filters.filter((k) => k !== key)
+                            : [...filters, key],
+                        ),
+                      filters.includes(key),
+                    )}
+                  </View>
+                ))}
+                {field(l("Üretici kimliği", "Vendor ID"), vendor, setVendor)}
+                {field(l("Ürün kimliği", "Product ID"), product, setProduct)}
+                {field(
+                  l("Başlangıç · YYYY-MM-DD", "Since · YYYY-MM-DD"),
+                  since,
+                  setSince,
+                )}
+                {b(l("Temizle", "Clear"), () =>
+                  run(async () => {
+                    search("");
+                    select([]);
+                    setVendor("");
+                    setProduct("");
+                    setSince("");
+                    filter.current = "";
+                    expand(false);
+                  }),
+                )}
+              </>,
+            )}
+          {!list.length && t(l("Eşleşen kayıt yok.", "No matching records."))}
+          {list.map((c, i) =>
+            card(
+              <>
+                {(!i || liveRank(c) !== liveRank(list[i - 1])) &&
+                  t(
+                    [
+                      l("Seni etkileyenler", "Affecting you"),
+                      l("Doğrulama gerekiyor", "Check applicability"),
+                      l("Genel akış", "General feed"),
+                    ][liveRank(c)],
+                    19,
+                  )}
+                {t(c.cveId, 14, mint)}
+                {t(c.title, 20)}
+                {t(c.summary)}
+                {t(
+                  "CVSS " +
+                    (c.cvss[0]?.score ?? "—") +
+                    " · " +
+                    fixLabels[c.remediation.status],
+                )}
+                {t(c.modifiedAt, 13)}
+                {b(l("Ayrıntılar", "Details"), () => open(c))}
+              </>,
+              c.cveId,
+            ),
+          )}
+          {feed.nextCursor &&
+            b(l("Daha fazla", "Load more"), () =>
+              run(async () => {
+                const page = await api.call<S["CvePage"]>(
+                  "cves?sort=personal" +
+                    filter.current +
+                    "&cursor=" +
+                    enc(feed.nextCursor!),
+                );
+                set({
+                  ...data,
+                  feed: { ...page, items: [...feed.items, ...page.items] },
+                });
+              }, false),
+            )}
+        </>
+      ) : tab === 1 ? (
+        <>
+          {field(l("Ürün", "Product"), query, search)}
+          {b(l("Katalogda ara", "Search catalog"), () =>
+            run(
+              async () =>
+                results(
+                  (await api.call<S["ProductPage"]>("products?q=" + enc(query)))
+                    .items,
+                ),
+              false,
+            ),
+          )}
+          {catalog.map((p) =>
+            card(
+              <>
+                {t(p.name)}
+                {add(p.id)}
+                {follow(
+                  "vendor",
+                  p.vendorId,
+                  l("Üreticiyi takip et", "Follow vendor"),
+                )}
+              </>,
+              p.id,
+            ),
+          )}
+          {units.map((u) =>
+            card(
+              <>
+                {t(u.productId + " · " + (u.version ?? "?"))}
+                {b(l("Düzenle", "Edit"), () => editing(u))}
+                {b(l("Kaldır", "Remove"), () =>
+                  Alert.alert(
+                    l("Kurulum kaldırılsın mı?", "Remove installation?"),
+                    "",
+                    [
+                      { text: l("Vazgeç", "Cancel") },
+                      {
+                        text: l("Kaldır", "Remove"),
+                        style: "destructive",
+                        onPress: () =>
+                          run(() =>
+                            api.call("inventory/" + enc(u.id), "DELETE"),
+                          ),
+                      },
+                    ],
+                  ),
+                )}
+              </>,
+              u.id,
+            ),
+          )}
+        </>
+      ) : tab === 2 ? (
+        <>
+          {!alerts.length && t(l("Uyarı yok", "No alerts"))}
+          {alerts.map((a) =>
+            card(
+              <>
+                {t((a.read ? "✓ " : "● ") + a.cveId)}
+                {t(a.reason)}
+                {b(l("Aç", "Open"), () =>
+                  run(async () => {
+                    await api.call("alerts/" + enc(a.id), "PATCH", {
+                      read: true,
+                      snoozeUntil: null,
+                      revision: a.revision,
+                    });
+                    open(await api.call<S["Cve"]>("cves/" + enc(a.cveId)));
+                  }),
+                )}
+                {b(l("1 saat ertele", "Snooze 1h"), () =>
+                  run(() =>
+                    api.call("alerts/" + enc(a.id), "PATCH", {
+                      read: false,
+                      snoozeUntil: new Date(Date.now() + 3600000).toISOString(),
+                      revision: a.revision,
+                    }),
+                  ),
+                )}
+              </>,
+              a.id,
+            ),
+          )}
+        </>
+      ) : (
+        <>
+          {b("Türkçe / English", () =>
+            run(async () => {
+              const me = await api.call<S["Me"]>("me");
+              api.language = (
+                await api.call<S["Me"]>("me", "PATCH", {
+                  revision: me.revision,
+                  language: me.language === "tr" ? "en" : "tr",
+                })
+              ).language;
+            }),
+          )}
+          {b(l("Görünüm", "Appearance"), () => toggle(!light))}
+          {b(l("Bildirimleri aç", "Enable notifications"), () =>
+            run(async () => {
+              if (!(await register(api, true))) await Linking.openSettings();
+            }, false),
+          )}
+          {b(labels[modes.indexOf(prefs.mode)], () =>
+            update({
+              mode: modes[(modes.indexOf(prefs.mode) + 1) % modes.length],
+            }),
+          )}
+          {b(
+            (prefs.solutions ? "✓ " : "") +
+              l("Takip ettiğim çözümler", "Tracked solutions"),
+            () => update({ solutions: !prefs.solutions }),
+          )}
+          {t(l("Sessiz saatler", "Quiet hours") + " · " + prefs.timezone)}
+          {b(prefs.quietStart ?? "—", () =>
+            update({
+              quietStart: hour(prefs.quietStart),
+              quietEnd: prefs.quietEnd ?? "07:00",
+            }),
+          )}
+          {b(prefs.quietEnd ?? "—", () =>
+            update({
+              quietEnd: hour(prefs.quietEnd),
+              quietStart: prefs.quietStart ?? "22:00",
+            }),
+          )}
+          {b(
+            (prefs.bypass ? "✓ " : "") +
+              l("Acil uyarılara izin ver", "Allow urgent"),
+            () => update({ bypass: !prefs.bypass }),
+          )}
+          {logout}
+          {b(l("Hesabımı sil", "Delete my account"), () =>
+            Alert.alert(
+              l(
+                "Hesap ve envanter kalıcı olarak silinsin mi?",
+                "Permanently delete your account and inventory?",
+              ),
+              l(
+                "Kimliğini yeniden doğrulaman gerekecek.",
+                "You will need to verify your identity again.",
+              ),
+              [
+                { text: l("Vazgeç", "Cancel"), style: "cancel" },
+                {
+                  text: l("Kalıcı olarak sil", "Delete permanently"),
+                  style: "destructive",
+                  onPress: () =>
+                    run(async () => {
+                      const me = await api.call<S["Me"]>("me");
+                      await api.deleteAccount((nonce) =>
+                        identity(me.provider, nonce),
+                      );
+                      await exit();
+                    }, false),
+                },
+              ],
+            ),
+          )}
+        </>
+      )}
+      {refresh}
+    </View>,
+    nav,
+    detail?.cveId ?? edit?.id ?? String(tab),
+  );
+}
+function liveRank(c: S["Cve"]) {
+  if (c.status === "withdrawn") return 2;
+  return c.matches.some((m) => m.impact === "affected")
+    ? 0
+    : c.matches.some((m) => m.impact === "possible")
+      ? 1
+      : 2;
+}

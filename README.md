@@ -1,0 +1,28 @@
+# VulneMobil · iPhone geliştirme sürümü
+
+Expo SDK 54, React Native, Expo Router, TypeScript. Node 24 ile apps/mobile içinde çalıştırın.
+
+```sh
+npm ci
+npm run format
+npm run check
+npx expo export --platform ios
+```
+
+Mac ve Xcode üzerinde geliştirme istemcisini oluşturmak için aynı dizinde `npx expo run:ios` çalıştırın. Sonraki oturumlarda `npm start` kullanın. Google yerel modülü nedeniyle Expo Go kullanmayın. Cihaz için Apple imzalama ve uygulama kimliği ayarlarını doğrulayın. com.vulnemobil.app geçici seçimdir.
+
+Varsayılan geliştirme kipi mock. Demo hesabını seçin, envanteri atlayın ve ilk kayıtta Kullanıyorum düğmesine dokunun. Yeniden açıp Demo olayları bölümünden yeni CVE yayımlayın. 4.2.1 ve internet erişimini kaydedin. Çözüm takibini açın, yamayı iki kez yayımlayın ve Uyarılar sekmesindeki tek yama kaydını açın. Envanterden 4.2.4 sürümüne geçin. İkinci bir kurulum ekleyip kaldırın. Hesap sekmesinden diğer kullanıcıyı deneyin. Veriler yalnızca bu cihazda, hesap başına ayrı yerel depoda tutulur. Gerçek veri girmeyin.
+
+API denemesi için kökteki .env.example dosyasını apps/mobile/.env olarak kopyalayın. MODE değerini api yapın, HTTPS kök adresini /v1 olmadan girin. Google iOS istemci kimliği ve ters URL şeması sağlayın. Yerel yapılandırma değişince yeniden derleyin. EXPO_PUBLIC alanlarına gizli bilgi koymayın. API kipinde oturum, akış, arama ve filtreler, katalog, kurulumlar, favoriler, takipler, bulgular, bildirim kutusu, tercihler ve cihaz kaydı sunucuya bağlanır. Gerçek sunucu henüz doğrulanmadı. Kişisel sıralama için sunucu sayfalama öncesinde sort=personal uygulamalıdır.
+
+## iOS kabul denemesi
+
+Mac üzerinde Xcode, iOS simülatörü, Node 24 ve Maestro CLI gerekir. apps/mobile içinde npm ci ve npx expo run:ios çalıştırın. Metro açık kalsın. Temiz bir simülatörde Türkçe demo giriş ekranına gelince ikinci terminalde depo kökünden şu komutu çalıştırın.
+
+```sh
+maestro test .maestro/ios-demo.yaml
+```
+
+Senaryo beş ekran görüntüsü almayı dener. Otomasyon henüz simülatörde çalıştırılmadı. Cihazda yeniden açılış, hesap geçişi, dil, izin ve erişilebilirlik için docs/TEST_REPORT.md listesini ayrıca izleyin. Demo saatini Demo olayları bölümünde bir saat ilerletebilirsiniz. Gerçek APNs kullanılmaz.
+
+Sözleşme değişiminde apps/mobile içinde npm run generate ile tipleri yenileyin. Kalan işleri docs/TEST_REPORT.md içinde izleyin.
