@@ -41,6 +41,7 @@ await build({
     __DEV__: String(demo),
     "process.env.NODE_ENV": '"production"',
     "process.env.EXPO_PUBLIC_API_URL": JSON.stringify(endpoint),
+    "process.env.EXPO_PUBLIC_TRIAL": '""',
   },
   alias: {
     react: resolve("node_modules/react"),

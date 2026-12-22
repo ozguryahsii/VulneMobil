@@ -72,6 +72,15 @@ jobs:
           cd evidence
           xcrun simctl io "$DEVICE" screenshot launch.png
           maestro --device "$DEVICE" test -e CI_DEMO=yes --format junit --output report.xml ../.maestro/ios-demo.yaml
+      - name: Describe the failed screen in the log
+        if: failure() && env.DEVICE != ''
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/failed.png"
+          sips -Z 700 -s format jpeg -s formatOptions 40 "$RUNNER_TEMP/failed.png" --out "$RUNNER_TEMP/failed.jpg"
+          echo "SCREEN $(base64 -i "$RUNNER_TEMP/failed.jpg")"
+          maestro --device "$DEVICE" hierarchy --compact | cut -c1-240 | head -150
       - if: always() && env.DEVICE != ''
         timeout-minutes: 1
         continue-on-error: true
