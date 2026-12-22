@@ -1,0 +1,235 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  background: #060d21;
+  color: #eef4ff;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line, #263a5a);
+  background: var(--btn, #182b4d);
+  border-radius: 10px;
+  padding: 10px 16px;
+  transition: filter 0.12s;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+}
+button:hover {
+  filter: brightness(1.2);
+}
+button:active {
+  transform: translateY(1px);
+}
+:focus-visible {
+  outline: 3px solid #54dcca;
+  outline-offset: 2px;
+}
+.primary {
+  background: #ffda43;
+  color: #101d3b;
+  border-color: transparent;
+}
+.primary:hover {
+  filter: brightness(1.06);
+}
+.workspace {
+  --bg: #070f24;
+  --rail: #0b1731;
+  --panel: #101f3c;
+  --line: #253955;
+  --btn: #192e50;
+  display: grid;
+  grid-template-columns: 236px 1fr;
+  height: 100vh;
+  background: var(--bg);
+}
+.light {
+  --bg: #f3f6fa;
+  --rail: #e7edf6;
+  --panel: white;
+  --btn: #e9f0fa;
+  --line: #d4deec;
+  color: #112443;
+  color-scheme: light;
+}
+aside {
+  background: var(--rail);
+  padding: 28px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  border-right: 1px solid var(--line);
+  overflow: auto;
+}
+.brand {
+  font-size: 22px;
+  font-weight: 750;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  letter-spacing: -0.7px;
+}
+.brand img {
+  width: 42px;
+  border-radius: 11px;
+}
+nav,
+nav > .stack {
+  display: flex;
+  flex-direction: column !important;
+  gap: 7px;
+}
+nav button {
+  text-align: left;
+  width: 100%;
+  border-color: transparent;
+}
+nav button[aria-current="page"],
+nav .primary {
+  background: #164948;
+  color: #8dffea;
+}
+small {
+  margin-top: auto;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #8095b3;
+}
+main {
+  overflow: auto;
+  padding: 34px 5% 70px;
+}
+.column {
+  max-width: 880px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.stack,
+article {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+article {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--panel);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  padding: 22px;
+  gap: 12px;
+}
+article > *:not(button),
+article > button:only-of-type,
+article > button:last-of-type:nth-of-type(odd) {
+  grid-column: 1/-1;
+}
+article article,
+nav article {
+  display: flex;
+  padding: 10px;
+}
+.copy,
+.heading {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.heading {
+  font-weight: 730;
+  letter-spacing: -0.45px;
+}
+.copy {
+  line-height: 1.5;
+}
+input {
+  width: 100%;
+  background: var(--panel);
+  padding: 13px 16px;
+}
+input::placeholder {
+  color: #92a4c0;
+}
+.light input::placeholder {
+  color: #566882;
+}
+.landing {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  min-height: 100vh;
+  background: #01072a;
+}
+.art {
+  background: url(welcome.png) center 43% / cover no-repeat;
+}
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: center;
+  padding: 48px 12% 48px 6%;
+  max-width: 640px;
+}
+h1 {
+  font-size: clamp(32px, 3.7vw, 54px);
+  line-height: 1.08;
+  letter-spacing: -1.8px;
+  margin: 18px 0 8px;
+}
+.entry small {
+  margin-top: 8px;
+}
+.entry p {
+  color: #b1c0dc;
+  font-size: 17px;
+  margin: 0 0 14px;
+}
+.entry button {
+  min-height: 46px;
+}
+.entry .lang {
+  align-self: flex-start;
+  background: transparent;
+  color: #70dfcf;
+  border: 0;
+  padding-left: 0;
+}
+@media (max-width: 880px) {
+  .workspace {
+    grid-template-columns: 200px 1fr;
+  }
+  main {
+    padding: 24px;
+  }
+  article {
+    display: flex;
+  }
+  .entry {
+    padding: 25px;
+  }
+  .brand {
+    font-size: 19px;
+  }
+}
+article > .stack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+article > .stack > *:not(button),
+article > .stack > button:only-of-type {
+  grid-column: 1/-1;
+}

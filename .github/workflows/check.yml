@@ -15,3 +15,22 @@ jobs:
       - run: npm run format
       - run: npm run check
       - run: npx expo export --platform ios
+  renderer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/macos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: VM_API_URL=https://example.invalid npm run build
+      - run: CHROMIUM="$(command -v google-chrome)" npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-ui
+          path: apps/macos/out/screens/
+          retention-days: 7

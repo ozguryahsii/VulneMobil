@@ -1,0 +1,41 @@
+name: Mac desktop
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/macos/**'
+      - 'apps/mobile/**'
+      - 'contracts/**'
+      - '.github/workflows/mac.yml'
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/macos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: VM_API_URL=https://example.invalid npm run build
+      - run: npm run package
+      - name: Verify and open packaged Mac app
+        run: |
+          bundle="out/VulneMobil-darwin-$(node -p process.arch)/VulneMobil.app"
+          codesign --force --deep --sign - "$bundle"
+          codesign --verify --deep --strict "$bundle"
+          VM_APP="$bundle/Contents/MacOS/VulneMobil" node native.mjs
+          ditto -c -k --keepParent "$bundle" out/VulneMobil-Mac.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-demo
+          path: |
+            apps/macos/out/*.png
+            apps/macos/out/*.zip
+          retention-days: 7

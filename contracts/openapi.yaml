@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VulneMobil",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "paths": {
     "/v1/auth/challenge": {
@@ -6643,6 +6643,565 @@
         "security": [],
         "description": "Anonymous public records only. Never include inventory, findings, subscriptions or account-specific fields. matches must always be empty."
       }
+    },
+    "/v1/auth/desktop/start": {
+      "post": {
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopChallenge"
+                },
+                "example": {
+                  "verificationUrl": "https://example.invalid/v1/auth/desktop/verify?user_code=DEMO",
+                  "deviceCode": "demo-device",
+                  "userCode": "DEMO"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "description": "Bind a short-lived single-use desktop challenge to provider and nonce. The verification URL uses the API origin. Never expose the device code in the browser.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesktopStart"
+              },
+              "example": {
+                "provider": "apple",
+                "nonce": "demo"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/desktop/poll": {
+      "post": {
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopProof"
+                },
+                "example": {
+                  "idToken": "demo"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Waiting for approval"
+          }
+        },
+        "security": [],
+        "description": "Return 204 until explicit code approval and provider authentication. Expire after at most 180 s. Deliver the nonce-bound identity token once over TLS.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesktopPoll"
+              },
+              "example": {
+                "deviceCode": "demo-device"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/desktop/verify": {
+      "get": {
+        "description": "Browser approval page. Require explicit user confirmation, same provider, anti-CSRF state and nonce checks. Do not complete authorization on GET.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "user_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML confirmation page"
+          },
+          "404": {
+            "description": "Unknown or expired code"
+          }
+        }
+      }
+    },
+    "/v1/desktop/notifications": {
+      "get": {
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "header"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopNotifications"
+                },
+                "example": {
+                  "asOf": "2026-01-01T12:00:00Z",
+                  "alertIds": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "Only authorized, unread, currently deliverable alert IDs since the given exclusive watermark. Apply preferences, deferral, quiet hours, cancellations and deduplication. Return a consistent server watermark."
+      }
     }
   },
   "security": [
@@ -8137,6 +8696,97 @@
           "nextCursor",
           "asOf"
         ]
+      },
+      "DesktopStart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "nonce"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "apple",
+              "google"
+            ]
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "DesktopChallenge": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "verificationUrl",
+          "deviceCode",
+          "userCode"
+        ],
+        "properties": {
+          "verificationUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "deviceCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "userCode": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "DesktopPoll": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deviceCode"
+        ],
+        "properties": {
+          "deviceCode": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "DesktopProof": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "idToken"
+        ],
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "DesktopNotifications": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asOf",
+          "alertIds"
+        ],
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alertIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        }
       }
     },
     "securitySchemes": {

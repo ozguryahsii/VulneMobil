@@ -6843,6 +6843,631 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/desktop/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Bind a short-lived single-use desktop challenge to provider and nonce. The verification URL uses the API origin. Never expose the device code in the browser. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "provider": "apple",
+                     *       "nonce": "demo"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DesktopStart"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "verificationUrl": "https://example.invalid/v1/auth/desktop/verify?user_code=DEMO",
+                         *       "deviceCode": "demo-device",
+                         *       "userCode": "DEMO"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["DesktopChallenge"];
+                    };
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/desktop/poll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Return 204 until explicit code approval and provider authentication. Expire after at most 180 s. Deliver the nonce-bound identity token once over TLS. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "deviceCode": "demo-device"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DesktopPoll"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "idToken": "demo"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["DesktopProof"];
+                    };
+                };
+                /** @description Waiting for approval */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/desktop/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Browser approval page. Require explicit user confirmation, same provider, anti-CSRF state and nonce checks. Do not complete authorization on GET. */
+        get: {
+            parameters: {
+                query: {
+                    user_code: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description HTML confirmation page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unknown or expired code */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/desktop/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Only authorized, unread, currently deliverable alert IDs since the given exclusive watermark. Apply preferences, deferral, quiet hours, cancellations and deduplication. Return a consistent server watermark. */
+        get: {
+            parameters: {
+                query: {
+                    since: string;
+                };
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "asOf": "2026-01-01T12:00:00Z",
+                         *       "alertIds": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["DesktopNotifications"];
+                    };
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7154,6 +7779,28 @@ export interface components {
             nextCursor: string | null;
             /** Format: date-time */
             asOf: string;
+        };
+        DesktopStart: {
+            /** @enum {string} */
+            provider: "apple" | "google";
+            nonce: string;
+        };
+        DesktopChallenge: {
+            /** Format: uri */
+            verificationUrl: string;
+            deviceCode: string;
+            userCode: string;
+        };
+        DesktopPoll: {
+            deviceCode: string;
+        };
+        DesktopProof: {
+            idToken: string;
+        };
+        DesktopNotifications: {
+            /** Format: date-time */
+            asOf: string;
+            alertIds: string[];
         };
     };
     responses: never;

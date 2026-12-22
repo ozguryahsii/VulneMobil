@@ -96,7 +96,7 @@ test("Every JSON request and response example matches OpenAPI", () => {
         assert.ok(check(media.example), key + JSON.stringify(check.errors));
       }
     }
-  assert.equal(count, 36);
+  assert.equal(count, 40);
 });
 const unit = { id: 1, version: "4.2.1", muted: false };
 test("rank, muted units, per-installation findings and reminder", () => {

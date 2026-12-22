@@ -4,3 +4,4 @@ dist/
 .env
 ios/
 *.zip
+/apps/macos/out/

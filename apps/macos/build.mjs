@@ -1,0 +1,64 @@
+import { build } from "esbuild";
+import { resolve } from "node:path";
+import { copyFileSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+const endpoint = process.env.VM_API_URL || "";
+if (
+  endpoint &&
+  (!endpoint.startsWith("https://") || new URL(endpoint).origin !== endpoint)
+)
+  throw Error("VM_API_URL must be a canonical HTTPS origin");
+mkdirSync("dist", { recursive: true });
+const demo = !endpoint;
+for (const file of ["main.cjs", "preload.cjs", "style.css"])
+  copyFileSync(file, "dist/" + file);
+for (const file of ["welcome.png", "icon.png"])
+  copyFileSync("../../assets/" + file, "dist/" + file);
+writeFileSync(
+  "dist/package.json",
+  JSON.stringify({
+    name: "vulnemobil",
+    productName: "VulneMobil",
+    version: "1.0.0",
+    main: "main.cjs",
+    endpoint,
+  }),
+);
+writeFileSync(
+  "dist/index.html",
+  readFileSync("index.html", "utf8").replace(
+    "API_ORIGIN",
+    endpoint || "'none'",
+  ),
+);
+await build({
+  entryPoints: ["desktop.jsx"],
+  outfile: "dist/app.js",
+  bundle: true,
+  minify: true,
+  jsx: "automatic",
+  platform: "browser",
+  define: {
+    __DEV__: String(demo),
+    "process.env.NODE_ENV": '"production"',
+    "process.env.EXPO_PUBLIC_API_URL": JSON.stringify(endpoint),
+  },
+  alias: {
+    react: resolve("node_modules/react"),
+    "react-native": resolve("controls.jsx"),
+    "expo-crypto": resolve("bridge.js"),
+    "expo-notifications": resolve("bridge.js"),
+    "@react-native-async-storage/async-storage": resolve("bridge.js"),
+  },
+  plugins: [
+    {
+      name: "mac",
+      setup(ctx) {
+        ctx.onResolve({ filter: /^\.\/(ui|push)$/ }, (args) => ({
+          path: resolve(args.path === "./ui" ? "controls.jsx" : "bridge.js"),
+        }));
+      },
+    },
+  ],
+});
+if (!demo && readFileSync("dist/app.js", "utf8").includes("CVE-2099-"))
+  throw Error("Demo records in API bundle");
