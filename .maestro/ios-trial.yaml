@@ -1,0 +1,120 @@
+appId: ${APP_ID}
+name: VulneMobil iOS trial with the local server
+---
+# Run against a fresh `python -m vm.local` server. Needs APP_ID, ORIGIN and CODE.
+- launchApp
+- scrollUntilVisible:
+    element: "Mac adresi"
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: trial-01-entry
+- tapOn: "Mac adresi"
+- inputText: ${ORIGIN}
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Eşleştirme kodu"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Eşleştirme kodu"
+- inputText: ${CODE}
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Test hesabı A ile gir"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Test hesabı A ile gir"
+# iOS may ask once for access to the local network.
+- tapOn:
+    text: "Allow|İzin Ver"
+    optional: true
+- extendedWaitUntil:
+    visible: "Hesap"
+    timeout: 60000
+- tapOn: "Hesap"
+- scrollUntilVisible:
+    element: "Bildirimleri aç"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Bildirimleri aç"
+- tapOn:
+    text: "Allow|İzin Ver"
+    optional: true
+- tapOn: "Envanter"
+- scrollUntilVisible:
+    element: "Ürün"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Ürün"
+- inputText: "demo"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Katalogda ara"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Katalogda ara"
+- scrollUntilVisible:
+    element: "Kullanıyorum"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Kullanıyorum"
+- scrollUntilVisible:
+    element: "Düzenle"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Düzenle"
+- scrollUntilVisible:
+    element: "Sürüm"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Sürüm"
+- inputText: "4.2.1"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Kaydet"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Kaydet"
+- scrollUntilVisible:
+    element: "demo · 4.2.1"
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: trial-02-inventory
+- evalScript: "${output.step = http.post(ORIGIN + '/trial/step', {headers: {'Content-Type': 'application/json'}, body: JSON.stringify({step: 'publish', code: CODE})}).ok}"
+- assertTrue: ${output.step}
+# The banner stays only a few seconds, so missing it is not a failure.
+- extendedWaitUntil:
+    visible: ".*Kontrol etmen gereken yeni bir uyarı var.*"
+    timeout: 15000
+    optional: true
+- takeScreenshot: trial-03-banner
+- tapOn: "Uyarılar"
+- scrollUntilVisible:
+    element: "Yenile"
+    direction: UP
+    centerElement: true
+    timeout: 60000
+- tapOn: "Yenile"
+- scrollUntilVisible:
+    element: ".*CVE-2099-1002.*"
+    centerElement: true
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Aç"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Aç"
+- scrollUntilVisible:
+    element: ".*4.2.1 · Etkileniyor.*"
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: trial-04-detail
+# The session survives a restart.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Envanter"
+    timeout: 60000
+- tapOn: "Envanter"
+- scrollUntilVisible:
+    element: "demo · 4.2.1"
+    timeout: 60000

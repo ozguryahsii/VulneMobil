@@ -5,11 +5,16 @@ permissions:
   contents: read
 jobs:
   simulator:
+    # demo: sample data only. api: the app a user installs, against the real local server.
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [demo, api]
     runs-on: macos-15-intel
     timeout-minutes: 65
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
-      EXPO_PUBLIC_MODE: mock
+      EXPO_PUBLIC_MODE: ${{ matrix.flavor == 'api' && 'api' || 'mock' }}
       EXPO_PUBLIC_TRIAL: '1'
       VM_BUNDLE_ID: com.vulnemobil.app
       EXPO_NO_TELEMETRY: '1'
@@ -48,7 +53,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/demo/apps/mobile/ios"
           set -o pipefail
-          xcodebuild -workspace VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES -quiet build 2>&1 | tee "$RUNNER_TEMP/compile.log" || { tail -180 "$RUNNER_TEMP/compile.log" > "$GITHUB_WORKSPACE/evidence/build-errors.txt"; exit 1; }
+          xcodebuild -workspace VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ONLY_ACTIVE_ARCH=YES -quiet build 2>&1 | tee "$RUNNER_TEMP/compile.log" || { tail -180 "$RUNNER_TEMP/compile.log" > "$GITHUB_WORKSPACE/evidence/build-errors.txt"; exit 1; }
           ditto -c -k --keepParent "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app" "$GITHUB_WORKSPACE/evidence/VulneMobil-Simulator.zip"
       - name: Verify simulator readiness
         timeout-minutes: 6
@@ -65,13 +70,29 @@ jobs:
           chmod +x maestro/bin/maestro
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
       - name: Exercise the demo
+        if: matrix.flavor == 'demo'
         run: |
           xcrun simctl launch "$DEVICE" com.vulnemobil.app
-          mkdir -p evidence
           sleep 10
           cd evidence
           xcrun simctl io "$DEVICE" screenshot launch.png
           maestro --device "$DEVICE" test -e CI_DEMO=yes --format junit --output report.xml ../.maestro/ios-demo.yaml
+      - name: Exercise the trial app with the local server
+        if: matrix.flavor == 'api'
+        run: |
+          (cd apps/macos && node server.mjs)
+          root="$PWD/apps/macos/server/$(node -p 'process.platform+"-"+process.arch')"
+          work=$(mktemp -d)
+          mkfifo "$work/in"
+          PYTHONPATH="$root/packages" PYTHONDONTWRITEBYTECODE=1 "$root/python/bin/python3.13" -m vm.local \
+            --data "$work/data" --postgres "$root/postgres/native" --lan --offline <"$work/in" >"$work/out" &
+          server=$!
+          exec 3>"$work/in" # the server stops when this closes
+          trap 'exec 3>&-; wait $server || true' EXIT
+          for _ in $(seq 120); do [ -s "$work/out" ] && break; kill -0 $server; sleep 1; done
+          field() { node -p 'JSON.parse(fs.readFileSync(process.argv[1]))[process.argv[2]]' "$work/out" "$1"; }
+          cd evidence
+          maestro --device "$DEVICE" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$(field origin)" -e CODE="$(field code)" --format junit --output report.xml ../.maestro/ios-trial.yaml
       - name: Describe the failed screen in the log
         if: failure() && env.DEVICE != ''
         timeout-minutes: 3
@@ -85,9 +106,17 @@ jobs:
         timeout-minutes: 1
         continue-on-error: true
         run: xcrun simctl io "$DEVICE" screenshot evidence/final.png
+      - name: Print small copies of the screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          for f in $(find evidence -name '*.png' | head -12); do
+            sips -Z 640 -s format jpeg -s formatOptions 35 "$f" --out "$RUNNER_TEMP/shot.jpg" >/dev/null
+            echo "SHOT $(basename "$f") $(base64 -i "$RUNNER_TEMP/shot.jpg")"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-demo
+          name: iphone-${{ matrix.flavor }}
           path: evidence/
           retention-days: 7

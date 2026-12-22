@@ -22,6 +22,14 @@ Gerekenler: Xcode kurulu bir Mac, iPhone, kablo ve Apple hesabı. Ücretsiz Appl
 
 Uygulama telefona kalıcı kurulur, kabloyu çıkarabilirsin.
 
+## Mac'teki sunucuya bağlanma
+
+1. Mac uygulamasını `scripts/mac.sh` ile kur ve aç. Uygulama açık kaldığı sürece sunucu çalışır.
+2. Mac uygulamasının menüsünde **Deneme > iPhone erişimi**'ni işaretle. Ekranda bir adres ve bir eşleştirme kodu görünür.
+3. iPhone ve Mac aynı Wi-Fi ağında olsun. iPhone uygulamasına adresi ve kodu yaz, **Test hesabı A ile gir**'e dokun. Yerel ağ izni sorulursa izin ver.
+
+Deneme sürümünde bildirimler yalnız iPhone uygulaması açıkken görünür.
+
 ## Seçenekler
 
 | Komut | Sonuç |
