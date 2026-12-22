@@ -1,4 +1,26 @@
-# VulneMobil · iPhone geliştirme sürümü
+# VulneMobil · iPhone ve macOS
+
+Kullandığın ürünlerin güvenlik açıklarını, önceliklerini ve doğrulanmış çözümlerini takip et. Genel akış misafirlere açık. Kişisel uyarılar için hesap gerekir, envanter isteğe bağlıdır.
+
+**Geliştirme sürümü.** Demo kurgusal verilerle çalışır. Canlı hizmetin kurulumu ve gerçek sağlayıcı doğrulaması bekleniyor. Gerçek envanter veya gizli anahtar girmeyin.
+
+[Claude devir belgesi](docs/CLAUDE_HANDOFF.md) · [Test sonuçları](docs/TEST_REPORT.md) · [API 1.4.0](contracts/openapi.yaml) · [Mac kurulum notları](docs/MAC.md) · [İş akışları](https://github.com/ozguryahsii/VulneMobil/actions)
+
+![Masaüstü demo karşılama ekranı](docs/screens/welcome.png)
+
+## Mac
+
+Node 24 ile depo kökünden çalıştırın.
+
+```sh
+cd apps/macos
+npm ci
+npm start
+```
+
+Varsayılan kip yerel demodur. Uygulama paketi oluşturmak için `npm run package` kullanın. [Mac belgesinde](docs/MAC.md) Intel ve Apple Silicon seçenekleri, API kipi, test ve imzalama bilgileri yer alır.
+
+## iPhone
 
 Expo SDK 54, React Native, Expo Router, TypeScript. Node 24 ile apps/mobile içinde çalıştırın.
 
@@ -6,6 +28,7 @@ Expo SDK 54, React Native, Expo Router, TypeScript. Node 24 ile apps/mobile içi
 npm ci
 npm run format
 npm run check
+npm run test:ios
 npx expo export --platform ios
 ```
 
@@ -13,7 +36,7 @@ Mac ve Xcode üzerinde geliştirme istemcisini oluşturmak için aynı dizinde `
 
 Varsayılan geliştirme kipi mock. Demo hesabını seçin, envanteri atlayın ve ilk kayıtta Kullanıyorum düğmesine dokunun. Yeniden açıp Demo olayları bölümünden yeni CVE yayımlayın. 4.2.1 ve internet erişimini kaydedin. Çözüm takibini açın, yamayı iki kez yayımlayın ve Uyarılar sekmesindeki tek yama kaydını açın. Envanterden 4.2.4 sürümüne geçin. İkinci bir kurulum ekleyip kaldırın. Hesap sekmesinden diğer kullanıcıyı deneyin. Veriler yalnızca bu cihazda, hesap başına ayrı yerel depoda tutulur. Gerçek veri girmeyin.
 
-API denemesi için kökteki .env.example dosyasını apps/mobile/.env olarak kopyalayın. MODE değerini api yapın, HTTPS kök adresini /v1 olmadan girin. Google iOS istemci kimliği ve ters URL şeması sağlayın. Yerel yapılandırma değişince yeniden derleyin. EXPO_PUBLIC alanlarına gizli bilgi koymayın. API kipinde oturum, akış, arama ve filtreler, katalog, kurulumlar, favoriler, takipler, bulgular, bildirim kutusu, tercihler ve cihaz kaydı sunucuya bağlanır. Gerçek sunucu henüz doğrulanmadı. Kişisel sıralama için sunucu sayfalama öncesinde sort=personal uygulamalıdır.
+API denemesi için kökteki .env.example dosyasını apps/mobile/.env olarak kopyalayın. EXPO_PUBLIC_MODE değerini api yapın, HTTPS kök adresini /v1 olmadan girin. Google iOS istemci kimliği ve ters URL şeması sağlayın. Yerel yapılandırma değişince yeniden derleyin. EXPO_PUBLIC alanlarına gizli bilgi koymayın. API kipinde oturum, akış, arama ve filtreler, katalog, kurulumlar, favoriler, takipler, bulgular, bildirim kutusu, tercihler ve cihaz kaydı sunucuya bağlanır. Gerçek sunucu henüz doğrulanmadı. Kişisel sıralama için sunucu sayfalama öncesinde sort=personal uygulamalıdır.
 
 ## iOS kabul denemesi
 

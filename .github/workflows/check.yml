@@ -15,6 +15,7 @@ jobs:
       - run: npm run format
       - run: npm run check
       - run: npm run test:ios
+      - run: node ../../scripts/check-backend.cjs --self-test
       - run: npx expo export --platform ios
   renderer:
     runs-on: ubuntu-latest

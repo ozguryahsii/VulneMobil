@@ -1,6 +1,8 @@
 # VulneMobil • iPhone uygulaması için geliştirme rehberi
 
-**Sürüm 1.0 · 22 Aralık 2026 · Proje sahibi Özgür Adnan Yahşi**
+**İlk ürün rehberi · 22 Aralık 2026 · Proje sahibi Özgür Adnan Yahşi**
+
+Güncel teslim kapsamında iPhone ve macOS birlikte yer alır. Güncel test kanıtları ve API 1.4.0 için [devir belgesi](docs/CLAUDE_HANDOFF.md) ile [test raporunu](docs/TEST_REPORT.md) kullanın. Aşağıdaki ilk plan tarihsel bağlam sunar.
 
 > Kullanıcı yeni bir güvenlik açığına baktığında üç sorunun yanıtını hemen görmeli. Beni etkiliyor mu? Ne kadar acil? Güvenle ne yapabilirim?
 

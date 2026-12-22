@@ -48,6 +48,10 @@ Mac üzerinde Xcode ve CocoaPods ile apps/mobile içinde `npx expo run:ios` kull
 4. Bildirim kuyruğu. Yeniden teslim, aynı kaynağın tekrarı, birden fazla kurulum ve eşzamanlı kurallar tek olay üretmeli. Gönderim anında tercih ve bulgu durumunu yeniden denetle. Gerçek gönderimi yalnız ayrılmış test cihazında dene.
 5. İki istemciyi aynı test hesabında doğrula. Sunucu seçilene kadar yerel ortamda kal. Test komutları ve doğrulanmış sonuçlarla docs/BACKEND_RETURN.template.md dosyasını docs/BACKEND_RETURN.md olarak doldur.
 
+## Sözleşme kontrolü
+
+apps/mobile içinde npm ci sonrasında, repo kökünden `node scripts/check-backend.cjs --self-test` komutuyla sunucusuz 14 örnek okuma denemesi çalışır. Hazır bir test sunucusunda VM_TEST_ORIGIN değişkenine HTTPS kök adresini veya yerel geliştirme kökünü ver ve komutu --self-test olmadan çalıştır. Varsayılan akış iki dilde misafir kayıtlarını denetler. VM_TEST_BEARER yalnızca izole test ortamında, kısa ömürlü test oturumundan sağlanırsa kişisel GET yanıtları da şemaya göre kontrol edilir. Bu yardımcı araç yazma, yetki sınırları, silme veya bildirim teslimi testlerinin yerini tutmaz.
+
 ## Mac bağlantısı
 
 - POST /v1/auth/desktop/start sağlayıcı ve nonce alır. Kodun yalnız o istek için geçerli olduğu bir doğrulama adresi, kullanıcı kodu ve gizli cihaz kodu döndürür. Sistem tarayıcısı aynı HTTPS kökündeki /v1/auth/desktop/verify adresini açar. Kullanıcı kodu eşleştirmeden onay verme. GET durum değiştirmemeli.

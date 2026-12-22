@@ -24,7 +24,7 @@ Geçti — Taklit istekle misafir yolunun oturumu okumadığı ve Authorization 
 
 ## Yayından önce doğrulanacak noktalar
 
-Mac üzerinde yerel derleme, çalışan demo kanıtı ve ekran görüntüleri eksik. assets/README.md mevcut görsellerin yeniden üretildiğini belirtiyor. Tasarımların onayı teyit edilmedi. Google nonce doğrulaması ve hesap silme için yeniden yetkilendirme akışı açık. Çevrimdışı kalıcı önbellek yalnızca genel kayıtları kapsar. Sunucudan gelen teknik açıklamaların çevirisi entegrasyonda doğrulanacak. Uygulamada görünen gizlilik metni geliştirme amaçlıdır. Gerçek sunucu ve sağlayıcı bilgileri kullanılmadı.
+iPhone simülatöründen ve fiziksel cihazdan alınacak kanıtlar ayrı izlenir. assets/README.md mevcut görsellerin yeniden üretildiğini belirtiyor. Tasarımların onayı teyit edilmedi. Google nonce doğrulaması ve hesap silme için yeniden yetkilendirme akışı açık. Çevrimdışı kalıcı önbellek yalnızca genel kayıtları kapsar. Sunucudan gelen teknik açıklamaların çevirisi entegrasyonda doğrulanacak. Uygulamada görünen gizlilik metni geliştirme amaçlıdır. Gerçek sunucu ve sağlayıcı bilgileri kullanılmadı.
 
 Taslak devir arşivi ayrı bir dizine açıldı. İçindeki sözleşme ve örnekler mobil test koduyla tekrar kontrol edildi. 38 test ve üretilen tip denetimi geçti.
 
