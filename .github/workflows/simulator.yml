@@ -103,7 +103,7 @@ jobs:
           echo "Server at $lan"
           curl -fsS "$lan/healthz"
           cd evidence
-          maestro --device "$DEVICE" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$lan" -e CODE="$(field code)" --format junit --output report.xml ../.maestro/ios-trial.yaml
+          maestro --device "$DEVICE" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$lan" -e CONTROL="$(field origin)" -e CODE="$(field code)" --format junit --output report.xml ../.maestro/ios-trial.yaml
       - name: Describe the failed screen in the log
         if: failure() && env.DEVICE != ''
         timeout-minutes: 3

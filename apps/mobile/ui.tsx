@@ -84,7 +84,7 @@ export function theme(light = false) {
       <ScrollView
         key={key}
         automaticallyAdjustKeyboardInsets
-        keyboardDismissMode="interactive"
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 18, gap: 15, flexGrow: 1 }}
       >
