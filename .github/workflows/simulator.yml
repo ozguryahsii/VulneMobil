@@ -1,6 +1,12 @@
 name: iPhone demo
 on:
   workflow_dispatch:
+    inputs:
+      flavor:
+        description: Which app to test
+        type: choice
+        options: [both, demo, api]
+        default: both
 permissions:
   contents: read
 jobs:
@@ -9,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flavor: [demo, api]
+        flavor: ${{ fromJSON(inputs.flavor == 'demo' && '["demo"]' || inputs.flavor == 'api' && '["api"]' || '["demo", "api"]') }}
     runs-on: macos-15-intel
     timeout-minutes: 65
     env:

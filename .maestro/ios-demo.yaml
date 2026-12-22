@@ -51,8 +51,8 @@ name: VulneMobil iOS demo TR
 - tapOn: "Düzenle"
 - tapOn: "Sürüm"
 - inputText: "4.2.1"
-- hideKeyboard:
-    optional: true
+# Not hideKeyboard: its swipe can land on a button and press it.
+- pressKey: Enter
 - tapOn: "İnternete açık.*"
 - scrollUntilVisible:
     element: "Kaydet"
