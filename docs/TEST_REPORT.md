@@ -1,5 +1,7 @@
 # iPhone ve macOS doğrulama raporu
 
+> Bu rapor sunucudan önceki istemci durumunu anlatır. Sunucu, Mac deneme sürümü ve güncel açık noktalar için [sunucu teslim raporuna](BACKEND_RETURN.md) bakın. Apple Silicon üzerinde açılış artık doğrulandı.
+
 **Backend geliştirmesi paralel başlayabilir. Canlı sürüm kabulü bekliyor.** Linux üzerinde Node 24.22.3, Expo SDK 54 kullanıldı. Demo senaryosu kurgusal bir ürün ve iki sentetik kayıttan oluşuyor. Gerçek cihaz veya canlı veri kullanılmadı.
 
 | Kontrol | Sonuç | Kanıt ve sınırlar |

@@ -1,0 +1,59 @@
+# VulneMobil · Sunucu teslim raporu
+
+Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçilmediği için hiçbir yere dağıtım yapılmadı, gerçek kullanıcıya bildirim gönderilmedi. Gerçek Apple, Google ve APNs hesaplarıyla hiçbir deneme yapılmadı.
+
+| Başlık | Sonuç ve kanıt |
+|---|---|
+| Kod ve API sürümü | `backend/`, API 1.4.0, 40 işlemin tamamı. Sözleşme değişmedi. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
+| Kurulum, geçiş, geri alma | [backend/README.md](../backend/README.md). `migrate` ve `migrate --to 0`. Geri alma bütün veriyi siler |
+| Test adresi | Yerel: `http://127.0.0.1:8787`. Mac uygulaması sunucuyu kendisi açar. Değişken adları backend/README.md içinde |
+| Misafir ve iki hesapla izolasyon | Geçti. Bir hesabın diğerine ait kayıtları okuması, değiştirmesi ve silmesi reddedildi. Misafir yanıtında kişisel eşleşme yok. Aynı ayrım iki uygulamanın ekranlarından da denendi |
+| Apple, Google, masaüstü, oturum yenileme | İmza, issuer, audience, süre, nonce ve tek kullanım denetimleri taklit sağlayıcıyla geçti. Kullanılmış yenileme anahtarı oturumu kapatır. Gerçek sağlayıcı denenmedi |
+| Çıkış, cihaz iptali, silme | Geçti. Silme için yeni kimlik kanıtı şart. Telefon hesap değiştirince eski hesabın cihaz kaydı kalkar |
+| CVE kaynakları | cvelistV5 ve CISA KEV gerçek veriyle çalıştı: 3.949 CVE, 1.863 KEV kaydı. EPSS ve NVD yalnız örnek dosyayla sınandı. İlk eşitleme ve eski kayıtlar uyarı üretmez. Kesinti, bozuk kayıt, eski kopya ve geri çekilme testleri geçti |
+| Eşik, istismar, doğrulama, tekilleştirme | Geçti. Eşzamanlı işleme, yeniden teslim, birden çok kurulum ve kural aynı olayda tek uyarı verir. Kapalı, özet, sessiz saat ve erteleme sınandı |
+| APNs ve Mac bildirimleri | APNs isteği, hata yanıtları ve yeniden denemeler taklit sunucuyla geçti, gerçek gönderim yok. Mac uygulaması uyarıları sunucudan alıyor, bildirimin ekranda görünmesi elle denenmedi |
+| Yedekten dönüş, başarısız işler | Geçti. Döküm alma, geri yükleme, şemayı geri alma ve başarısız işi yeniden deneme |
+
+## Çalıştırılan kontroller
+
+| Kontrol | Sonuç |
+|---|---|
+| `backend`: `uv run pytest`, `ruff` | 109 test [geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
+| `backend/tests/celery_check.py` | Celery ve Redis zamanlaması bir değişikliği işledi |
+| `scripts/check-trial.sh` | Sözleşmenin 14 okuma denetimi ve iPhone ekranları, paketlenen gerçek sunucuya karşı geçti. Ekranlar Jest ile çalıştı, telefonda değil |
+| `apps/macos/trial.mjs` | [Intel ve Apple Silicon üzerinde macOS 15 ile geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104864). `scripts/mac.sh` ile derlenen uygulama kendi sunucusuyla açıldı. Misafir akışı, ürün ekleme, yeni CVE, istismar, tek yama uyarısı, iki hesap ayrımı ve yeniden açılışta kalıcılık denendi. Kapanınca sunucu da durdu. Dış kaynaklar bu testte kapalıydı |
+| `npm run format`, `check`, `test:ios`, masaüstü arayüz testleri | 38, 3 ve 3 test geçti |
+
+## İstemcilerde değişenler
+
+- **Mac:** `VM_TRIAL=1` derlemesi sunucuyu, Python'u ve PostgreSQL'i içinde taşır. Uygulama açılınca başlar, kapanınca durur. **Deneme** menüsü kurgusal olayları ve iPhone erişimini yönetir.
+- **iPhone:** `EXPO_PUBLIC_TRIAL=1` ile Mac adresi, eşleştirme kodu ve iki test hesabı. Uygulama açıkken beş saniyede bir sorar ve yerel bildirim gösterir. Uygulama kapalıyken bildirim gelmez.
+- **Ortak:** Giderilen veya ertelenen kayıtlar artık "Seni etkileyenler" altında görünmüyor. Kurulumlar kimlik yerine ürün ve sürümle, zamanlar yerel saatle yazılıyor. Aynı ürün ayrıntıda bir kez listeleniyor. iPhone, uygulama açıkken gelen bildirimi de gösteriyor.
+- Düz HTTP yalnız deneme derlemesinde ve yalnız yerel adreslere açık. Test hesapları `VM_ENV=test` dışında sunucunun açılmasını engeller.
+
+## Codex için açık noktalar
+
+| Konu | Örnek ve öneri |
+|---|---|
+| Google ile iPhone girişi | SDK çağrısı nonce taşımıyor, sunucu 401 `nonce_missing` ile reddediyor. Doğrulama gevşetilmedi. Öneri: iPhone'da da `/v1/auth/desktop/start` ve `poll` ile tarayıcı akışı |
+| Hesap silmede Apple iptali | Apple belirtecini iptal etmek için `authorizationCode` gerekir, sözleşmede alanı yok |
+| `Range` | "4.2 dahil" ve "sınırsız" ifade edilemiyor. Sunucu kararı doğru verir, alanda boş metin döner |
+| Bulgu durumu | `Match` bulgu durumunu taşımıyor, istemci `findings` listesiyle birleştiriyor |
+| Ürün adı | Envanter yalnız `productId` döndürüyor, ekranda `üretici:ürün` görünüyor |
+| Saat dilimi | İstemciler göndermiyor. Sunucu varsayılanı Europe/Istanbul, günlük özet 09.00 |
+| Kaynak metinleri | CVE açıklamaları kaynaktaki dilde, çoğu İngilizce. Çeviri yok |
+| Üretici kaynaklı istismar bildirimi | Otomatik üretici akışı yok. Operatör `confirm-exploitation` komutuyla kaynak adresiyle birlikte girer |
+
+## Çalıştırılmayan kontroller
+
+- Gerçek Apple ve Google girişi, gerçek APNs, Sign in with Apple tarayıcı akışı
+- FIRST EPSS ve NVD'den gerçek indirme. Geliştirme ortamının ağı bu adreslere kapalıydı. Mac uygulaması ilk açılışta deneyecek
+- Fiziksel iPhone, aynı Wi-Fi üzerinden Mac'e bağlanma, macOS güvenlik duvarı izni
+- Yük testi, HTTPS sonlandırma, yayın ortamı yedekleme düzeni
+
+## Yayına geçmeden gerekenler
+
+Sunucu ve alan adı seçimi, ücretli Apple geliştirici hesabı, APNs anahtarı, Apple hizmet kimliği, Google istemci kimlikleri, gizlilik ve kullanım metinleri. Anahtarlar sohbete veya depoya yazılmamalı, sunucuda dosya olarak durmalı.
+
+Şimdi sıra tekrar Codex'te.
