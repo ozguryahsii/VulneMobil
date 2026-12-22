@@ -1,13 +1,13 @@
-# M2 · iPhone doğrulama raporu
+# iPhone ve macOS doğrulama raporu
 
-**Karar — Claude devri bekliyor.** Linux üzerinde Node 24.22.3, Expo SDK 54 kullanıldı. Demo senaryosu kurgusal bir ürün ve iki sentetik kayıttan oluşuyor. Gerçek cihaz veya canlı veri kullanılmadı.
+**Backend geliştirmesi paralel başlayabilir. Canlı sürüm kabulü bekliyor.** Linux üzerinde Node 24.22.3, Expo SDK 54 kullanıldı. Demo senaryosu kurgusal bir ürün ve iki sentetik kayıttan oluşuyor. Gerçek cihaz veya canlı veri kullanılmadı.
 
 | Kontrol | Sonuç | Kanıt ve sınırlar |
 |---|---|---|
 | Temiz kopyada npm ci --no-fund --no-audit ve npm run format | Geçti | Bağımlılıklar baştan kuruldu ve Prettier geçti |
 | npm run check | Geçti | TypeScript, 38 test, OpenAPI tiplerinin güncelliği |
 | Kararlar ve sınırlar | Geçti | 11 örnek, platform, çelişki, eksik skor, 4.2.0 dahil ve 4.2.4 hariç |
-| Sözleşme örnekleri | Geçti | 36 işlemde JSON istek ve yanıt örnekleri AJV ile doğrulandı. Sunucu testi değildir |
+| Sözleşme örnekleri | Geçti | 40 işlemde JSON istek ve yanıt örnekleri AJV ile doğrulandı. Sunucu testi değildir |
 | Tekilleştirme ve kayıt | Geçti | Bellekte JSON dönüşü, öncelik yükselişi, tek yama, sürümün değişmemesi, kaldırma |
 | Senaryolar | Geçti | Kaynak durumlarının şeması, kişisel sıralama, susturma, erteleme, çoklu kurulum, tercih ve sessiz saat kararları |
 | HTTP ve kimlik | Geçti | Sahte yanıtlarla 401, 403, 404, 409, 422, 429, 500, iptal, eşzamanlı yenileme ve istek anahtarının korunması ve silmeden önce yeniden kimlik doğrulama |
@@ -22,7 +22,7 @@
 
 Geçti — Taklit istekle misafir yolunun oturumu okumadığı ve Authorization başlığı göndermediği doğrulandı. Genel yanıt şeması kişisel eşleşmelere izin vermiyor. Ondalık eşikler, puansız kayıtlar, envantersiz tercih, kritik sürüm doğrulaması ve çakışan kurallar için tek olay kontrolleri geçti. Canlı sunucuda aynı kontroller ve gerçek APNs teslimatı entegrasyon bekliyor.
 
-## Devri engelleyen noktalar
+## Yayından önce doğrulanacak noktalar
 
 Mac üzerinde yerel derleme, çalışan demo kanıtı ve ekran görüntüleri eksik. assets/README.md mevcut görsellerin yeniden üretildiğini belirtiyor. Tasarımların onayı teyit edilmedi. Google nonce doğrulaması ve hesap silme için yeniden yetkilendirme akışı açık. Çevrimdışı kalıcı önbellek yalnızca genel kayıtları kapsar. Sunucudan gelen teknik açıklamaların çevirisi entegrasyonda doğrulanacak. Uygulamada görünen gizlilik metni geliştirme amaçlıdır. Gerçek sunucu ve sağlayıcı bilgileri kullanılmadı.
 
@@ -31,3 +31,11 @@ Taslak devir arşivi ayrı bir dizine açıldı. İçindeki sözleşme ve örnek
 Aktif istismar tercihleri — Geçti. Demo üzerinde boş envanter, kapalı veya yüksek CVSS eşiği, özet ve kapalı mod, tercih sonrası geçmiş olaylar, tekrar ve çakışan uyarılar sınandı. Canlı kaynak ve APNs doğrulaması entegrasyon bekliyor.
 
 Genel akış önbelleği — Geçti. Beklenmeyen hesap alanları ve sayfalama imleci saklanmadı. Kişisel eşleşme veya bozuk JSON içeren önbellek reddedildi. iPhone demo iş akışı hazırlandı. Xcode ve Maestro sonuçları henüz alınmadı.
+
+## İki istemci için güncelleme
+
+[704936f denetimleri](https://github.com/ozguryahsii/VulneMobil/actions/runs/51162456152) geçti. 38 sözleşme ve davranış testi, üç iOS bileşen testi ve üç masaüstü arayüz testi geçti. İzin ve depolama iOS bileşen testlerinde taklit edildi. Çift dokunma, yeniden yükleme, tek yama, geri alma, izin reddi ve İngilizce misafir araması bu düzeyde sınandı.
+
+[Intel macOS üzerinde paket testi](https://github.com/ozguryahsii/VulneMobil/actions/runs/51162456148) geçti. GitHub çalıştırıcısında uygulama derlendi, yerel imzası doğrulandı, açıldı. Ürün kaydı, yeniden yükleme, ikinci CVE ve sürüm kontrolü doğrulandı. Apple Silicon üzerinde açılış ayrıca doğrulanmalıdır. Apple Developer ID ve noter onayı yok.
+
+[iPhone simülatör çalışması](https://github.com/ozguryahsii/VulneMobil/actions/runs/51162472006) bağımsız izleniyor. Güncel durum için GitHub Actions kaydına bakın.
