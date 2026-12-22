@@ -12,7 +12,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Live from "../Live";
 import { Api } from "../api";
 import { theme } from "../ui";
-const mock = __DEV__ && process.env.EXPO_PUBLIC_MODE !== "api";
+const mock =
+  (__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") &&
+  process.env.EXPO_PUBLIC_MODE !== "api";
 const session = "vm-session";
 const api = () =>
   new Api(
@@ -79,7 +81,7 @@ export default function Home() {
       <Guest mock={mock} en={en} login={() => visit(false)} client={api} />
     );
   if (user === null) return screen(<ActivityIndicator />);
-  if (__DEV__ && mock && user) {
+  if ((__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") && mock && user) {
     const Demo = require("../DemoScreen").default;
     return (
       <Demo

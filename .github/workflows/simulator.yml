@@ -10,8 +10,12 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       EXPO_PUBLIC_MODE: mock
+      EXPO_PUBLIC_TRIAL: '1'
+      VM_BUNDLE_ID: com.vulnemobil.app
       EXPO_NO_TELEMETRY: '1'
       MAESTRO_CLI_NO_ANALYTICS: '1'
+      # The Intel runner can need longer than the default to start the driver.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,8 +39,6 @@ jobs:
           git archive HEAD | tar -x -C "$RUNNER_TEMP/demo"
           cd "$RUNNER_TEMP/demo/apps/mobile"
           npm ci
-          # Only the disposable simulator copy embeds the mock data.
-          sed -i '' 's/__DEV__ && /true \&\& /g' app/index.tsx Guest.tsx
           npx expo prebuild --platform ios --no-install
       - name: Resolve native dependencies
         run: |
@@ -66,7 +68,7 @@ jobs:
         run: |
           xcrun simctl launch "$DEVICE" com.vulnemobil.app
           mkdir -p evidence
-          sleep 4
+          sleep 10
           cd evidence
           xcrun simctl io "$DEVICE" screenshot launch.png
           maestro --device "$DEVICE" test -e CI_DEMO=yes --format junit --output report.xml ../.maestro/ios-demo.yaml
