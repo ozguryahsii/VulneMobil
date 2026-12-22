@@ -1,17 +1,25 @@
 appId: com.vulnemobil.app
 name: VulneMobil iOS demo TR
 ---
+# Elements are centered before a tap: Maestro also counts rows hidden behind the
+# tab bar as visible, and a tap there never reaches them.
 # Start with the development client connected to Metro and demo A signed out.
 - scrollUntilVisible:
     element: "Demo hesabıyla dene"
+    centerElement: true
+    timeout: 60000
 - tapOn: "Demo hesabıyla dene"
 - tapOn: "Şimdilik atla"
 - scrollUntilVisible:
     element: "Kullanıyorum"
+    centerElement: true
+    timeout: 60000
 - tapOn: "Kullanıyorum"
 - scrollUntilVisible:
     element: "Takibe alındı"
     direction: UP
+    centerElement: true
+    timeout: 60000
 - takeScreenshot: 01-inventory
 - runFlow:
     when:
@@ -25,12 +33,21 @@ name: VulneMobil iOS demo TR
       - tapOn: "Akış"
 - scrollUntilVisible:
     element: "Yeni CVE yayımla"
+    centerElement: true
+    timeout: 60000
 - tapOn: "Yeni CVE yayımla"
+- extendedWaitUntil:
+    visible: "Beni etkiliyor mu.*"
+    timeout: 10000
 - scrollUntilVisible:
     element: ".*Sürümünü doğrula.*"
+    centerElement: true
+    timeout: 60000
 - takeScreenshot: 02-possible
 - scrollUntilVisible:
     element: "Düzenle"
+    centerElement: true
+    timeout: 60000
 - tapOn: "Düzenle"
 - tapOn: "Sürüm"
 - inputText: "4.2.1"
@@ -39,15 +56,23 @@ name: VulneMobil iOS demo TR
 - tapOn: "İnternete açık.*"
 - scrollUntilVisible:
     element: "Kaydet"
+    centerElement: true
+    timeout: 60000
 - tapOn: "Kaydet"
 - scrollUntilVisible:
     element: ".*4.2.1.*Acil.*"
+    centerElement: true
+    timeout: 60000
 - takeScreenshot: 03-urgent
 - scrollUntilVisible:
     element: ".*Çözüm gelince bildir"
+    centerElement: true
+    timeout: 60000
 - tapOn: ".*Çözüm gelince bildir"
 - scrollUntilVisible:
     element: "Üretici yama yayımladı"
+    centerElement: true
+    timeout: 60000
 - tapOn: "Üretici yama yayımladı"
 - tapOn: "Üretici yama yayımladı"
 - tapOn: "Uyarılar.*"
@@ -59,4 +84,6 @@ name: VulneMobil iOS demo TR
 - assertVisible: "CVE-2099-1002"
 - scrollUntilVisible:
     element: "Yama var.*4.2.4"
+    centerElement: true
+    timeout: 60000
 - takeScreenshot: 05-solution
