@@ -45,7 +45,9 @@ export default function TrialEntry({
           : l(
               "Mac'e ulaşılamadı. İki cihaz aynı Wi-Fi ağında mı? Mac'te Deneme > iPhone erişimi açık mı? iPhone'da Ayarlar > VulneMobil > Yerel Ağ izni açık mı?",
               "Cannot reach the Mac. Check that both use the same Wi-Fi, iPhone access is on in the Mac app, and Local Network is allowed in iPhone Settings.",
-            ),
+            ) +
+              "\n" +
+              String(e),
       );
     } finally {
       wait(false);

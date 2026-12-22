@@ -97,8 +97,13 @@ jobs:
           trap 'exec 3>&-; wait $server || true' EXIT
           for _ in $(seq 120); do [ -s "$work/out" ] && break; kill -0 $server; sleep 1; done
           field() { node -p 'JSON.parse(fs.readFileSync(process.argv[1]))[process.argv[2]]' "$work/out" "$1"; }
+          # A phone uses the Mac's network address, which App Transport Security treats
+          # differently from localhost, so the simulator uses it too.
+          lan="http://$(ipconfig getifaddr "$(route -n get default | awk '/interface:/{print $2}')"):$(field origin | sed 's/.*://')"
+          echo "Server at $lan"
+          curl -fsS "$lan/healthz"
           cd evidence
-          maestro --device "$DEVICE" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$(field origin)" -e CODE="$(field code)" --format junit --output report.xml ../.maestro/ios-trial.yaml
+          maestro --device "$DEVICE" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$lan" -e CODE="$(field code)" --format junit --output report.xml ../.maestro/ios-trial.yaml
       - name: Describe the failed screen in the log
         if: failure() && env.DEVICE != ''
         timeout-minutes: 3
@@ -107,6 +112,7 @@ jobs:
           xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/failed.png"
           sips -Z 700 -s format jpeg -s formatOptions 40 "$RUNNER_TEMP/failed.png" --out "$RUNNER_TEMP/failed.jpg"
           echo "SCREEN $(base64 -i "$RUNNER_TEMP/failed.jpg")"
+          xcrun simctl spawn "$DEVICE" log show --last 5m --style compact --predicate 'process == "VulneMobil" AND (eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "Transport Security" OR eventMessage CONTAINS "-34018")' | cut -c1-300 | tail -40
           maestro --device "$DEVICE" hierarchy --compact | cut -c1-240 | head -150
       - if: always() && env.DEVICE != ''
         timeout-minutes: 1

@@ -20,9 +20,13 @@ const localNetwork = {
     NSAllowsArbitraryLoads: false,
     NSAllowsLocalNetworking: true,
     NSExceptionDomains: Object.fromEntries(
-      ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"].map(
-        (range) => [range, { NSExceptionAllowsInsecureHTTPLoads: true }],
-      ),
+      [
+        "127.0.0.0/8",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "169.254.0.0/16",
+      ].map((range) => [range, { NSExceptionAllowsInsecureHTTPLoads: true }]),
     ),
   },
 };
