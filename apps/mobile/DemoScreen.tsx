@@ -1,3 +1,4 @@
+import AlertSettings from "./AlertSettings";
 import React, { useState, useEffect, useRef } from "react";
 import { View, Text, Pressable, Alert, Linking } from "react-native";
 import Storage from "@react-native-async-storage/async-storage";
@@ -601,11 +602,13 @@ export default function Demo({
                       mint,
                     )}
                     {t(
-                      e.key === "patch"
-                        ? solution(2)
-                        : e.key === "check"
-                          ? status.possible
-                          : label[e.key as keyof typeof label],
+                      e.key === "general"
+                        ? l("Genel akış · CVSS 9,4", "General feed · CVSS 9.4")
+                        : e.key === "patch"
+                          ? solution(2)
+                          : e.key === "check"
+                            ? status.possible
+                            : label[e.key as keyof typeof label],
                     )}
                     {t(
                       l("Bildirim", "Delivery") +
@@ -637,6 +640,13 @@ export default function Demo({
           {tab === 3 && (
             <>
               {b("Türkçe / English", () => save({ en: !a.en }))}
+              <AlertSettings
+                light={a.light}
+                en={a.en}
+                value={a.generalMinCvss}
+                verify={a.verifyCritical}
+                save={save}
+              />
               {toggle(l("Açık görünüm", "Light mode"), a.light, () =>
                 save({ light: !a.light }),
               )}

@@ -1,3 +1,4 @@
+import { qualifies } from "./alerts";
 import type { components } from "./generated";
 type S = components["schemas"];
 export type Unit = {
@@ -85,6 +86,8 @@ export const fresh = () => ({
   light: false,
   mode: 0,
   solutions: true,
+  generalMinCvss: null as number | null,
+  verifyCritical: true,
   bypass: false,
   start: 22,
   end: 7,
@@ -124,7 +127,11 @@ export function change(old: State, edit: Partial<State>) {
     (e) =>
       e.read ||
       (!withdrawn &&
-        (e.key === "patch" ? next.patch && (next.watch || !!p) : e.key === p)),
+        (e.key === "general"
+          ? qualifies(9.4, next.generalMinCvss) && !p
+          : e.key === "patch"
+            ? next.patch && (next.watch || !!p)
+            : e.key === p)),
   );
   function add(key: string) {
     if (!next.events.some((e) => e.key === key))
@@ -132,6 +139,8 @@ export function change(old: State, edit: Partial<State>) {
   }
   if (!withdrawn && old.second && !old.patch && next.patch && (next.watch || p))
     add("patch");
+  if (!old.second && !withdrawn && !p && qualifies(9.4, next.generalMinCvss))
+    add("general");
   const reminder = next.units.some((u) => {
     const until = u.findings?.[2]?.until;
     return (
@@ -233,12 +242,20 @@ export function rank(a: State, id: number) {
 }
 export function delivery(a: State, key: string) {
   if (a.mode === 3) return "off";
+  if (key === "general" && !qualifies(9.4, a.generalMinCvss)) return "off";
+  const general = key !== "patch" && qualifies(9.4, a.generalMinCvss);
+  const verify =
+    key === "check" &&
+    a.verifyCritical &&
+    a.units.some((u) => !u.muted && !u.version && active(a, u, 2));
   if (
-    key === "patch"
+    !general &&
+    !verify &&
+    (key === "patch"
       ? !a.watch || !a.solutions
       : a.mode === 1
         ? key !== "urgent"
-        : a.mode === 0 && !["urgent", "high"].includes(key)
+        : a.mode === 0 && !["urgent", "high"].includes(key))
   )
     return "off";
   if (a.mode === 2) return "digest";

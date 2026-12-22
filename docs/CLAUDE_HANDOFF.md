@@ -1,10 +1,20 @@
 # M3 için taslak · kabul bekliyor
 
-OpenAPI 3.1, API 1.1.0, /v1. Hesap yalnız bearer oturumundan belirlenir. Apple ve Google kimlik belirteçleri sunucuda doğrulanmalı. Tek kullanımlık challenge, sağlayıcıya bağlı doğrulama, refresh rotasyonu ve logout iptali gereklidir. Google SDK akışında nonce bağlama henüz doğrulanmadı. Sunucu kabul kuralları kesinleşmeden canlı kullanım yapılmamalı.
+OpenAPI 3.1, API 1.2.0, /v1. Hesap yalnız bearer oturumundan belirlenir. Apple ve Google kimlik belirteçleri sunucuda doğrulanmalı. Tek kullanımlık challenge, sağlayıcıya bağlı doğrulama, refresh rotasyonu ve logout iptali gereklidir. Google SDK akışında nonce bağlama henüz doğrulanmadı. Sunucu kabul kuralları kesinleşmeden canlı kullanım yapılmamalı.
 
 APNs doğrudan cihaz tokenı, environment ve permission kullanır. Bildirimde opak alertId ve genel metin bulunur. Oturumla alerts/{id} ardından cves/{cveId} okunur. Çıkışta cihaz bağını sunucuda da kaldırın. Gerçek gönderim ve tekrar denemeler M4'te kontrol edilecek.
 
 CVE kaydı, üretici bülteni, CISA KEV ve FIRST EPSS verilerini kaynak ve zaman bilgisiyle ayırın. Demo aralığı yalnız sentetik ürüne aittir. Liste sıralamasında eşitlikleri cveId ile çözün. Örnekler ve kararlar contracts altında. Açık konular için TEST_REPORT.md dosyasına bakın.
+
+## Misafir ve bildirim kararları · 1.2.0
+
+GET /v1/public/cves oturumsuz çalışır. Yalnız herkese açık alanları döndür. matches her zaman boş kalır. Başka kullanıcıya ait bilgi ve kişisel önbellek kullanma. Hesap ve bildirim işlemlerinde bearer zorunludur.
+
+Preferences.generalMinCvss başlangıçta null. Kullanıcı 0,0 ile 10,0 arasında bir ondalık basamağa kadar eşik seçebilir. Yayınlanmış geçerli CVSS temel puanlarının en yükseği eşiğe eşit veya üstündeyse yeni kayıt için genel uyarı oluştur. Puansız kaydı sıfır sayma. Sonradan ilk kez puan alıp eşiğe ulaşanları bir kez değerlendir. Geri çekilenleri ve tercih kaydından önceki geçmişi topluca gönderme. Boş envanter bu akışı durdurmaz.
+
+Preferences.verifyCritical başlangıçta true. Sürümü bilinmeyen etkin bir kurulumla olası eşleşme ve CVSS ≥ 9,0 varsa hesap ve CVE başına tek sürüm doğrulama bildirimi oluştur. Kesin etkilenme iddiasında bulunma. Aynı olayda doğrulanmış kişisel risk, sürüm kontrolü ve genel puan sırasını uygula. Birden çok kurulum ve kural için tek olay oluştur. Tekilleştirmeyi kalıcı ve atomik uygula. Yeni bir yama veya sonradan doğrulanmış acil yükseliş ayrı olaydır.
+
+Genel eşik ve doğrulama tercihi kişisel öncelik filtresinden bağımsızdır. off tüm anlık iletileri durdurur. digest bunları özete alır. Sessiz saatleri ve cihaz iznini denetle.
 
 ## Mobil sözleşme
 

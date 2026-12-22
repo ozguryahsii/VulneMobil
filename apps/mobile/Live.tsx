@@ -1,3 +1,4 @@
+import AlertSettings from "./AlertSettings";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, View, Linking } from "react-native";
 import { randomUUID } from "expo-crypto";
@@ -585,6 +586,19 @@ export default function Live({
             run(async () => {
               if (!(await register(api, true))) await Linking.openSettings();
             }, false),
+          )}
+          <AlertSettings
+            light={light}
+            en={api.language === "en"}
+            value={prefs.generalMinCvss}
+            verify={prefs.verifyCritical}
+            save={update}
+          />
+          {t(
+            l(
+              "Bildirim modu · Kapalı tüm anlık uyarıları durdurur",
+              "Delivery mode · Off stops all push alerts",
+            ),
           )}
           {b(labels[modes.indexOf(prefs.mode)], () =>
             update({

@@ -117,6 +117,16 @@ export class Api implements Feed {
       data,
     );
   }
+  publicFeed(q = "", cursor?: string) {
+    return this.call<S["PublicPage"]>(
+      "public/cves?q=" +
+        encodeURIComponent(q) +
+        (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""),
+      "GET",
+      undefined,
+      false,
+    );
+  }
   async list() {
     return (await this.call<S["CvePage"]>("cves")).items;
   }

@@ -96,7 +96,7 @@ test("Every JSON request and response example matches OpenAPI", () => {
         assert.ok(check(media.example), key + JSON.stringify(check.errors));
       }
     }
-  assert.equal(count, 35);
+  assert.equal(count, 36);
 });
 const unit = { id: 1, version: "4.2.1", muted: false };
 test("rank, muted units, per-installation findings and reminder", () => {
@@ -242,4 +242,84 @@ test("account deletion requires fresh proof before DELETE", async (t) => {
     "DELETE me",
   ]);
   assert.ok(cleared);
+});
+import { parseScore, qualifies } from "./alerts";
+test("CVSS decimal input and inclusive boundaries", () => {
+  assert.deepEqual(
+    ["0", "7,5", "9.4", "10.0", "10.1", "-1", "", "9.45"].map(parseScore),
+    [0, 7.5, 9.4, 10, null, null, null, null],
+  );
+  assert.equal(qualifies(null, 0), false);
+  assert.equal(qualifies(0, 0), true);
+  assert.equal(qualifies(9.4, 9.5), false);
+  assert.equal(qualifies(9.4, 9.4), true);
+});
+test("general alerts without inventory, opt-in, no backlog", () => {
+  const base = { ...fresh(), start: 0, end: 0 };
+  assert.equal(change(base, { second: true }).events.length, 0);
+  assert.equal(
+    change({ ...base, generalMinCvss: 9.5 }, { second: true }).events.length,
+    0,
+  );
+  const a = change({ ...base, generalMinCvss: 9.4 }, { second: true });
+  assert.deepEqual(
+    a.events.map((e) => e.key),
+    ["general"],
+  );
+  assert.equal(delivery(a, "general"), "now");
+  assert.equal(delivery({ ...a, mode: 3 }, "general"), "off");
+  assert.equal(change(a, { generalMinCvss: null }).events.length, 0);
+  assert.equal(
+    change({ ...base, second: true }, { generalMinCvss: 0 }).events.length,
+    0,
+  );
+});
+test("one critical version check across installations and overlapping general alerts", () => {
+  const base = {
+    ...fresh(),
+    start: 0,
+    end: 0,
+    units: [
+      { ...unit, version: "" },
+      { ...unit, id: 2, version: "" },
+    ],
+  };
+  const a = change(base, { second: true });
+  assert.equal(delivery(a, "check"), "now");
+  assert.equal(delivery({ ...a, verifyCritical: false }, "check"), "off");
+  const merged = change({ ...base, generalMinCvss: 7 }, { second: true });
+  assert.deepEqual(
+    change(JSON.parse(JSON.stringify(merged)), { second: true }).events.map(
+      (e) => e.key,
+    ),
+    ["check"],
+  );
+  assert.equal(delivery({ ...a, mode: 3 }, "check"), "off");
+});
+test("public feed never loads or transmits a session", async (t) => {
+  const api = new Api(
+    "https://example.invalid",
+    async () => assert.fail(),
+    async () => assert.fail(),
+  );
+  t.mock.method(globalThis, "fetch", async (url: string, opts: any) => {
+    assert.equal(
+      url,
+      "https://example.invalid/v1/public/cves?q=a%26b&cursor=x%2Fy",
+    );
+    assert.equal(opts.headers.Authorization, undefined);
+    return Response.json({ items: [] });
+  });
+  await api.publicFeed("a&b", "x/y");
+});
+test("public schema rejects account-specific matches", () => {
+  const spec = read("openapi.yaml");
+  const op = spec.paths["/v1/public/cves"].get;
+  assert.deepEqual(op.security, []);
+  const schema = spec.components.schemas.PublicCve;
+  assert.equal(schema.properties.matches.maxItems, 0);
+  assert.equal(
+    spec.components.schemas.Cve.properties.matches.maxItems,
+    undefined,
+  );
 });

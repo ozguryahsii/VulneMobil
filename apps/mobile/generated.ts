@@ -5558,7 +5558,9 @@ export interface paths {
                          *       "quietEnd": null,
                          *       "bypass": false,
                          *       "revision": 1,
-                         *       "solutions": true
+                         *       "solutions": true,
+                         *       "generalMinCvss": null,
+                         *       "verifyCritical": true
                          *     }
                          */
                         "application/json": components["schemas"]["Preferences"];
@@ -5730,7 +5732,9 @@ export interface paths {
                      *       "quietEnd": null,
                      *       "bypass": false,
                      *       "revision": 1,
-                     *       "solutions": true
+                     *       "solutions": true,
+                     *       "generalMinCvss": null,
+                     *       "verifyCritical": true
                      *     }
                      */
                     "application/json": components["schemas"]["Preferences"];
@@ -5751,7 +5755,9 @@ export interface paths {
                          *       "quietEnd": null,
                          *       "bypass": false,
                          *       "revision": 1,
-                         *       "solutions": true
+                         *       "solutions": true,
+                         *       "generalMinCvss": null,
+                         *       "verifyCritical": true
                          *     }
                          */
                         "application/json": components["schemas"]["Preferences"];
@@ -6638,6 +6644,202 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/cves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Anonymous public records only. Never include inventory, findings, subscriptions or account-specific fields. matches must always be empty. */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "items": [
+                         *         {
+                         *           "cveId": "CVE-2099-1002",
+                         *           "title": "DEMO • Örnek Bulut Geçidi",
+                         *           "summary": "DEMO",
+                         *           "publishedAt": "2026-01-01T12:00:00Z",
+                         *           "modifiedAt": "2026-01-01T12:00:00Z",
+                         *           "status": "published",
+                         *           "products": [
+                         *             {
+                         *               "productId": "demo",
+                         *               "fromInclusive": "4.2.0",
+                         *               "untilExclusive": "4.2.4",
+                         *               "platform": null
+                         *             }
+                         *           ],
+                         *           "cvss": [
+                         *             {
+                         *               "score": 9.4,
+                         *               "version": "3.1",
+                         *               "sourceId": "demo"
+                         *             }
+                         *           ],
+                         *           "epss": null,
+                         *           "epssAt": null,
+                         *           "kev": null,
+                         *           "sources": [
+                         *             {
+                         *               "id": "demo",
+                         *               "title": "DEMO",
+                         *               "url": null,
+                         *               "checkedAt": "2026-01-01T12:00:00Z",
+                         *               "available": true
+                         *             }
+                         *           ],
+                         *           "matches": [],
+                         *           "remediation": {
+                         *             "status": "not_available",
+                         *             "fixedVersions": [],
+                         *             "patchIds": [],
+                         *             "steps": [],
+                         *             "workarounds": [],
+                         *             "verification": [],
+                         *             "sourceRefs": [],
+                         *             "checkedAt": "2026-01-01T12:00:00Z"
+                         *           }
+                         *         }
+                         *       ],
+                         *       "nextCursor": null,
+                         *       "asOf": "2026-01-01T12:00:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["PublicPage"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6724,7 +6926,7 @@ export interface components {
         };
         Preferences: {
             /**
-             * @description important = urgent and high only. off suppresses all push including solutions. Inbox remains available.
+             * @description important includes urgent and high personal alerts. General threshold and critical verification are separate. off silences all push. digest batches them.
              * @default important
              * @enum {string}
              */
@@ -6739,6 +6941,13 @@ export interface components {
              * @default true
              */
             solutions: boolean;
+            /** @description Opt-in global alert threshold inclusive, null disables. No inventory required. Ignore absent scores. */
+            generalMinCvss: number | null;
+            /**
+             * @description One verification prompt per account and CVE for unknown versions at CVSS >= 9.0.
+             * @default true
+             */
+            verifyCritical: boolean;
         };
         Device: {
             token: string;
@@ -6909,6 +7118,31 @@ export interface components {
         };
         SourcePage: {
             items: components["schemas"]["Source"][];
+            nextCursor: string | null;
+            /** Format: date-time */
+            asOf: string;
+        };
+        PublicCve: {
+            cveId: string;
+            title: string;
+            summary: string;
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: date-time */
+            modifiedAt: string;
+            /** @enum {string} */
+            status: "published" | "withdrawn";
+            products: components["schemas"]["Range"][];
+            cvss: components["schemas"]["CVSS"][];
+            epss: number | null;
+            epssAt: string | null;
+            kev: boolean | null;
+            sources: components["schemas"]["Source"][];
+            remediation: components["schemas"]["Fix"];
+            matches: components["schemas"]["Match"][];
+        };
+        PublicPage: {
+            items: components["schemas"]["PublicCve"][];
             nextCursor: string | null;
             /** Format: date-time */
             asOf: string;

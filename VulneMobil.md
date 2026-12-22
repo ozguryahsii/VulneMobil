@@ -6,7 +6,7 @@
 
 ## Güncel ürün kararları
 
-İlk sürüm iPhone içindir. Açılışta tek akışta önce kullanıcıyı etkileyenler, ardından doğrulama gerektirenler ve genel kayıtlar gösterilir. Varsayılan anlık bildirimler acil ve yüksek öncelikli yeni bulguları ve açıkça takip edilen çözümleri kapsar. Hesap sekmesinden değiştirilebilir. Aşağıdaki ilk taslakla farklılık olduğunda bu kararlar geçerlidir.
+İlk sürüm iPhone içindir. Açılışta tek akışta önce kullanıcıyı etkileyenler, ardından doğrulama gerektirenler ve genel kayıtlar gösterilir. Varsayılan anlık bildirimler acil ve yüksek öncelikli yeni bulguları ve açıkça takip edilen çözümleri kapsar. Sürümü bilinmeyen ürünlerde kritik CVE başına bir kez sürüm doğrulaması istenir. Genel CVSS uyarıları ayrıca açılabilir. Hesap sekmesinden değiştirilebilir. Aşağıdaki ilk taslakla farklılık olduğunda bu kararlar geçerlidir.
 
 ## 1. Yeni Codex projesinde ilk mesaj
 
@@ -27,13 +27,13 @@ VulneMobil için bu rehberi proje talimatı olarak uygula. iPhone uygulamasını
 | M4 · Entegrasyon | Codex ve Claude | Gerçek iPhone’da uçtan uca testler, sürüm adayı, açık risk listesi |
 | M5 · Web | Codex | iOS kabulünden sonra aynı hesap, envanter ve sözleşmeyle web sitesi |
 
-Android daha sonra ayrıca planlanır. Üyelik zorunlu, envanter isteğe bağlı. Ürün Türkçe ve İngilizce çalışır. Ücretsiz sürümde CVE kodu, risk gerekçesi, temel ürün takibi, kritik uyarı ve çözüm bilgisi herkes için açık kalır. İleride ücretli özellikler için toplu içe aktarma, ekipler ve özel raporlar düşünülebilir. İlk sürümde ödeme, yapay kota veya satın alma ekranı ekleme.
+Android daha sonra ayrıca planlanır. Genel akış ve ayrıntılar misafire açık. Kişisel tercihler ve bildirimler için giriş gerekir. Envanter isteğe bağlıdır. Ürün Türkçe ve İngilizce çalışır. Ücretsiz sürümde CVE kodu, risk gerekçesi, temel ürün takibi, kritik uyarı ve çözüm bilgisi herkes için açık kalır. İleride ücretli özellikler için toplu içe aktarma, ekipler ve özel raporlar düşünülebilir. İlk sürümde ödeme, yapay kota veya satın alma ekranı ekleme.
 
 ## 2. İlk dakika
 
 1. **Karşılama.** “Kullandığın ürünlerdeki açıkları takip et.” Altında Apple ile devam et ve Google ile devam et. Kayıt ve sonraki giriş aynı akışta. Gizlilik ve kullanım koşulları kolay erişilir. Sadece geliştirme derlemesinde ayrı bir “Demo hesabıyla dene” düğmesi bulunur.
 2. **Tercih.** “Hangi ürünleri kullanıyorsun?” Arama, seçilen ürünler ve “Şimdilik atla” göster. Sürüm girmeyi zorunlu tutma. Atlayan kullanıcı genel akışı hemen görsün.
-3. **İlk değer.** Envanter varsa “Sana özel”, yoksa “Tümü” açık gelsin. Ürün ekleyene mevcut eşleşmeleri tek özette göster. Geçmiş kayıtlar için topluca anlık bildirim gönderme.
+3. **İlk değer.** “Tümü” içinde önce kişisel kayıtlar, sonra genel kayıtlar gösterilsin. Ürün ekleyene mevcut eşleşmeleri tek özette göster. Geçmiş kayıtlar için topluca anlık bildirim gönderme.
 4. **İzin.** İlk takipten sonra ne tür uyarı geleceğini bir örnekle göster. Sadece “Bildirimleri aç” seçilince iOS izni iste. Reddedilirse uygulama içi kutu çalışır. Ayarlar bağlantısı sun, tekrar tekrar isteme.
 5. **Dönüş.** Oturumu geçerli kullanıcı doğrudan akışa veya dokunduğu uyarıya gider. Bağlantı yoksa izinli son veriyi zaman damgasıyla göster. Eski bilgiyi güncel gibi sunma.
 
@@ -86,7 +86,7 @@ Aşağıdaki sıra ürünün ilk varsayılanıdır. Kuralları sürümle, ilk uy
 | Etkileniyor ve (KEV kaydı veya doğrulanmış aktif istismar var) | Acil | Hemen uygulama içi kayıt ve izinli anlık bildirim |
 | Etkileniyor ve CVSS en az 9,0 ve (internete açık veya iş açısından kritik) | Acil | Hemen kayıt ve izinli anlık bildirim |
 | Etkileniyor ve (CVSS en az 7,0 veya iş açısından kritik) | Yüksek | Kayıt ve izinli bildirim, sessiz saatlerde beklet |
-| Etkilenebilir ve (bilinen istismar var veya CVSS en az 9,0) | Kontrol et | “Sürümünü doğrula” uyarısı, tek seferlik izinli bildirim |
+| Etkilenebilir ve (bilinen istismar var veya CVSS en az 9,0) | Kontrol et | Sürümü bilinmeyen ürün için CVSS en az 9,0 ise tek seferlik izinli doğrulama bildirimi |
 | Diğer etkilenen veya olası eşleşmeler | İncele | Kayıt ve günlük özet |
 | Etkilenmiyor, eşleşme yok veya yalnız takip | Bilgi | Genel akış veya isteğe bağlı takip özeti |
 

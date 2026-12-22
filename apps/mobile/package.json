@@ -8,7 +8,7 @@
     "generate": "openapi-typescript ../../contracts/openapi.yaml -o generated.ts",
     "check": "tsc --noEmit && npm test && openapi-typescript ../../contracts/openapi.yaml -o generated.ts --check",
     "start": "expo start --dev-client",
-    "format": "prettier --check app *.tsx api.ts push.ts demo.ts test.ts *.js"
+    "format": "prettier --check app *.tsx alerts.ts api.ts push.ts demo.ts test.ts *.js"
   },
   "keywords": [],
   "author": "",

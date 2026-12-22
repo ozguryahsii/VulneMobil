@@ -26,3 +26,7 @@ maestro test .maestro/ios-demo.yaml
 Senaryo beş ekran görüntüsü almayı dener. Otomasyon henüz simülatörde çalıştırılmadı. Cihazda yeniden açılış, hesap geçişi, dil, izin ve erişilebilirlik için docs/TEST_REPORT.md listesini ayrıca izleyin. Demo saatini Demo olayları bölümünde bir saat ilerletebilirsiniz. Gerçek APNs kullanılmaz.
 
 Sözleşme değişiminde apps/mobile içinde npm run generate ile tipleri yenileyin. Kalan işleri docs/TEST_REPORT.md içinde izleyin.
+
+## Misafir ve genel bildirim denemesi
+
+Karşılamada Misafir olarak göz at ile kayıtları açın ve arayın. Kişiselleştirmek için giriş yap ile giriş ekranına dönün. Yeni demo hesabında envanteri atlayın. Hesap sekmesinde Genel CVE bildirimleri için 9,4 yazıp açın. Demo olaylarından yeni CVE yayımlayın. Uyarılar sekmesinde tek genel kayıt görünür. Başa alıp 9,5 ile denediğinizde aynı 9,4 puanlı kayıt genel uyarı üretmez. Sürümsüz ürünü ekleyerek 9,4 eşiğiyle tekrar deneyin. Yalnız sürüm kontrolü görünmelidir. Demo teslimatı simüle eder. API kipinde iOS bildirim izni ayrıca Hesap sekmesinden açılır.

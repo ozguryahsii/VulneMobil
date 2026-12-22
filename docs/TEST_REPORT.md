@@ -5,9 +5,9 @@
 | Kontrol | Sonuç | Kanıt ve sınırlar |
 |---|---|---|
 | Temiz kopyada npm ci --no-fund --no-audit ve npm run format | Geçti | Bağımlılıklar baştan kuruldu ve Prettier geçti |
-| npm run check | Geçti | TypeScript, 28 test, OpenAPI tiplerinin güncelliği |
+| npm run check | Geçti | TypeScript, 33 test, OpenAPI tiplerinin güncelliği |
 | Kararlar ve sınırlar | Geçti | 11 örnek, platform, çelişki, eksik skor, 4.2.0 dahil ve 4.2.4 hariç |
-| Sözleşme örnekleri | Geçti | 35 işlemde JSON istek ve yanıt örnekleri AJV ile doğrulandı. Sunucu testi değildir |
+| Sözleşme örnekleri | Geçti | 36 işlemde JSON istek ve yanıt örnekleri AJV ile doğrulandı. Sunucu testi değildir |
 | Tekilleştirme ve kayıt | Geçti | Bellekte JSON dönüşü, öncelik yükselişi, tek yama, sürümün değişmemesi, kaldırma |
 | Senaryolar | Geçti | Kaynak durumlarının şeması, kişisel sıralama, susturma, erteleme, çoklu kurulum, tercih ve sessiz saat kararları |
 | HTTP ve kimlik | Geçti | Sahte yanıtlarla 401, 403, 404, 409, 422, 429, 500, iptal, eşzamanlı yenileme ve istek anahtarının korunması ve silmeden önce yeniden kimlik doğrulama |
@@ -18,8 +18,12 @@
 | İzin ve erişilebilirlik | Çalıştırılamadı | İzin reddi, Ayarlar, bildirimden dönüş, küçük ve büyük iPhone, VoiceOver, büyük yazı ve iki tema |
 | Sağlayıcılar, sunucu ve APNs | Entegrasyon bekliyor | M4 sırasında iki hesap, erişim sınırları, çıkış, silme, yeniden giriş, teslimat ve yeniden denemeler |
 
+## Misafir ve envantersiz bildirimler
+
+Geçti — Taklit istekle misafir yolunun oturumu okumadığı ve Authorization başlığı göndermediği doğrulandı. Genel yanıt şeması kişisel eşleşmelere izin vermiyor. Ondalık eşikler, puansız kayıtlar, envantersiz tercih, kritik sürüm doğrulaması ve çakışan kurallar için tek olay kontrolleri geçti. Canlı sunucuda aynı kontroller ve gerçek APNs teslimatı entegrasyon bekliyor.
+
 ## Devri engelleyen noktalar
 
 Mac üzerinde yerel derleme, çalışan demo kanıtı ve ekran görüntüleri eksik. assets/README.md mevcut görsellerin yeniden üretildiğini belirtiyor. Tasarımların onayı teyit edilmedi. Google nonce doğrulaması ve hesap silme için yeniden yetkilendirme akışı açık. Gerçek API kipinde çevrimdışı kalıcı önbellek, bütün teknik alanların çevirisi tamamlanmadı. Uygulamada görünen gizlilik metni geliştirme amaçlıdır. Gerçek sunucu ve sağlayıcı bilgileri kullanılmadı.
 
-Taslak devir arşivi ayrı bir dizine açıldı. İçindeki sözleşme ve örnekler mobil test koduyla tekrar kontrol edildi. 28 test ve üretilen tip denetimi geçti.
+Taslak devir arşivi ayrı bir dizine açıldı. İçindeki sözleşme ve örnekler mobil test koduyla tekrar kontrol edildi. 33 test ve üretilen tip denetimi geçti.

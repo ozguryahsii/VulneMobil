@@ -1,3 +1,4 @@
+import Guest from "../Guest";
 import React, { useEffect, useState } from "react";
 import { Alert, View, Text, Image, ActivityIndicator } from "react-native";
 import * as Apple from "expo-apple-authentication";
@@ -42,6 +43,7 @@ async function identity(
 }
 export default function Home() {
   const { screen, text, button, card, mint } = theme();
+  const [guest, visit] = useState(false);
   const [en, language] = useState(false);
   const [user, set] = useState<string | null>(null);
   const client = React.useRef<Api | null>(null);
@@ -72,6 +74,10 @@ export default function Home() {
       Alert.alert("Giriş tamamlanamadı", String(e));
     }
   }
+  if (guest)
+    return (
+      <Guest mock={mock} en={en} login={() => visit(false)} client={api} />
+    );
   if (user === null) return screen(<ActivityIndicator />);
   if (__DEV__ && mock && user) {
     const Demo = require("../DemoScreen").default;
@@ -135,6 +141,11 @@ export default function Home() {
           }}
         />
       </View>
+      {button(
+        en ? "Browse as guest" : "Misafir olarak göz at",
+        () => visit(true),
+        true,
+      )}
       <Apple.AppleAuthenticationButton
         buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
         buttonStyle={Apple.AppleAuthenticationButtonStyle.WHITE}

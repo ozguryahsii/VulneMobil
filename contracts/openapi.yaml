@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VulneMobil",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "paths": {
     "/v1/auth/challenge": {
@@ -5541,7 +5541,9 @@
                   "quietEnd": null,
                   "bypass": false,
                   "revision": 1,
-                  "solutions": true
+                  "solutions": true,
+                  "generalMinCvss": null,
+                  "verifyCritical": true
                 }
               }
             }
@@ -5707,7 +5709,9 @@
                   "quietEnd": null,
                   "bypass": false,
                   "revision": 1,
-                  "solutions": true
+                  "solutions": true,
+                  "generalMinCvss": null,
+                  "verifyCritical": true
                 }
               }
             }
@@ -5727,7 +5731,9 @@
                 "quietEnd": null,
                 "bypass": false,
                 "revision": 1,
-                "solutions": true
+                "solutions": true,
+                "generalMinCvss": null,
+                "verifyCritical": true
               }
             }
           }
@@ -6433,6 +6439,207 @@
         },
         "description": "Require fresh identity proof from the same provider and subject as the current authenticated account. Return a single-use short-lived account-deletion token bound to this session. Reject stale or mismatched proof."
       }
+    },
+    "/v1/public/cves": {
+      "get": {
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "header"
+          },
+          {
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "cveId": "CVE-2099-1002",
+                      "title": "DEMO • Örnek Bulut Geçidi",
+                      "summary": "DEMO",
+                      "publishedAt": "2026-01-01T12:00:00Z",
+                      "modifiedAt": "2026-01-01T12:00:00Z",
+                      "status": "published",
+                      "products": [
+                        {
+                          "productId": "demo",
+                          "fromInclusive": "4.2.0",
+                          "untilExclusive": "4.2.4",
+                          "platform": null
+                        }
+                      ],
+                      "cvss": [
+                        {
+                          "score": 9.4,
+                          "version": "3.1",
+                          "sourceId": "demo"
+                        }
+                      ],
+                      "epss": null,
+                      "epssAt": null,
+                      "kev": null,
+                      "sources": [
+                        {
+                          "id": "demo",
+                          "title": "DEMO",
+                          "url": null,
+                          "checkedAt": "2026-01-01T12:00:00Z",
+                          "available": true
+                        }
+                      ],
+                      "matches": [],
+                      "remediation": {
+                        "status": "not_available",
+                        "fixedVersions": [],
+                        "patchIds": [],
+                        "steps": [],
+                        "workarounds": [],
+                        "verification": [],
+                        "sourceRefs": [],
+                        "checkedAt": "2026-01-01T12:00:00Z"
+                      }
+                    }
+                  ],
+                  "nextCursor": null,
+                  "asOf": "2026-01-01T12:00:00Z"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "description": "Anonymous public records only. Never include inventory, findings, subscriptions or account-specific fields. matches must always be empty."
+      }
     }
   },
   "security": [
@@ -6808,7 +7015,7 @@
               "all"
             ],
             "default": "important",
-            "description": "important = urgent and high only. off suppresses all push including solutions. Inbox remains available."
+            "description": "important includes urgent and high personal alerts. General threshold and critical verification are separate. off silences all push. digest batches them."
           },
           "timezone": {
             "type": "string"
@@ -6843,6 +7050,21 @@
             "type": "boolean",
             "default": true,
             "description": "Include explicitly tracked solutions unless mode is off."
+          },
+          "generalMinCvss": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 10,
+            "multipleOf": 0.1,
+            "description": "Opt-in global alert threshold inclusive, null disables. No inventory required. Ignore absent scores."
+          },
+          "verifyCritical": {
+            "type": "boolean",
+            "default": true,
+            "description": "One verification prompt per account and CVE for unknown versions at CVSS >= 9.0."
           }
         },
         "required": [
@@ -6851,7 +7073,9 @@
           "quietStart",
           "quietEnd",
           "bypass",
-          "revision"
+          "revision",
+          "generalMinCvss",
+          "verifyCritical"
         ]
       },
       "Device": {
@@ -7744,6 +7968,144 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Source"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "asOf"
+        ]
+      },
+      "PublicCve": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cveId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "modifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "withdrawn"
+            ]
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Range"
+            }
+          },
+          "cvss": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CVSS"
+            }
+          },
+          "epss": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "epssAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kev": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "remediation": {
+            "$ref": "#/components/schemas/Fix"
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Match"
+            },
+            "maxItems": 0
+          }
+        },
+        "required": [
+          "cveId",
+          "title",
+          "summary",
+          "publishedAt",
+          "modifiedAt",
+          "status",
+          "products",
+          "cvss",
+          "epss",
+          "epssAt",
+          "kev",
+          "sources",
+          "remediation",
+          "matches"
+        ]
+      },
+      "PublicPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCve"
             }
           },
           "nextCursor": {
