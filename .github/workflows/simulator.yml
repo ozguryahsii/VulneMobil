@@ -5,9 +5,10 @@ permissions:
   contents: read
 jobs:
   simulator:
-    runs-on: macos-15
-    timeout-minutes: 45
+    runs-on: macos-15-intel
+    timeout-minutes: 65
     env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
       EXPO_PUBLIC_MODE: mock
       EXPO_NO_TELEMETRY: '1'
       MAESTRO_CLI_NO_ANALYTICS: '1'
@@ -41,6 +42,7 @@ jobs:
           cd ios
           pod install
           xcodebuild -workspace VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES -quiet build
+          ditto -c -k --keepParent "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app" "$GITHUB_WORKSPACE/evidence/VulneMobil-Simulator.zip"
           xcrun simctl install "$DEVICE" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app"
       - name: Exercise the demo
         run: |
