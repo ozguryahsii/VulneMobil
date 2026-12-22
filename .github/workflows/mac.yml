@@ -4,14 +4,16 @@ on:
   push:
     paths:
       - 'apps/macos/**'
-      - 'apps/mobile/**'
+      - 'apps/mobile/*.tsx'
+      - 'apps/mobile/api.ts'
+      - 'apps/mobile/demo.ts'
       - 'contracts/**'
       - '.github/workflows/mac.yml'
 permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 25
     defaults:
       run:

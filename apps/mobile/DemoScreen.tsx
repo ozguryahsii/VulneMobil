@@ -528,7 +528,6 @@ export default function Demo({
                 const id = Number(row.cveId.slice(-1));
                 return card(
                   <>
-                    {" "}
                     {(!index || group(visible[index - 1]) !== group(row)) &&
                       t(sections[group(row)], 19)}
                     {t(row.cveId, 14, mint)}

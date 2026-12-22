@@ -14,6 +14,7 @@ jobs:
       - run: npm ci
       - run: npm run format
       - run: npm run check
+      - run: npm run test:ios
       - run: npx expo export --platform ios
   renderer:
     runs-on: ubuntu-latest

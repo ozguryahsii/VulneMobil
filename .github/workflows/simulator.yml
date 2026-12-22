@@ -29,7 +29,14 @@ jobs:
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device" -b
           open -a Simulator --args -CurrentDeviceUDID "$device"
-          brew install mobile-dev-inc/tap/maestro
+      - name: Install pinned Maestro CLI
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fLsS --retry 3 https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip -o maestro.zip
+          echo '8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip' | shasum -a 256 -c -
+          unzip -q maestro.zip
+          chmod +x maestro/bin/maestro
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
       - name: Build isolated unsigned simulator demo
         run: |
           mkdir "$RUNNER_TEMP/demo"
@@ -40,14 +47,18 @@ jobs:
           sed -i '' 's/__DEV__ && /true \&\& /g' app/index.tsx Guest.tsx
           npx expo prebuild --platform ios --no-install
           cd ios
-          pod install
-          xcodebuild -workspace VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES -quiet build
+          pod install --repo-update
+          set -o pipefail
+          xcodebuild -workspace VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES -quiet build 2>&1 | tee "$RUNNER_TEMP/compile.log" || { tail -180 "$RUNNER_TEMP/compile.log" > "$GITHUB_WORKSPACE/evidence/build-errors.txt"; exit 1; }
           ditto -c -k --keepParent "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app" "$GITHUB_WORKSPACE/evidence/VulneMobil-Simulator.zip"
           xcrun simctl install "$DEVICE" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app"
       - name: Exercise the demo
         run: |
           xcrun simctl launch "$DEVICE" com.vulnemobil.app
+          mkdir -p evidence
+          sleep 4
           cd evidence
+          xcrun simctl io "$DEVICE" screenshot launch.png
           maestro --device "$DEVICE" test -e CI_DEMO=yes --format junit --output report.xml ../.maestro/ios-demo.yaml
       - if: always()
         run: xcrun simctl io "$DEVICE" screenshot evidence/final.png
