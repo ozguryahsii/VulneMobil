@@ -44,6 +44,7 @@ class Settings:
     push_test_devices: tuple[str, ...] = field(
         default_factory=lambda: _list("VM_PUSH_TEST_DEVICES")
     )
+    bootstrap_hours: int = field(default_factory=lambda: int(_get("VM_BOOTSTRAP_HOURS", "24")))
     nvd_key_file: str = field(default_factory=lambda: _get("VM_NVD_API_KEY_FILE"))
 
     def check(self) -> "Settings":

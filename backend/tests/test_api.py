@@ -18,6 +18,7 @@ def test_every_contract_operation_exists():
         ("get", "/v1/auth/desktop/callback"),
         ("get", "/healthz"),
         ("post", "/trial/identity"),
+        ("post", "/trial/step"),
     }
 
 

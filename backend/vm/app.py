@@ -20,8 +20,8 @@ from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 
-from . import auth, db, desktop, engine, feed
-from .config import settings
+from . import auth, db, demo, desktop, engine, feed, jobs
+from .config import loopback, settings
 from .errors import ApiError
 from .rules import fold
 from .text import ERRORS, language, pick
@@ -943,7 +943,10 @@ def edit_alert(id: str, body: AlertEdit, user: User, lang: Lang):
 def desktop_notifications(user: User, since: AwareDatetime):
     with db.tx() as conn:
         # Holding the account lock means no older alert can still be uncommitted at `at`.
-        at = max(locked(conn, user), since)
+        at = locked(conn, user)
+        if since > at:
+            # The computer's clock runs ahead. Hand out ours so that nothing is skipped.
+            return {"asOf": at, "alertIds": []}
         return {"asOf": at, "alertIds": feed.deliverable(conn, user["user_id"], since, at)}
 
 
@@ -1070,6 +1073,18 @@ def health():
     return {"ok": True}
 
 
+def paired(code: str) -> None:
+    s = settings()
+    if not s.fake_identity:
+        raise ApiError("not_found")
+
+    def plain(text: str) -> bytes:
+        return re.sub(r"[^a-z]", "", fold(text)).encode()
+
+    if s.pairing_code and not hmac.compare_digest(plain(code), plain(s.pairing_code)):
+        raise ApiError("forbidden")
+
+
 class Trial(Body):
     account: Literal["a", "b"]
     code: Annotated[str, Field(max_length=40)]
@@ -1079,13 +1094,25 @@ class Trial(Body):
 @app.post("/trial/identity", dependencies=[throttle("trial", 20, 300)])
 def trial_identity(body: Trial):
     """Test accounts for the local trial build. Absent unless VM_FAKE_IDENTITY=1 in test."""
-    s = settings()
-    if not s.fake_identity:
-        raise ApiError("not_found")
+    paired(body.code)
     from . import fake
 
-    if s.pairing_code and not hmac.compare_digest(
-        fold(body.code).replace(" ", "").encode(), fold(s.pairing_code).encode()
-    ):
-        raise ApiError("forbidden")
     return {"idToken": fake.issue("apple", f"demo-{body.account}", body.nonce)}
+
+
+class TrialStep(Body):
+    step: Literal["publish", "patch", "kev", "withdraw", "conflict", "outage", "recover", "reset"]
+    code: Annotated[str, Field(max_length=40)]
+
+
+@app.post("/trial/step", status_code=204)
+def trial_step(body: TrialStep, request: Request):
+    """Synthetic events from the menu of the Mac trial app, on this computer only."""
+    paired(body.code)
+    if not request.client or not loopback(request.client.host):
+        raise ApiError("forbidden")
+    try:
+        demo.step(body.step)
+    except ValueError as error:
+        raise ApiError("validation", ["body.step"]) from error
+    jobs.process()

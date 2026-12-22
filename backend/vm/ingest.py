@@ -518,7 +518,7 @@ def sync_cve(state: dict, http: httpx.Client | None = None) -> tuple[dict, dict]
     newest = when(head["fetchTime"])
     cursor = when((state["cursor"] or {}).get("fetchTime"))
     live = cursor is not None
-    since = (cursor or newest - timedelta(hours=24)) - OVERLAP
+    since = (cursor or newest - timedelta(hours=settings().bootstrap_hours)) - OVERLAP
     expected: dict[str, datetime] = {}
     if cursor is None or newest > cursor:
         for entry in _delta_entries(http, since):

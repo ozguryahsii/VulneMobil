@@ -5,6 +5,8 @@ requires-python = ">=3.12"
 dependencies = [
   "celery[redis]",
   "cryptography",
+  # Newer releases ship no wheels for Intel Macs. Only the local trial server runs there.
+  "cryptography<49; sys_platform == 'darwin' and platform_machine == 'x86_64'",
   "fastapi",
   "httpx[http2]",
   "psycopg[binary,pool]",
