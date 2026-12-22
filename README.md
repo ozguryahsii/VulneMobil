@@ -29,4 +29,8 @@ Sözleşme değişiminde apps/mobile içinde npm run generate ile tipleri yenile
 
 ## Misafir ve genel bildirim denemesi
 
-Karşılamada Misafir olarak göz at ile kayıtları açın ve arayın. Kişiselleştirmek için giriş yap ile giriş ekranına dönün. Yeni demo hesabında envanteri atlayın. Hesap sekmesinde Genel CVE bildirimleri için 9,4 yazıp açın. Demo olaylarından yeni CVE yayımlayın. Uyarılar sekmesinde tek genel kayıt görünür. Başa alıp 9,5 ile denediğinizde aynı 9,4 puanlı kayıt genel uyarı üretmez. Sürümsüz ürünü ekleyerek 9,4 eşiğiyle tekrar deneyin. Yalnız sürüm kontrolü görünmelidir. Demo teslimatı simüle eder. API kipinde iOS bildirim izni ayrıca Hesap sekmesinden açılır.
+Karşılamada Misafir olarak göz at ile kayıtları açın ve arayın. Kişiselleştirmek için giriş yap ile giriş ekranına dönün. Yeni demo hesabında envanteri atlayın. Hesap sekmesinde CVSS bildirimleri için 9,4 yazıp açın. Demo olaylarından yeni CVE yayımlayın. Uyarılar sekmesinde tek genel kayıt görünür. Başa alıp 9,5 ile denediğinizde aynı 9,4 puanlı kayıt genel uyarı üretmez. Sürümsüz ürünü ekleyerek 9,4 eşiğiyle tekrar deneyin. Yalnız sürüm kontrolü görünmelidir. Demo teslimatı simüle eder. API kipinde iOS bildirim izni ayrıca Hesap sekmesinden açılır.
+
+## Aktif istismar bildirimi
+
+Demo hesabında envanteri atlayın. Hesap sekmesinden Aktif istismar bildirimleri seçeneğini açın. CVSS uyarılarını kapalı bırakın. Demo olaylarından yeni CVE yayımlayıp Bilinen istismar seçeneğini açın. Uyarılar bölümünde tek doğrulama kaydı görünür. Gerçek kaynak doğrulaması ve APNs teslimatı sunucu entegrasyonunda sınanacaktır.

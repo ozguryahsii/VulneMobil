@@ -5560,7 +5560,8 @@ export interface paths {
                          *       "revision": 1,
                          *       "solutions": true,
                          *       "generalMinCvss": null,
-                         *       "verifyCritical": true
+                         *       "verifyCritical": true,
+                         *       "activeExploitation": false
                          *     }
                          */
                         "application/json": components["schemas"]["Preferences"];
@@ -5734,7 +5735,8 @@ export interface paths {
                      *       "revision": 1,
                      *       "solutions": true,
                      *       "generalMinCvss": null,
-                     *       "verifyCritical": true
+                     *       "verifyCritical": true,
+                     *       "activeExploitation": false
                      *     }
                      */
                     "application/json": components["schemas"]["Preferences"];
@@ -5757,7 +5759,8 @@ export interface paths {
                          *       "revision": 1,
                          *       "solutions": true,
                          *       "generalMinCvss": null,
-                         *       "verifyCritical": true
+                         *       "verifyCritical": true,
+                         *       "activeExploitation": false
                          *     }
                          */
                         "application/json": components["schemas"]["Preferences"];
@@ -6948,6 +6951,11 @@ export interface components {
              * @default true
              */
             verifyCritical: boolean;
+            /**
+             * @description Opt in to confirmed exploitation alerts independent of inventory and CVSS, including unscored records. Respect off, digest and quiet hours. Merge overlapping alerts.
+             * @default false
+             */
+            activeExploitation: boolean;
         };
         Device: {
             token: string;

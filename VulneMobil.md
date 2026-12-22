@@ -6,7 +6,7 @@
 
 ## Güncel ürün kararları
 
-İlk sürüm iPhone içindir. Açılışta tek akışta önce kullanıcıyı etkileyenler, ardından doğrulama gerektirenler ve genel kayıtlar gösterilir. Varsayılan anlık bildirimler acil ve yüksek öncelikli yeni bulguları ve açıkça takip edilen çözümleri kapsar. Sürümü bilinmeyen ürünlerde kritik CVE başına bir kez sürüm doğrulaması istenir. Genel CVSS uyarıları ayrıca açılabilir. Hesap sekmesinden değiştirilebilir. Aşağıdaki ilk taslakla farklılık olduğunda bu kararlar geçerlidir.
+İlk sürüm iPhone içindir. Açılışta tek akışta önce kullanıcıyı etkileyenler, ardından doğrulama gerektirenler ve genel kayıtlar gösterilir. Varsayılan anlık bildirimler acil ve yüksek öncelikli yeni bulguları ve açıkça takip edilen çözümleri kapsar. Sürümü bilinmeyen ürünlerde kritik CVE başına bir kez sürüm doğrulaması istenir. Genel CVSS uyarıları ayrıca açılabilir. Kullanıcılar puan ve envanterden bağımsız doğrulanmış aktif istismar uyarılarını da açabilir. Hesap sekmesinden değiştirilebilir. Aşağıdaki ilk taslakla farklılık olduğunda bu kararlar geçerlidir.
 
 ## 1. Yeni Codex projesinde ilk mesaj
 

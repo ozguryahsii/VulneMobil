@@ -81,13 +81,21 @@ export const fresh = () => ({
   watch: false,
   follow: false,
   saved: [] as number[],
-  events: [] as { key: string; id: number; read: boolean; until: number }[],
+  events: [] as {
+    key: string;
+    exploitation?: boolean;
+    id: number;
+    read: boolean;
+    until: number;
+  }[],
   en: false,
   light: false,
   mode: 0,
   solutions: true,
   generalMinCvss: null as number | null,
   verifyCritical: true,
+  activeExploitation: false,
+  exploitationSeen: false,
   bypass: false,
   start: 22,
   end: 7,
@@ -123,15 +131,21 @@ export function change(old: State, edit: Partial<State>) {
   const p = risk(next);
   const withdrawn = next.scenario === "withdrawn";
   if (old.units.length && !next.units.length) next.watch = false;
+  const confirmed = next.kev && !withdrawn && next.activeExploitation;
+  const firstConfirmation =
+    confirmed && !old.exploitationSeen && (!old.second || !old.kev);
+  if (next.kev && !withdrawn) next.exploitationSeen = true;
   next.events = next.events.filter(
     (e) =>
       e.read ||
       (!withdrawn &&
-        (e.key === "general"
-          ? qualifies(9.4, next.generalMinCvss) && !p
-          : e.key === "patch"
-            ? next.patch && (next.watch || !!p)
-            : e.key === p)),
+        (e.key === "exploited"
+          ? confirmed
+          : e.key === "general"
+            ? qualifies(9.4, next.generalMinCvss) && !p
+            : e.key === "patch"
+              ? next.patch && (next.watch || !!p)
+              : e.key === p)),
   );
   function add(key: string) {
     if (!next.events.some((e) => e.key === key))
@@ -157,6 +171,16 @@ export function change(old: State, edit: Partial<State>) {
   ) {
     if (reminder) next.events = next.events.filter((e) => e.key !== p);
     add(p);
+  }
+  if (firstConfirmation) {
+    const existing = next.events.find((e) => e.id === 2 && e.key !== "patch");
+    if (existing) {
+      next.events = next.events.map((e) =>
+        e === existing
+          ? { ...e, exploitation: true, read: false, until: 0 }
+          : e,
+      );
+    } else add("exploited");
   }
   return next;
 }
@@ -243,12 +267,20 @@ export function rank(a: State, id: number) {
 export function delivery(a: State, key: string) {
   if (a.mode === 3) return "off";
   if (key === "general" && !qualifies(9.4, a.generalMinCvss)) return "off";
+  const exploitation =
+    a.activeExploitation &&
+    a.kev &&
+    a.scenario !== "withdrawn" &&
+    (key === "exploited" ||
+      a.events.some((e) => e.key === key && e.exploitation));
+  if (key === "exploited" && !exploitation) return "off";
   const general = key !== "patch" && qualifies(9.4, a.generalMinCvss);
   const verify =
     key === "check" &&
     a.verifyCritical &&
     a.units.some((u) => !u.muted && !u.version && active(a, u, 2));
   if (
+    !exploitation &&
     !general &&
     !verify &&
     (key === "patch"

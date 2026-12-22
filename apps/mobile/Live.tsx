@@ -592,6 +592,7 @@ export default function Live({
             en={api.language === "en"}
             value={prefs.generalMinCvss}
             verify={prefs.verifyCritical}
+            exploited={prefs.activeExploitation}
             save={update}
           />
           {t(

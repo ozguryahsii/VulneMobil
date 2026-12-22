@@ -602,13 +602,21 @@ export default function Demo({
                       mint,
                     )}
                     {t(
-                      e.key === "general"
-                        ? l("Genel akış · CVSS 9,4", "General feed · CVSS 9.4")
-                        : e.key === "patch"
-                          ? solution(2)
-                          : e.key === "check"
-                            ? status.possible
-                            : label[e.key as keyof typeof label],
+                      e.key === "exploited"
+                        ? l(
+                            "Doğrulanmış aktif istismar",
+                            "Confirmed exploitation",
+                          )
+                        : e.key === "general"
+                          ? l(
+                              "Genel akış · CVSS 9,4",
+                              "General feed · CVSS 9.4",
+                            )
+                          : e.key === "patch"
+                            ? solution(2)
+                            : e.key === "check"
+                              ? status.possible
+                              : label[e.key as keyof typeof label],
                     )}
                     {t(
                       l("Bildirim", "Delivery") +
@@ -623,6 +631,17 @@ export default function Demo({
                           digest: l("Günlük özet", "Daily digest"),
                         }[delivery(a, e.key)],
                     )}
+                    {e.exploitation &&
+                      e.key !== "exploited" &&
+                      a.kev &&
+                      t(
+                        l(
+                          "Doğrulanmış aktif istismar",
+                          "Confirmed exploitation",
+                        ),
+                        16,
+                        mint,
+                      )}
                     {e.until > a.now && t(new Date(e.until).toLocaleString())}
                     {b(l("Kaydı aç", "Open"), () => {
                       update({ read: true });
@@ -645,6 +664,7 @@ export default function Demo({
                 en={a.en}
                 value={a.generalMinCvss}
                 verify={a.verifyCritical}
+                exploited={a.activeExploitation}
                 save={save}
               />
               {toggle(l("Açık görünüm", "Light mode"), a.light, () =>

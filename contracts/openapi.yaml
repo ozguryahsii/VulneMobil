@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VulneMobil",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "paths": {
     "/v1/auth/challenge": {
@@ -5543,7 +5543,8 @@
                   "revision": 1,
                   "solutions": true,
                   "generalMinCvss": null,
-                  "verifyCritical": true
+                  "verifyCritical": true,
+                  "activeExploitation": false
                 }
               }
             }
@@ -5711,7 +5712,8 @@
                   "revision": 1,
                   "solutions": true,
                   "generalMinCvss": null,
-                  "verifyCritical": true
+                  "verifyCritical": true,
+                  "activeExploitation": false
                 }
               }
             }
@@ -5733,7 +5735,8 @@
                 "revision": 1,
                 "solutions": true,
                 "generalMinCvss": null,
-                "verifyCritical": true
+                "verifyCritical": true,
+                "activeExploitation": false
               }
             }
           }
@@ -7065,6 +7068,11 @@
             "type": "boolean",
             "default": true,
             "description": "One verification prompt per account and CVE for unknown versions at CVSS >= 9.0."
+          },
+          "activeExploitation": {
+            "type": "boolean",
+            "default": false,
+            "description": "Opt in to confirmed exploitation alerts independent of inventory and CVSS, including unscored records. Respect off, digest and quiet hours. Merge overlapping alerts."
           }
         },
         "required": [
@@ -7075,7 +7083,8 @@
           "bypass",
           "revision",
           "generalMinCvss",
-          "verifyCritical"
+          "verifyCritical",
+          "activeExploitation"
         ]
       },
       "Device": {

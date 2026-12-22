@@ -323,3 +323,47 @@ test("public schema rejects account-specific matches", () => {
     undefined,
   );
 });
+test("confirmed exploitation works independently of score and inventory", () => {
+  const base = {
+    ...fresh(),
+    second: true,
+    activeExploitation: true,
+    start: 0,
+    end: 0,
+  };
+  for (const generalMinCvss of [null, 10]) {
+    const a = change({ ...base, generalMinCvss }, { kev: true });
+    assert.equal(a.events.length, 1);
+    assert.equal(a.events[0].key, "exploited");
+    assert.equal(delivery(a, "exploited"), "now");
+    assert.equal(delivery({ ...a, mode: 3 }, "exploited"), "off");
+    assert.equal(delivery({ ...a, mode: 2 }, "exploited"), "digest");
+    assert.equal(change(a, { activeExploitation: false }).events.length, 0);
+    assert.equal(change(a, { scenario: "withdrawn" }).events.length, 0);
+  }
+});
+test("no retrospective or duplicate exploitation alerts", () => {
+  const base = { ...fresh(), second: true };
+  const a = change(base, { kev: true });
+  assert.equal(a.events.length, 0);
+  assert.equal(change(a, { activeExploitation: true }).events.length, 0);
+  const b = change({ ...base, activeExploitation: true }, { kev: true });
+  assert.equal(
+    change(JSON.parse(JSON.stringify(b)), { kev: true }).events.length,
+    1,
+  );
+  assert.equal(
+    change(change(b, { kev: false }), { kev: true }).events.length,
+    0,
+  );
+});
+test("merge simultaneous personal, score and exploitation signals", () => {
+  for (const units of [[], [unit], [{ ...unit, version: "" }]]) {
+    const a = change(
+      { ...fresh(), units, activeExploitation: true, generalMinCvss: 7 },
+      { second: true, kev: true },
+    );
+    assert.equal(a.events.length, 1);
+    assert.equal(a.events[0].exploitation, true);
+  }
+});
