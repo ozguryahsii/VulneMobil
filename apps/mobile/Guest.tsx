@@ -1,19 +1,29 @@
+import Storage from "@react-native-async-storage/async-storage";
+import { publicSnapshot, restorePublic } from "./publicCache";
 import React, { useState, useEffect } from "react";
 import { theme } from "./ui";
 import type { Api } from "./api";
 import type { components } from "./generated";
 type Page = components["schemas"]["PublicPage"];
 export default function Guest({
+  signedIn = false,
   mock,
   en,
   login,
   client,
 }: {
+  signedIn?: boolean;
   mock: boolean;
   en: boolean;
   login: () => void;
   client: () => Api;
 }) {
+  const cacheKey =
+    "public-feed-v1-" +
+    (en ? "en" : "tr") +
+    "-" +
+    (process.env.EXPO_PUBLIC_API_URL ?? "");
+  const [offline, markOffline] = useState(false);
   const [q, search] = useState(""),
     [applied, apply] = useState(""),
     [page, set] = useState<Page>(),
@@ -56,6 +66,15 @@ export default function Guest({
           more ? (page?.nextCursor ?? undefined) : undefined,
         );
       }
+      if (!mock && !more && !query) {
+        try {
+          await Storage.setItem(
+            cacheKey,
+            JSON.stringify(publicSnapshot(result)),
+          );
+        } catch {}
+      }
+      markOffline(false);
       apply(query);
       set(
         more && page
@@ -63,6 +82,17 @@ export default function Guest({
           : result,
       );
     } catch {
+      if (!mock && !more && !query) {
+        const cached = restorePublic(
+          await Storage.getItem(cacheKey).catch(() => null),
+        );
+        if (cached) {
+          set(cached);
+          markOffline(true);
+          apply("");
+          return;
+        }
+      }
       fail(true);
     } finally {
       wait(false);
@@ -73,7 +103,24 @@ export default function Guest({
   }, []);
   return screen(
     <>
-      {t((mock ? "DEMO · " : "") + l("Misafir", "Guest"), 14, mint)}
+      {t(
+        (mock ? "DEMO · " : "") +
+          (signedIn
+            ? l("Genel kayıtlar", "Public records")
+            : l("Misafir", "Guest")),
+        14,
+        mint,
+      )}
+      {offline &&
+        page &&
+        t(
+          l(
+            "Çevrimdışı · Son genel kayıtlar ",
+            "Offline · Last public records ",
+          ) + new Date(page.asOf).toLocaleString(en ? "en-US" : "tr-TR"),
+          15,
+          "#FFD128",
+        )}
       {detail ? (
         <>
           {b("‹ " + l("Genel akış", "General feed"), () => open(undefined))}
@@ -123,22 +170,24 @@ export default function Guest({
         </>
       )}
     </>,
-    card(
-      <>
-        {t(
-          l(
-            "Ürün eklemeden CVSS puanına göre bildirim al.",
-            "Get alerts by CVSS score without adding products.",
-          ),
-          14,
-        )}
-        {b(
-          l("Kişiselleştirmek için giriş yap", "Sign in to personalize"),
-          login,
-          true,
-        )}
-      </>,
-    ),
+    signedIn
+      ? b(l("Hesabıma dön", "Back to account"), login)
+      : card(
+          <>
+            {t(
+              l(
+                "Ürün eklemeden CVSS puanına göre bildirim al.",
+                "Get alerts by CVSS score without adding products.",
+              ),
+              14,
+            )}
+            {b(
+              l("Kişiselleştirmek için giriş yap", "Sign in to personalize"),
+              login,
+              true,
+            )}
+          </>,
+        ),
     detail?.cveId ?? "feed",
   );
 }

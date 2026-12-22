@@ -5,7 +5,7 @@
 | Kontrol | Sonuç | Kanıt ve sınırlar |
 |---|---|---|
 | Temiz kopyada npm ci --no-fund --no-audit ve npm run format | Geçti | Bağımlılıklar baştan kuruldu ve Prettier geçti |
-| npm run check | Geçti | TypeScript, 36 test, OpenAPI tiplerinin güncelliği |
+| npm run check | Geçti | TypeScript, 38 test, OpenAPI tiplerinin güncelliği |
 | Kararlar ve sınırlar | Geçti | 11 örnek, platform, çelişki, eksik skor, 4.2.0 dahil ve 4.2.4 hariç |
 | Sözleşme örnekleri | Geçti | 36 işlemde JSON istek ve yanıt örnekleri AJV ile doğrulandı. Sunucu testi değildir |
 | Tekilleştirme ve kayıt | Geçti | Bellekte JSON dönüşü, öncelik yükselişi, tek yama, sürümün değişmemesi, kaldırma |
@@ -24,8 +24,10 @@ Geçti — Taklit istekle misafir yolunun oturumu okumadığı ve Authorization 
 
 ## Devri engelleyen noktalar
 
-Mac üzerinde yerel derleme, çalışan demo kanıtı ve ekran görüntüleri eksik. assets/README.md mevcut görsellerin yeniden üretildiğini belirtiyor. Tasarımların onayı teyit edilmedi. Google nonce doğrulaması ve hesap silme için yeniden yetkilendirme akışı açık. Gerçek API kipinde çevrimdışı kalıcı önbellek, bütün teknik alanların çevirisi tamamlanmadı. Uygulamada görünen gizlilik metni geliştirme amaçlıdır. Gerçek sunucu ve sağlayıcı bilgileri kullanılmadı.
+Mac üzerinde yerel derleme, çalışan demo kanıtı ve ekran görüntüleri eksik. assets/README.md mevcut görsellerin yeniden üretildiğini belirtiyor. Tasarımların onayı teyit edilmedi. Google nonce doğrulaması ve hesap silme için yeniden yetkilendirme akışı açık. Çevrimdışı kalıcı önbellek yalnızca genel kayıtları kapsar. Sunucudan gelen teknik açıklamaların çevirisi entegrasyonda doğrulanacak. Uygulamada görünen gizlilik metni geliştirme amaçlıdır. Gerçek sunucu ve sağlayıcı bilgileri kullanılmadı.
 
-Taslak devir arşivi ayrı bir dizine açıldı. İçindeki sözleşme ve örnekler mobil test koduyla tekrar kontrol edildi. 36 test ve üretilen tip denetimi geçti.
+Taslak devir arşivi ayrı bir dizine açıldı. İçindeki sözleşme ve örnekler mobil test koduyla tekrar kontrol edildi. 38 test ve üretilen tip denetimi geçti.
 
 Aktif istismar tercihleri — Geçti. Demo üzerinde boş envanter, kapalı veya yüksek CVSS eşiği, özet ve kapalı mod, tercih sonrası geçmiş olaylar, tekrar ve çakışan uyarılar sınandı. Canlı kaynak ve APNs doğrulaması entegrasyon bekliyor.
+
+Genel akış önbelleği — Geçti. Beklenmeyen hesap alanları ve sayfalama imleci saklanmadı. Kişisel eşleşme veya bozuk JSON içeren önbellek reddedildi. iPhone demo iş akışı hazırlandı. Xcode ve Maestro sonuçları henüz alınmadı.

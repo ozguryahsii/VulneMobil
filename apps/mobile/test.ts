@@ -367,3 +367,24 @@ test("merge simultaneous personal, score and exploitation signals", () => {
     assert.equal(a.events[0].exploitation, true);
   }
 });
+import { publicSnapshot, restorePublic } from "./publicCache";
+test("public snapshot discards cursors and unexpected account data", () => {
+  const c = { ...record(1, false, false), account: "private" };
+  const page = publicSnapshot({
+    items: [c],
+    nextCursor: "private",
+    asOf: c.publishedAt,
+  });
+  assert.equal(JSON.stringify(page).includes("private"), false);
+  assert.deepEqual(restorePublic(JSON.stringify(page)), page);
+});
+test("reject personalized or damaged cached pages", () => {
+  const c = record(2, true, false);
+  assert.equal(
+    restorePublic(
+      JSON.stringify({ asOf: c.publishedAt, items: [{ ...c, matches: [{}] }] }),
+    ),
+    null,
+  );
+  assert.equal(restorePublic("{"), null);
+});

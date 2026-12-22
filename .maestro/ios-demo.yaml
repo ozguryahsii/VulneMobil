@@ -9,8 +9,20 @@ name: VulneMobil iOS demo TR
 - scrollUntilVisible:
     element: "Kullanıyorum"
 - tapOn: "Kullanıyorum"
-- assertVisible: "Takibe alındı"
+- scrollUntilVisible:
+    element: "Takibe alındı"
+    direction: UP
 - takeScreenshot: 01-inventory
+- runFlow:
+    when:
+      'true': ${typeof CI_DEMO !== 'undefined' && CI_DEMO == 'yes'}
+    commands:
+      - stopApp
+      - launchApp
+      - tapOn: "Envanter"
+      - assertVisible: "Örnek Bulut Geçidi"
+      - takeScreenshot: 01-reopened
+      - tapOn: "Akış"
 - scrollUntilVisible:
     element: "Yeni CVE yayımla"
 - tapOn: "Yeni CVE yayımla"
@@ -22,8 +34,11 @@ name: VulneMobil iOS demo TR
 - tapOn: "Düzenle"
 - tapOn: "Sürüm"
 - inputText: "4.2.1"
-- hideKeyboard
+- hideKeyboard:
+    optional: true
 - tapOn: "İnternete açık.*"
+- scrollUntilVisible:
+    element: "Kaydet"
 - tapOn: "Kaydet"
 - scrollUntilVisible:
     element: ".*4.2.1.*Acil.*"

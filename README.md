@@ -34,3 +34,11 @@ Karşılamada Misafir olarak göz at ile kayıtları açın ve arayın. Kişisel
 ## Aktif istismar bildirimi
 
 Demo hesabında envanteri atlayın. Hesap sekmesinden Aktif istismar bildirimleri seçeneğini açın. CVSS uyarılarını kapalı bırakın. Demo olaylarından yeni CVE yayımlayıp Bilinen istismar seçeneğini açın. Uyarılar bölümünde tek doğrulama kaydı görünür. Gerçek kaynak doğrulaması ve APNs teslimatı sunucu entegrasyonunda sınanacaktır.
+
+## macOS üzerinde otomatik kabul
+
+GitHub Actions içindeki iPhone demo iş akışı elle başlatılır. Ayrı, geçici bir kaynak kopyasında yalnız simülatör için örnek veriyi etkinleştirir. İmzasız yerel derlemeyi kurar ve Maestro ile ürün ekleme, yeniden açılış, sürüm kontrolü, öncelik değişikliği ve yama uyarısını sınar. Test raporu ve ekran görüntüleri iphone-demo çıktısında yedi gün saklanır. Çalışma süresi macOS kotası kullanır. Bu iş akışı App Store paketi üretmez.
+
+## Çevrimdışı kullanım
+
+API kipinde misafir akışının son başarılı, aramasız ilk sayfasından en fazla 30 genel kayıt dil ve API adresine göre saklanır. Hesap bağlantısı kurulamazsa Genel akışı görüntüle düğmesi bu ekrana geçer. Bağlantı hatasında son kayıt zamanı görünür. Kişisel eşleşmeler ve aramalar bu önbelleğe yazılmaz.

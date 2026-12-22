@@ -1,3 +1,4 @@
+import Guest from "./Guest";
 import AlertSettings from "./AlertSettings";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, View, Linking } from "react-native";
@@ -30,6 +31,7 @@ export default function Live({
   api: Api;
   exit: () => Promise<void>;
 }) {
+  const [offline, showOffline] = useState(false);
   const [data, set] = useState<Awaited<ReturnType<typeof snapshot>>>();
   const [tab, go] = useState(0),
     [detail, open] = useState<S["Cve"]>(),
@@ -65,6 +67,24 @@ export default function Live({
     unverified: l("Doğrulanmadı", "Unverified"),
     wont_fix: l("Yama planlanmıyor", "No patch planned"),
     withdrawn: l("Geri çekildi", "Withdrawn"),
+  };
+  const impact = {
+    affected: l("Etkileniyor", "Affected"),
+    possible: l("Etkilenebilir", "Possibly affected"),
+    excluded: l("Etkilenmiyor", "Excluded"),
+    none: l("Eşleşme yok", "No match"),
+  };
+  const priority = {
+    urgent: l("Acil", "Urgent"),
+    high: l("Yüksek", "High"),
+    review: l("İncele", "Review"),
+    check: l("Kontrol et", "Check"),
+    info: l("Bilgi", "Info"),
+  };
+  const findingStatus = {
+    open: l("Açık", "Open"),
+    resolved: l("Giderildi", "Resolved"),
+    deferred: l("Ertelendi", "Deferred"),
   };
   const titles = [
     l("Akış", "Feed"),
@@ -129,6 +149,16 @@ export default function Live({
       }
     }, false),
   );
+  if (offline)
+    return (
+      <Guest
+        mock={false}
+        en={api.language === "en"}
+        client={() => api}
+        login={() => showOffline(false)}
+        signedIn
+      />
+    );
   if (!data)
     return screen(
       <>
@@ -138,6 +168,9 @@ export default function Live({
             : l("Bağlantı kurulamadı", "Connection failed"),
         )}
         {refresh}
+        {b(l("Genel akışı görüntüle", "View public feed"), () =>
+          showOffline(true),
+        )}
         {logout}
       </>,
     );
@@ -222,12 +255,16 @@ export default function Live({
               " · EPSS " +
               (detail.epss ?? "—") +
               " · KEV " +
-              (detail.kev ?? "—"),
+              (detail.kev === null
+                ? "—"
+                : detail.kev
+                  ? l("Evet", "Yes")
+                  : l("Hayır", "No")),
           )}
           {detail.matches.map((m) =>
             card(
               <>
-                {t(m.impact + " · " + m.priority)}
+                {t(impact[m.impact] + " · " + priority[m.priority])}
                 {t([...m.reasons, ...m.missing].join(" · "))}
               </>,
               m.inventoryId,
@@ -238,7 +275,7 @@ export default function Live({
             .map((f) =>
               card(
                 <>
-                  {t(f.inventoryId + " · " + f.status)}
+                  {t(f.inventoryId + " · " + findingStatus[f.status])}
                   {(["open", "resolved", "deferred"] as const).map((status) => (
                     <View key={status}>
                       {b(
