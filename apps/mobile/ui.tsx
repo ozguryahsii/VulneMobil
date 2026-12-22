@@ -60,6 +60,8 @@ export function theme(light = false) {
   ) => (
     <TextInput
       accessibilityLabel={placeholder}
+      autoCapitalize="none"
+      autoCorrect={false}
       style={{
         color: ink,
         borderColor: mint,
@@ -81,6 +83,8 @@ export function theme(light = false) {
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
       <ScrollView
         key={key}
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 18, gap: 15, flexGrow: 1 }}
       >
