@@ -1,0 +1,336 @@
+"""Pure decisions. contracts/rules.json is the acceptance table for this module."""
+
+import re
+import unicodedata
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+RULE_VERSION = "1"
+LEVELS = {"info": 0, "review": 1, "check": 2, "high": 3, "urgent": 4}
+NAMES = {v: k for k, v in LEVELS.items()}
+# Only these CVE versionType values are compared as dotted numbers.
+COMPARABLE = {"", "semver", "custom", "python", "maven", "npm", "nuget", "generic", "n/a"}
+OPAQUE = {"git", "original_commit_for_fix"}
+UNKNOWN_VERSIONS = {"", "unknown", "bilinmiyor", "bilinmeyen", "?", "-"}
+FAMILIES = {
+    "windows": r"\b(windows|win32|win64)\b",
+    "macos": r"\b(macos|mac os|os x|osx)\b",
+    "ios": r"\b(ios|ipados|iphone)\b",
+    "android": r"\bandroid\b",
+    "linux": r"\b(linux|ubuntu|debian|rhel|centos|fedora|suse)\b",
+}
+
+
+def fold(text: str) -> str:
+    """Case, accent and Turkish dotless i insensitive form used by search."""
+    text = unicodedata.normalize("NFKD", text.replace("ı", "i").replace("İ", "i"))
+    return " ".join("".join(c for c in text if not unicodedata.combining(c)).casefold().split())
+
+
+def parse(version: str | None) -> tuple[int, ...] | None:
+    if version and re.fullmatch(r"v?(0|[1-9]\d{0,17})(\.(0|[1-9]\d{0,17})){0,5}", version.strip()):
+        return tuple(int(x) for x in version.strip().lstrip("v").split("."))
+    return None
+
+
+def unknown(version: str | None) -> bool:
+    return version is None or version.strip().casefold() in UNKNOWN_VERSIONS
+
+
+def _key(parts: tuple[int, ...]) -> tuple[int, ...]:
+    """4.2 and 4.2.0 are the same point."""
+    end = len(parts)
+    while end and parts[end - 1] == 0:
+        end -= 1
+    return parts[:end]
+
+
+def _bound(text: str) -> tuple[int, ...] | None | str:
+    """A parsed bound, "*" for no upper limit, or None when it cannot be compared."""
+    text = text.strip()
+    if text in ("*", "unspecified"):
+        return "*"
+    return parse(text)
+
+
+class _Entry:
+    """One CVE JSON version entry, or None fields when it cannot be evaluated."""
+
+    def __init__(self, raw: dict):
+        self.affected = raw["status"] == "affected"
+        self.unknown = raw["status"] == "unknown"
+        self.ok = raw.get("type", "").casefold() in COMPARABLE
+        self.changes: list[tuple[tuple[int, ...], str]] = []
+        self.inclusive = "through" in raw
+        end = raw.get("before", raw.get("through"))
+        self.single = end is None
+        start = raw["from"].strip()
+        self.start = (
+            ()
+            if start in ("", "0", "*", "unspecified", "n/a") and not self.single
+            else parse(start)
+        )
+        self.end: tuple[int, ...] | None | str = None
+        if self.single and start == "*":
+            self.single, self.start, self.end = False, (), "*"
+        elif not self.single:
+            wildcard = re.fullmatch(r"(.+)\.\*", end.strip())
+            if wildcard and self.inclusive and (base := parse(wildcard[1])):
+                # Through 5.4.* means every 5.4 release.
+                self.end, self.inclusive = (*base[:-1], base[-1] + 1), False
+            else:
+                self.end = _bound(end)
+        if self.start is None or (not self.single and self.end is None):
+            self.ok = False
+        for change in raw.get("changes", []):
+            at = parse(change["at"])
+            if at is None:
+                self.ok = False
+            else:
+                self.changes.append((_key(at), change["status"]))
+        self.changes.sort()
+
+    def points(self, precision: int) -> list[tuple[int, ...]]:
+        """Versions where the status can change, for a user version of the given length."""
+        out = [self.start or ()]
+        if isinstance(self.end, tuple):
+            out.append(self.end)
+            if self.inclusive and len(self.end) > precision:
+                out.append((*self.end, 1))
+        return out + [at for at, _ in self.changes]
+
+    def at(self, point: tuple[int, ...]) -> str | None:
+        """Status at a version, or None when the entry does not cover it."""
+        key = _key(point)
+        if self.single:
+            if key != _key(self.start):
+                return None
+        else:
+            if key < _key(self.start):
+                return None
+            if self.end != "*":
+                end = _key(self.end)
+                if self.inclusive:
+                    if key > end:
+                        # "Through 4.2" leaves 4.2.1 open to interpretation.
+                        return (
+                            "unknown"
+                            if len(point) > len(self.end) and point[: len(self.end)] == self.end
+                            else None
+                        )
+                elif key >= end:
+                    return None
+        status = "unknown" if self.unknown else "affected" if self.affected else "unaffected"
+        for at, changed in self.changes:
+            if key >= at:
+                status = changed
+        return status
+
+
+def _row_status(version: str, row: dict) -> tuple[str, str]:
+    """(affected | unaffected | unknown, reason code) for one coverage row."""
+    entries = [e for e in row["versions"] if e.get("type", "").casefold() not in OPAQUE]
+    default = row.get("default_status")
+    if row["versions"] and not entries:
+        return "unknown", "format"
+    user = parse(version)
+    if user is None:
+        return "unknown", "format"
+    parsed = [_Entry(e) for e in entries]
+    if not parsed:
+        return (default or "unknown"), "in_range" if default == "affected" else "unlisted"
+    if not all(e.ok for e in parsed):
+        return "unknown", "format"
+    points = [user]
+    # "4.2" may be any 4.2.x, so every boundary inside it has to agree.
+    points += [
+        p
+        for e in parsed
+        for p in e.points(len(user))
+        if len(p) > len(user) and p[: len(user)] == user
+    ]
+    seen = set()
+    for point in points:
+        found = [s for e in parsed if (s := e.at(point))]
+        if found:
+            # A narrower entry overrides, so mixed answers are not a certain verdict.
+            seen.add(found[0] if len(set(found)) == 1 else "unknown")
+        elif default:
+            seen.add(default)
+        elif any(e.single and e.affected for e in parsed):
+            seen.add("unlisted")
+        else:
+            seen.add("unaffected")
+    if seen == {"affected"}:
+        return "affected", "in_range"
+    if seen == {"unaffected"}:
+        return "unaffected", "out_of_range"
+    if seen == {"unlisted"}:
+        return "unknown", "unlisted"
+    return "unknown", "ambiguous"
+
+
+def _platform(installed: str | None, target: str | None) -> str:
+    """same, different or unknown."""
+    if not target:
+        return "same"
+    if not installed or not installed.strip():
+        return "unknown"
+    a, b = fold(installed), fold(target)
+    if a == b:
+        return "same"
+
+    def family(text: str) -> str | None:
+        hits = [name for name, pattern in FAMILIES.items() if re.search(pattern, text)]
+        return hits[0] if len(hits) == 1 else None
+
+    fa, fb = family(a), family(b)
+    if fa and fb and fa != fb:
+        return "different"
+    return "same" if fa and b == fa else "unknown"
+
+
+def assess(version: str | None, platform: str | None, rows: list[dict], conflict: bool = False):
+    """Returns (impact, missing codes, reason codes) for one installation and one CVE."""
+    if not rows:
+        return "none", [], []
+    if conflict:
+        return "possible", ["source"], ["conflict"]
+    sources: dict[str, set[str]] = {}
+    missing: set[str] = set()
+    reasons: set[str] = set()
+    for row in rows:
+        verdicts = sources.setdefault(row["source_id"], set())
+        fit = _platform(platform, row.get("platform"))
+        if fit == "different":
+            verdicts.add("excluded")
+            reasons.add("platform")
+            continue
+        if unknown(version):
+            verdicts.add("possible")
+            missing.add("version")
+            continue
+        status, reason = _row_status(version, row)
+        if status == "unaffected":
+            verdicts.add("excluded")
+            reasons.add(reason)
+        elif status == "affected" and fit == "same":
+            verdicts.add("affected")
+            reasons.add(reason)
+        else:
+            verdicts.add("possible")
+            if status == "affected":
+                missing.add("platform")
+            else:
+                missing.add("version" if reason == "ambiguous" else "source")
+                reasons.add(reason)
+    merged = {
+        "affected" if "affected" in v else "possible" if "possible" in v else "excluded"
+        for v in sources.values()
+    }
+    if {"affected", "excluded"} <= merged:
+        return "possible", ["source"], ["conflict"]
+    if "affected" in merged:
+        return "affected", [], ["in_range"]
+    if "possible" in merged:
+        return "possible", sorted(missing), sorted(reasons - {"out_of_range", "platform"})
+    return "excluded", [], sorted(reasons)
+
+
+def prioritize(
+    impact: str,
+    score: float | None,
+    exploited: bool,
+    internet: bool | None = False,
+    critical: bool | None = False,
+) -> str:
+    points = -1 if score is None else float(score)
+    if impact == "affected":
+        if exploited or (points >= 9 and (internet or critical)):
+            return "urgent"
+        return "high" if points >= 7 or critical else "review"
+    if impact == "possible":
+        return "check" if exploited or points >= 9 else "review"
+    return "info"
+
+
+def qualifies(score, threshold) -> bool:
+    return score is not None and threshold is not None and float(score) >= float(threshold)
+
+
+def _minutes(clock: str) -> int:
+    return int(clock[:2]) * 60 + int(clock[3:])
+
+
+def quiet_until(at: datetime, prefs: dict) -> datetime | None:
+    """End of the quiet period containing `at`, or None outside quiet hours."""
+    if not prefs["quiet_start"] or not prefs["quiet_end"]:
+        return None
+    start, end = _minutes(prefs["quiet_start"]), _minutes(prefs["quiet_end"])
+    if start == end:
+        return None
+    zone = ZoneInfo(prefs["timezone"])
+    local = at.astimezone(zone)
+    minute = local.hour * 60 + local.minute
+    inside = minute >= start or minute < end if start > end else start <= minute < end
+    if not inside:
+        return None
+    day = local.date() + timedelta(days=1 if minute >= end else 0)
+    until = datetime(day.year, day.month, day.day, end // 60, end % 60, tzinfo=zone)
+    return max(until.astimezone(at.tzinfo), at + timedelta(seconds=1))
+
+
+DIGEST_HOUR = 9
+
+
+def digest_at(at: datetime, prefs: dict) -> datetime:
+    """Next daily summary, moved out of quiet hours when they overlap."""
+    zone = ZoneInfo(prefs["timezone"])
+    local = at.astimezone(zone)
+    day = local.date() + timedelta(days=1 if local.hour >= DIGEST_HOUR else 0)
+    due = datetime(day.year, day.month, day.day, DIGEST_HOUR, tzinfo=zone).astimezone(at.tzinfo)
+    return quiet_until(due, prefs) or due
+
+
+def delivery(prefs: dict, alert: dict, cve: dict, context: dict, at: datetime):
+    """Returns ("off" | "now" | "digest", due time). Mirrors delivery() in apps/mobile/demo.ts.
+
+    context has `watched` (solution is tracked) and `unverified` (an active installation
+    with an unknown version still needs checking).
+    """
+    if prefs["mode"] == "off" or cve["status"] == "withdrawn":
+        return "off", None
+    event = alert["event"]
+    exploitation = prefs["exploitation"] and alert["exploited"] and cve["exploited"]
+    general = (
+        event != "patch" and alert["general"] and qualifies(cve["max_score"], prefs["general_min"])
+    )
+    verify = (
+        event == "check"
+        and alert["verify"]
+        and prefs["verify_critical"]
+        and context["unverified"]
+        and qualifies(cve["max_score"], 9)
+    )
+    if (
+        event == "exploited"
+        and not exploitation
+        or event == "general"
+        and not (general or exploitation)
+    ):
+        return "off", None
+    if not (exploitation or general or verify):
+        if event == "patch":
+            allowed = context["watched"] and prefs["solutions"]
+        else:
+            allowed = {
+                "urgent": event == "urgent",
+                "important": event in ("urgent", "high"),
+            }.get(prefs["mode"], True)
+        if not allowed:
+            return "off", None
+    if prefs["mode"] == "digest":
+        return "digest", digest_at(at, prefs)
+    if prefs["bypass"] and event == "urgent":
+        return "now", at
+    return "now", quiet_until(at, prefs) or at

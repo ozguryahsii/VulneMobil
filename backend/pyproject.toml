@@ -1,0 +1,32 @@
+[project]
+name = "vulnemobil-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "celery[redis]",
+  "cryptography",
+  "fastapi",
+  "httpx[http2]",
+  "psycopg[binary,pool]",
+  "pyjwt",
+  "python-multipart",
+  "tzdata",
+  "uvicorn",
+]
+
+[dependency-groups]
+dev = ["jsonschema[format]", "pytest", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008", "E501"]

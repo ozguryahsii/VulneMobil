@@ -5,3 +5,10 @@ dist/
 ios/
 *.zip
 /apps/macos/out/
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+/apps/macos/server/
