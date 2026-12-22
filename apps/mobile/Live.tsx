@@ -6,7 +6,7 @@ import { randomUUID } from "expo-crypto";
 import { Api } from "./api";
 import { observe, register, unregister } from "./push";
 import type { components } from "./generated";
-import { theme } from "./ui";
+import { localTime, theme } from "./ui";
 type S = components["schemas"];
 const enc = encodeURIComponent;
 async function snapshot(api: Api, q: string) {
@@ -50,6 +50,7 @@ export default function Live({
     filter = useRef("");
   const { screen, text: t, button: b, field, card, mint } = theme(light);
   const l = (tr: string, en: string) => (api.language === "en" ? en : tr);
+  const when = (at: string) => localTime(at, api.language === "en");
   const choices = [
     ["kev=true", l("Aktif istismar", "Known exploitation")],
     ["fixStatus=fixed", l("Yama var", "Patched")],
@@ -314,19 +315,14 @@ export default function Live({
                 f.id,
               ),
             )}
-          {detail.products.map((p, i) =>
+          {[...new Set(detail.products.map((p) => p.productId))].map((id) =>
             card(
               <>
-                {t(p.productId)}
-                {!units.some((u) => u.productId === p.productId) &&
-                  add(p.productId)}
-                {follow(
-                  "product",
-                  p.productId,
-                  l("Sadece takip et", "Follow only"),
-                )}
+                {t(id)}
+                {!units.some((u) => u.productId === id) && add(id)}
+                {follow("product", id, l("Sadece takip et", "Follow only"))}
               </>,
-              i,
+              id,
             ),
           )}
           {t(fixLabels[detail.remediation.status], 20)}
@@ -347,7 +343,7 @@ export default function Live({
           )}
           {detail.sources.map((s) => (
             <View key={s.id}>
-              {t(s.title + " · " + s.checkedAt)}
+              {t(s.title + " · " + when(s.checkedAt))}
               {s.url?.startsWith("https://") &&
                 b(l("Kaynağı aç", "Open source"), () =>
                   Linking.openURL(s.url!),
@@ -423,7 +419,7 @@ export default function Live({
         </>
       ) : tab === 0 ? (
         <>
-          {t(feed.asOf, 14, mint)}
+          {t(when(feed.asOf), 14, mint)}
           {field(l("CVE veya ürün", "CVE or product"), query, search)}
           {b(l("Ara", "Search"), () =>
             run(async () => {
@@ -508,7 +504,7 @@ export default function Live({
                     " · " +
                     fixLabels[c.remediation.status],
                 )}
-                {t(c.modifiedAt, 13)}
+                {t(when(c.modifiedAt), 13)}
                 {b(l("Ayrıntılar", "Details"), () => open(c))}
               </>,
               c.cveId,

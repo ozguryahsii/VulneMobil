@@ -95,3 +95,11 @@ export function theme(light = false) {
   );
   return { text, button, card, field, screen, mint, ink };
 }
+export const localTime = (at: string, en: boolean) =>
+  new Date(at).toLocaleString(en ? "en-US" : "tr-TR", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });

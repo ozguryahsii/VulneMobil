@@ -1,6 +1,7 @@
 import { packager } from "@electron/packager";
 import icons from "png2icons";
-import { readFileSync, writeFileSync } from "node:fs";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { createHash } from "node:crypto";
 import { bundle } from "./server.mjs";
 const version = JSON.parse(
@@ -28,8 +29,8 @@ writeFileSync(
 const trial = JSON.parse(readFileSync("dist/package.json")).trial;
 if (trial && arch !== process.arch)
   throw Error("The trial server is built for this computer only");
-const extraResource = trial ? [await bundle()] : [];
-await packager({
+const server = trial && (await bundle());
+const [folder] = await packager({
   dir: "dist",
   name: "VulneMobil",
   appBundleId: "com.vulnemobil.mac",
@@ -39,10 +40,16 @@ await packager({
   electronVersion: version,
   electronZipDir,
   asar: true,
-  extraResource,
   prune: false,
   icon: "dist/icon.icns",
   out: "out",
   overwrite: true,
   osxSign: false,
 });
+// Not extraResource: that makes the links inside absolute, back to this checkout.
+if (server)
+  cpSync(
+    server,
+    join(folder, "VulneMobil.app/Contents/Resources", basename(server)),
+    { recursive: true, verbatimSymlinks: true },
+  );

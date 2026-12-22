@@ -39,8 +39,8 @@ const targets = {
   },
 };
 
-const backend = resolve("../../backend");
-const cache = resolve("server/cache");
+const backend = resolve(import.meta.dirname, "../../backend");
+const cache = resolve(import.meta.dirname, "server/cache");
 const run = (program, args) =>
   execFileSync(program, args, { stdio: ["ignore", "ignore", "inherit"] });
 
@@ -100,7 +100,7 @@ export async function bundle() {
   const target = targets[name];
   if (!target) throw Error("No trial server for " + name);
   mkdirSync(cache, { recursive: true });
-  const out = resolve("server", name);
+  const out = resolve(import.meta.dirname, "server", name);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
 

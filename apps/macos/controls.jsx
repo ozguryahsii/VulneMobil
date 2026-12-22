@@ -82,3 +82,11 @@ export function theme(light = false) {
     ),
   };
 }
+export const localTime = (at, en) =>
+  new Date(at).toLocaleString(en ? "en-US" : "tr-TR", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });

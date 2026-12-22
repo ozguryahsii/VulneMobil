@@ -1,7 +1,7 @@
 import Storage from "@react-native-async-storage/async-storage";
 import { publicSnapshot, restorePublic } from "./publicCache";
 import React, { useState, useEffect } from "react";
-import { theme } from "./ui";
+import { localTime, theme } from "./ui";
 import type { Api } from "./api";
 import type { components } from "./generated";
 type Page = components["schemas"]["PublicPage"];
@@ -117,7 +117,7 @@ export default function Guest({
           l(
             "Çevrimdışı · Son genel kayıtlar ",
             "Offline · Last public records ",
-          ) + new Date(page.asOf).toLocaleString(en ? "en-US" : "tr-TR"),
+          ) + localTime(page.asOf, en),
           15,
           "#FFD128",
         )}
@@ -137,7 +137,7 @@ export default function Guest({
               ...detail.remediation.verification,
             ].join("\n") || l("Doğrulanmış çözüm yok.", "No verified fix."),
           )}
-          {t(detail.modifiedAt, 14)}
+          {t(localTime(detail.modifiedAt, en), 14)}
         </>
       ) : (
         <>
@@ -151,7 +151,7 @@ export default function Guest({
                 "Unable to update. Retry.",
               ),
             )}
-          {page && t(page.asOf, 13)}
+          {page && t(localTime(page.asOf, en), 13)}
           {page &&
             !page.items.length &&
             t(l("Kayıt bulunamadı.", "No results."))}
