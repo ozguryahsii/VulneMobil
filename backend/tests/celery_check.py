@@ -28,7 +28,7 @@ def main() -> None:
     db.migrate()
     demo.step("seed")
     demo.step("publish")
-    waiting = "SELECT count(*) FROM cve_changes"
+    waiting = "SELECT count(*) FROM cve_changes WHERE processed_at IS NULL"
     with tempfile.TemporaryDirectory() as folder, psycopg.connect(URL, autocommit=True) as conn:
         assert conn.execute(waiting).fetchone()[0], "nothing to process"
         worker = subprocess.Popen(
