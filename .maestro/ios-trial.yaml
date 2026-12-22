@@ -41,6 +41,13 @@ name: VulneMobil iOS trial with the local server
 - tapOn:
     text: "Allow|İzin Ver"
     optional: true
+# Maestro may also answer the prompt itself. The second tap then lands on the score
+# field below it and opens the keyboard over the tabs, so start again from here.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Envanter"
+    timeout: 60000
 - extendedWaitUntil:
     notVisible: "…"
     timeout: 30000

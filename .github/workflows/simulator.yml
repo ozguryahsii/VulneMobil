@@ -44,7 +44,14 @@ jobs:
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-"+sys.argv[1]] if d["name"].startswith("iPhone")))' "$sdk")
           echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
+      # An unchanged app is not compiled again, so a flow can be corrected quickly.
+      - id: app
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/build/Build/Products/Release-iphonesimulator/VulneMobil.app
+          key: iphone-${{ matrix.flavor }}-${{ hashFiles('apps/mobile/**', 'contracts/**', 'assets/**', '.github/workflows/simulator.yml') }}
       - name: Build isolated unsigned simulator demo
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           mkdir "$RUNNER_TEMP/demo"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/demo"
@@ -52,15 +59,22 @@ jobs:
           npm ci
           npx expo prebuild --platform ios --no-install
       - name: Resolve native dependencies
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           cd "$RUNNER_TEMP/demo/apps/mobile/ios"
           pod install --repo-update
       - name: Compile simulator app
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           cd "$RUNNER_TEMP/demo/apps/mobile/ios"
           set -o pipefail
           xcodebuild -workspace VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ONLY_ACTIVE_ARCH=YES -quiet build 2>&1 | tee "$RUNNER_TEMP/compile.log" || { tail -180 "$RUNNER_TEMP/compile.log" > "$GITHUB_WORKSPACE/evidence/build-errors.txt"; exit 1; }
           ditto -c -k --keepParent "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app" "$GITHUB_WORKSPACE/evidence/VulneMobil-Simulator.zip"
+      - if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/build/Build/Products/Release-iphonesimulator/VulneMobil.app
+          key: ${{ steps.app.outputs.cache-primary-key }}
       - name: Verify simulator readiness
         timeout-minutes: 6
         run: |
@@ -122,7 +136,7 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          for f in $(find evidence -name '*.png' | head -12); do
+          for f in $(find evidence "$HOME/.maestro/tests" -name '*.png' | head -12); do
             sips -Z 640 -s format jpeg -s formatOptions 35 "$f" --out "$RUNNER_TEMP/shot.jpg" >/dev/null
             echo "SHOT $(basename "$f") $(base64 -i "$RUNNER_TEMP/shot.jpg")"
           done
