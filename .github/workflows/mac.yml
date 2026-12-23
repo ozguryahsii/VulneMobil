@@ -8,6 +8,7 @@ on:
       - 'apps/mobile/api.ts'
       - 'apps/mobile/trial.ts'
       - 'apps/mobile/demo.ts'
+      - 'apps/mobile/planning.ts'
       - 'backend/requirements.txt'
       - 'backend/vm/**'
       - 'contracts/**'

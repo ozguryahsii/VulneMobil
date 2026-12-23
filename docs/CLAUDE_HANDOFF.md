@@ -2,7 +2,7 @@
 
 [GitHub deposu](https://github.com/ozguryahsii/VulneMobil) · [API sözleşmesi](https://github.com/ozguryahsii/VulneMobil/blob/main/contracts/openapi.yaml) · [Test raporu](https://github.com/ozguryahsii/VulneMobil/blob/main/docs/TEST_REPORT.md)
 
-> **Güncel durum (23 Aralık 2026):** Proje Codex'e geri dönmeyecek, tamamını Claude yürütüyor. Bu belge ilk devir anını anlatır. Güncel durum ve açık noktalar [sunucu teslim raporunda](BACKEND_RETURN.md), API sürümü 1.5.0.
+> **Güncel durum (23 Aralık 2026):** Proje Codex'e geri dönmeyecek, tamamını Claude yürütüyor. Bu belge ilk devir anını anlatır. Güncel durum ve açık noktalar [sunucu teslim raporunda](BACKEND_RETURN.md), API sürümü 1.6.0.
 
 ## Teslim kapsamı
 

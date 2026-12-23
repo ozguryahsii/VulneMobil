@@ -1,5 +1,7 @@
 import Guest from "./Guest";
 import AlertSettings from "./AlertSettings";
+import Plans, { PlanForm } from "./Plans";
+import { parseCount } from "./planning";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, View, Linking } from "react-native";
 import { randomUUID } from "expo-crypto";
@@ -12,7 +14,7 @@ import { localTime, theme } from "./ui";
 type S = components["schemas"];
 const enc = encodeURIComponent;
 async function snapshot(api: Api, q: string) {
-  const [feed, units, prefs, alerts, stars, interests, findings] =
+  const [feed, units, prefs, alerts, stars, interests, findings, plans] =
     await Promise.all([
       api.call<S["CvePage"]>("cves?sort=personal" + q),
       api.pages<S["Inventory"]>("inventory"),
@@ -21,8 +23,9 @@ async function snapshot(api: Api, q: string) {
       api.pages<S["Bookmark"]>("bookmarks"),
       api.pages<S["Interest"]>("subscriptions"),
       api.pages<S["Finding"]>("findings"),
+      api.pages<S["Plan"]>("plans"),
     ]);
-  return { feed, units, prefs, alerts, stars, interests, findings };
+  return { feed, units, prefs, alerts, stars, interests, findings, plans };
 }
 export default function Live({
   identity,
@@ -40,6 +43,10 @@ export default function Live({
     [query, search] = useState(""),
     [catalog, results] = useState<S["Product"][]>([]),
     [edit, editing] = useState<S["Inventory"]>(),
+    [affected, declare] = useState<{
+      product: { id: string; name: string };
+      unit?: S["Inventory"];
+    }>(),
     [light, toggle] = useState(false),
     [notify, allow] = useState(false),
     [busy, wait] = useState(false);
@@ -94,6 +101,7 @@ export default function Live({
   const titles = [
     l("Akış", "Feed"),
     l("Envanter", "Inventory"),
+    l("Plan", "Plan"),
     l("Uyarılar", "Alerts"),
     l("Hesap", "Account"),
   ];
@@ -149,7 +157,11 @@ export default function Live({
       // Not worth an error message: the next start tries again.
       await followTimezone(api).catch(() => {});
     });
-    const stop = observe(api, open, () => {
+    const show = (cve: S["Cve"]) => {
+      declare(undefined);
+      open(cve);
+    };
+    const stop = observe(api, show, () => {
       if (alive.current)
         Alert.alert(
           l("Bildirim bağlantısı kurulamadı", "Notifications unavailable"),
@@ -198,7 +210,8 @@ export default function Live({
         {logout}
       </>,
     );
-  const { feed, units, prefs, alerts, stars, interests, findings } = data;
+  const { feed, units, prefs, alerts, stars, interests, findings, plans } =
+    data;
   const nav = (
     <View style={{ flexDirection: "row" }}>
       {titles.map((title, i) => (
@@ -208,11 +221,14 @@ export default function Live({
             () => {
               open(undefined);
               editing(undefined);
+              declare(undefined);
               go(i);
               search("");
             },
             i === tab,
             i === tab,
+            undefined,
+            true,
           )}
         </View>
       ))}
@@ -289,6 +305,31 @@ export default function Live({
       ),
     );
   }
+  const affectedHelp = l(
+    "Etkileniyorum: Sürümünü ve kaç ortamda kullandığını sorar, bu açığı planına ekler.",
+    "I'm affected: Asks for your version and number of environments, then adds this vulnerability to your plan.",
+  );
+  const declareAffected = (
+    product: { id: string; name: string },
+    unit?: S["Inventory"],
+  ) =>
+    b(
+      l("Etkileniyorum", "I'm affected"),
+      () => declare({ product, unit }),
+      true,
+    );
+  const planOf = (f: S["Finding"]) =>
+    plans.find(
+      (p) =>
+        p.status === "open" &&
+        p.inventoryId === f.inventoryId &&
+        p.cveId === f.cveId,
+    );
+  const showPlan = () => {
+    open(undefined);
+    declare(undefined);
+    go(2);
+  };
   const useHelp = l(
     "Kullanıyorum: Ürün envanterine eklenir. Seni etkileyen yeni açıklarda uyarı alırsın.",
     "I use this: Adds the product to your inventory. You get alerts for new vulnerabilities that affect you.",
@@ -319,7 +360,15 @@ export default function Live({
   return screen(
     <View pointerEvents={busy ? "none" : "auto"} style={{ gap: 14 }}>
       {t(busy ? "…" : titles[tab], 28)}
-      {detail ? (
+      {detail && affected ? (
+        <PlanForm
+          {...{ light, api, run, ...affected }}
+          en={api.language === "en"}
+          cveId={detail.cveId}
+          close={() => declare(undefined)}
+          saved={showPlan}
+        />
+      ) : detail ? (
         <>
           {b("‹ " + titles[tab], () => open(undefined))}
           {t(detail.cveId, 16, mint)}
@@ -365,7 +414,38 @@ export default function Live({
                         ? " · " + when(f.until)
                         : ""),
                   )}
-                  {actions[current(f)].map((status) => (
+                  {planOf(f) ? (
+                    <>
+                      {t(
+                        l(
+                          `Planında · ${planOf(f)!.fixed} / ${planOf(f)!.environments} ortamda giderildi`,
+                          `On your plan · fixed in ${planOf(f)!.fixed} of ${planOf(f)!.environments} environments`,
+                        ),
+                      )}
+                      {b(l("Plana git", "Go to plan"), showPlan, true)}
+                    </>
+                  ) : (
+                    current(f) !== "resolved" &&
+                    units
+                      .filter((u) => u.id === f.inventoryId)
+                      .map((u) => (
+                        <View key={u.id} style={{ gap: 12 }}>
+                          {t(affectedHelp, 14)}
+                          {declareAffected(
+                            {
+                              id: u.productId,
+                              name: u.productName ?? u.productId,
+                            },
+                            u,
+                          )}
+                        </View>
+                      ))
+                  )}
+                  {(planOf(f)
+                    ? // The plan itself says when it is fixed.
+                      actions[current(f)].filter((s) => s !== "resolved")
+                    : actions[current(f)]
+                  ).map((status) => (
                     <View key={status}>
                       {b(
                         {
@@ -405,6 +485,11 @@ export default function Live({
                   t(inInventory, 14, mint)
                 ) : (
                   <>
+                    {t(affectedHelp, 14)}
+                    {declareAffected({
+                      id,
+                      name: ranges[0].productName ?? id,
+                    })}
                     {t(useHelp, 14)}
                     {add(id)}
                     {t(
@@ -479,6 +564,13 @@ export default function Live({
           )}
           {field(l("Platform", "Platform"), edit.platform ?? "", (v) =>
             editing({ ...edit, platform: v || null }),
+          )}
+          {field(
+            l("Ortam sayısı", "Number of environments"),
+            String(edit.environments ?? ""),
+            (v) =>
+              (!v || parseCount(v)) &&
+              editing({ ...edit, environments: parseCount(v) }),
           )}
           {(["internet", "critical", "muted"] as const).map((k) => (
             <View key={k}>
@@ -676,6 +768,14 @@ export default function Live({
             card(
               <>
                 {t(label(u))}
+                {!!u.environments &&
+                  t(
+                    l(
+                      `${u.environments} ortamda kullanılıyor`,
+                      `Used in ${u.environments} environments`,
+                    ),
+                    14,
+                  )}
                 {b(
                   l("Düzenle", "Edit"),
                   () => editing(u),
@@ -706,6 +806,16 @@ export default function Live({
           )}
         </>
       ) : tab === 2 ? (
+        <Plans
+          {...{ light, api, run, plans, priority }}
+          en={api.language === "en"}
+          open={(cveId) =>
+            run(async () =>
+              open(await api.call<S["Cve"]>("cves/" + enc(cveId))),
+            )
+          }
+        />
+      ) : tab === 3 ? (
         <>
           {!alerts.length && t(l("Uyarı yok", "No alerts"))}
           {alerts.map((a) =>
@@ -848,7 +958,7 @@ export default function Live({
       {refresh}
     </View>,
     nav,
-    detail?.cveId ?? edit?.id ?? String(tab),
+    (affected && "affected") ?? detail?.cveId ?? edit?.id ?? String(tab),
   );
 }
 /** Quiet hours and the daily digest follow the device, also after travelling. */

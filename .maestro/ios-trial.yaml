@@ -99,6 +99,24 @@ name: VulneMobil iOS trial with the local server
     visible: ".*4.2.1 · Etkileniyor.*"
     timeout: 30000
 - takeScreenshot: trial-04-detail
+- scrollUntilVisible:
+    element: "Etkileniyorum"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Etkileniyorum"
+- extendedWaitUntil:
+    visible: "Hangi sürümü, kaç ortamda kullanıyorsun?"
+    timeout: 30000
+- takeScreenshot: trial-05-affected
+- scrollUntilVisible:
+    element: "Plana ekle"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Plana ekle"
+- extendedWaitUntil:
+    visible: "İlerleme"
+    timeout: 30000
+- takeScreenshot: trial-06-plan
 # The session survives a restart.
 - stopApp
 - launchApp

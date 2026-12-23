@@ -148,6 +148,35 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   expect(screen.queryByText("1 saat ertele")).toBeNull();
   await tap("Yeniden aç");
   await screen.findByText(/4\.2\.1 · Açık/, {}, slow);
+
+  // The plan: version and environments, progress, then the new version.
+  const say = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  await tap("Etkileniyorum");
+  expect(screen.getByLabelText("Kullandığın sürüm").props.value).toBe("4.2.1");
+  fireEvent.changeText(screen.getByLabelText("Ortam sayısı"), "8");
+  await tap("Plana ekle");
+  await screen.findByText("0 / 8 ortamda giderildi", {}, slow);
+  await tap("1 ortam daha giderildi");
+  await screen.findByText("1 / 8 ortamda giderildi", {}, slow);
+  await screen.findByText("%12", {}, slow);
+  await tap("Hepsi giderildi");
+  fireEvent.changeText(
+    await screen.findByLabelText("Yeni sürüm", {}, slow),
+    "4.2.2",
+  );
+  await tap("Planı tamamla");
+  await waitFor(() => expect(say).toHaveBeenCalledTimes(1), slow);
+  expect(say.mock.calls[0][0]).toBe("Bu sürüm de etkileniyor");
+  fireEvent.changeText(screen.getByLabelText("Yeni sürüm"), "4.2.4");
+  await tap("Planı tamamla");
+  await waitFor(() => expect(say).toHaveBeenCalledTimes(2), slow);
+  expect(say.mock.calls[1][0]).toBe("Plan tamamlandı");
+  say.mockRestore();
+  await tap("Tamamlananlar · 1");
+  await screen.findByText(/4\.2\.1 → 4\.2\.4/, {}, slow);
+  await tap("Envanter");
+  await screen.findByText(/Geçidi · 4\.2\.4/, {}, slow);
+  await screen.findByText("8 ortamda kullanılıyor", {}, slow);
   await tap("Akış");
   await tap(/Filtreler/);
   await tap("Takip ettiklerim");

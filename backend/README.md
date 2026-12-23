@@ -1,6 +1,6 @@
 # VulneMobil sunucusu
 
-FastAPI, PostgreSQL 14+, isteğe bağlı Celery ve Redis. Sözleşme [contracts/openapi.yaml](../contracts/openapi.yaml), API 1.5.0.
+FastAPI, PostgreSQL 14+, isteğe bağlı Celery ve Redis. Sözleşme [contracts/openapi.yaml](../contracts/openapi.yaml), API 1.6.0.
 
 Mac'te denemek için bu dizinde bir şey kurman gerekmez. `scripts/mac.sh` sunucuyu PostgreSQL ile birlikte uygulamanın içine koyar.
 

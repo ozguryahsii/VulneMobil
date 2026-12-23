@@ -106,6 +106,11 @@ def _localized(texts: dict, lang: str):
     return texts.get(lang) or texts.get("en") or next(iter(texts.values()), None)
 
 
+def title(c: dict, lang: str) -> str:
+    text = _localized(c["texts"], lang)
+    return text["title"] if text else ""
+
+
 def _remediation(c: dict, lang: str) -> dict:
     fix, status = c["fix"], c["fix_status"]
     fixed = status in ("fixed", "unverified", "conflicting")
@@ -384,7 +389,8 @@ def personal_feed(conn, user_id, f: dict, lang: str, at: datetime) -> dict:
 # Alerts
 
 ALERT_SQL = """SELECT a.*, c.max_score, c.exploited AS is_exploited, c.status AS cve_status,
-  c.exploited_source, (SELECT p.name FROM findings f JOIN inventory i ON i.id = f.inventory_id
+  c.exploited_source, (SELECT concat_ws(' ', p.name, i.version)
+    FROM findings f JOIN inventory i ON i.id = f.inventory_id
     JOIN products p ON p.id = i.product_id WHERE f.user_id = a.user_id AND f.cve_id = a.cve_id
     AND f.priority > 0 ORDER BY f.priority DESC, i.created_at LIMIT 1) AS product
   FROM alerts a JOIN cves c USING (cve_id) WHERE a.user_id = %(user)s"""

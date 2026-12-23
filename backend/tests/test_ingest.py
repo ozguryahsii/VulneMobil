@@ -364,8 +364,8 @@ def test_backup_restore_and_rollback(web, ann, tmp_path):
         web.sync("kev")
         assert ann.alerts() == alerts
         db.close()
-        assert db.migrate(0) == ["down 1"]
-        assert db.migrate() == ["up 1"]
+        assert db.migrate(0) == ["down 2", "down 1"]
+        assert db.migrate() == ["up 1", "up 2"]
     finally:
         db.close()
         config.override(make())

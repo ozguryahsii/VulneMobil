@@ -62,6 +62,7 @@ Akışta filtreleri tek satırda tut. “Aktif istismar”, “Yama var”, “K
 | Bu bulgu beni etkilemiyor | CVE ve envanter kaydı, isteğe bağlı gerekçe | Diğer CVE’leri etkileme. Kapsam değişirse yeniden kontrol öner |
 | Ertele | İlgili bulgu ve bitiş zamanı | Süre bitince açık durumdaysa hatırlat. Yeni acil yükseltmeyi ayrıca işle |
 | Giderdim | İlgili kayıt, CVE, tarih ve varsa yeni sürüm | Kullanıcı beyanı olarak sakla. Yeni sürüm girildiyse diğer bulguları da hesapla |
+| Etkileniyorum | Sürüm, ortam sayısı ve giderilen ortam sayısı | Plan sekmesinde ilerlemeyi göster. Hepsi bitince yeni sürümü sor ve eşleşmeleri ona göre değerlendir |
 | Artık kullanmıyorum | Seçilen envanter kaydını devreden çıkar | Gelecek eşleşmeleri ve bekleyen uyarıları iptal et. Diğer kurulumlar kalsın |
 
 Ürün adını serbest metne göre eşleme. Üretici, ürün ailesi, edisyon, platform, sürüm aralığı ve uygulanabilir ek koşulları sakla. Arama takma adlarını standart ürün kimliğine bağla. Benzer isimlerde aday göster. Aynı üreticinin bütün ürünlerini envantere ekleme. Katalog dışı ürünleri “Eşleştirme bekliyor” olarak açıkça işaretle.
