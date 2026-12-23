@@ -49,7 +49,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/build/Build/Products/Release-iphonesimulator/VulneMobil.app
-          key: iphone-${{ matrix.flavor }}-${{ hashFiles('apps/mobile/**', 'contracts/**', 'assets/**', '.github/workflows/simulator.yml') }}
+          key: iphone-${{ matrix.flavor }}-${{ hashFiles('apps/mobile/**', 'contracts/**', 'assets/**') }}
       - name: Build isolated unsigned simulator demo
         if: steps.app.outputs.cache-hit != 'true'
         run: |
@@ -136,9 +136,10 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          for f in $(find evidence "$HOME/.maestro/tests" -name '*.png' | head -12); do
+          xcrun simctl spawn "$DEVICE" log show --last 10m --style compact --predicate 'process == "SpringBoard" AND eventMessage CONTAINS "com.vulnemobil.app" AND eventMessage CONTAINS[c] "banner"' | cut -c1-260 | tail -8 || true
+          find evidence "$HOME/.maestro/tests" -name '*.png' | sort | head -20 | while IFS= read -r f; do
             sips -Z 640 -s format jpeg -s formatOptions 35 "$f" --out "$RUNNER_TEMP/shot.jpg" >/dev/null
-            echo "SHOT $(basename "$f") $(base64 -i "$RUNNER_TEMP/shot.jpg")"
+            echo "SHOT $(basename "$f" | tr " " _) $(base64 -i "$RUNNER_TEMP/shot.jpg")"
           done
       - uses: actions/upload-artifact@v4
         if: always()

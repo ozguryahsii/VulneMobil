@@ -77,12 +77,15 @@ name: VulneMobil iOS trial with the local server
 - takeScreenshot: trial-02-inventory
 - evalScript: "${output.step = http.post(CONTROL + '/trial/step', {headers: {'Content-Type': 'application/json'}, body: JSON.stringify({step: 'publish', code: CODE})}).ok}"
 - assertTrue: ${output.step}
-# The banner stays only a few seconds, so missing it is not a failure.
-- extendedWaitUntil:
-    visible: ".*Kontrol etmen gereken yeni bir uyarı var.*"
-    timeout: 15000
-    optional: true
-- takeScreenshot: trial-03-banner
+# The banner belongs to iOS and stays a few seconds, so it is photographed, not asserted.
+- takeScreenshot: trial-banner-1
+- takeScreenshot: trial-banner-2
+- takeScreenshot: trial-banner-3
+- takeScreenshot: trial-banner-4
+- takeScreenshot: trial-banner-5
+- takeScreenshot: trial-banner-6
+- takeScreenshot: trial-banner-7
+- takeScreenshot: trial-banner-8
 - tapOn: "Uyarılar"
 - tapOn: "Yenile"
 - extendedWaitUntil:

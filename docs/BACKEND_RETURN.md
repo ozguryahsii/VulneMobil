@@ -22,6 +22,9 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 | `backend`: `uv run pytest`, `ruff` | 109 test [geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
 | `backend/tests/celery_check.py` | Celery ve Redis zamanlaması bir değişikliği işledi |
 | `scripts/check-trial.sh` | Sözleşmenin 14 okuma denetimi ve iPhone ekranları, paketlenen gerçek sunucuya karşı geçti. Ekranlar Jest ile çalıştı, telefonda değil |
+| `scripts/iphone.sh` ve gerçek iPhone derlemesi | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51193386076). iOS cihaz SDK'sı ile arm64 olarak, imzasız derlendi. İmzalama ve fiziksel telefona kurulum denenmedi |
+| iPhone simülatörü, yerel sunucuyla | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51201828691). Uygulama Mac'in ağ adresine HTTP ile bağlandı. Eşleştirme kodu, hesap A, ürün ekleme, sürüm girme, yeni CVE uyarısı, ayrıntı ve yeniden açılışta oturum denendi |
+| iPhone simülatörü, örnek veriyle | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51180396278). `.maestro/ios-demo.yaml` baştan sona çalıştı |
 | `apps/macos/trial.mjs` | [Intel ve Apple Silicon üzerinde macOS 15 ile geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104864). `scripts/mac.sh` ile derlenen uygulama kendi sunucusuyla açıldı. Misafir akışı, ürün ekleme, yeni CVE, istismar, tek yama uyarısı, iki hesap ayrımı ve yeniden açılışta kalıcılık denendi. Kapanınca sunucu da durdu. Dış kaynaklar bu testte kapalıydı |
 | `npm run format`, `check`, `test:ios`, masaüstü arayüz testleri | 38, 3 ve 3 test geçti |
 
@@ -49,7 +52,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 - Gerçek Apple ve Google girişi, gerçek APNs, Sign in with Apple tarayıcı akışı
 - FIRST EPSS ve NVD'den gerçek indirme. Geliştirme ortamının ağı bu adreslere kapalıydı. Mac uygulaması ilk açılışta deneyecek
-- Fiziksel iPhone, aynı Wi-Fi üzerinden Mac'e bağlanma, macOS güvenlik duvarı izni
+- Fiziksel iPhone, Xcode ile imzalama, telefondan Wi-Fi üzerinden Mac'e bağlanma, macOS güvenlik duvarı izni
 - Yük testi, HTTPS sonlandırma, yayın ortamı yedekleme düzeni
 
 ## Yayına geçmeden gerekenler
