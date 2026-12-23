@@ -4,7 +4,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Başlık | Sonuç ve kanıt |
 |---|---|
-| Kod ve API sürümü | `backend/`, API 1.4.0, 40 işlemin tamamı. Sözleşme değişmedi. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
+| Kod ve API sürümü | `backend/`, API 1.5.0, 40 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
 | Kurulum, geçiş, geri alma | [backend/README.md](../backend/README.md). `migrate` ve `migrate --to 0`. Geri alma bütün veriyi siler |
 | Test adresi | Yerel: `http://127.0.0.1:8787`. Mac uygulaması sunucuyu kendisi açar. Değişken adları backend/README.md içinde |
 | Misafir ve iki hesapla izolasyon | Geçti. Bir hesabın diğerine ait kayıtları okuması, değiştirmesi ve silmesi reddedildi. Misafir yanıtında kişisel eşleşme yok. Aynı ayrım iki uygulamanın ekranlarından da denendi |
@@ -19,7 +19,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Kontrol | Sonuç |
 |---|---|
-| `backend`: `uv run pytest`, `ruff` | 109 test [geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
+| `backend`: `uv run pytest`, `ruff` | 111 test geçti. Önceki 109 test [GitHub üzerinde de geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
 | `backend/tests/celery_check.py` | Celery ve Redis zamanlaması bir değişikliği işledi |
 | `scripts/check-trial.sh` | Sözleşmenin 14 okuma denetimi ve iPhone ekranları, paketlenen gerçek sunucuya karşı geçti. Ekranlar Jest ile çalıştı, telefonda değil |
 | `scripts/iphone.sh` ve gerçek iPhone derlemesi | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51193386076). iOS cihaz SDK'sı ile arm64 olarak, imzasız derlendi. İmzalama ve fiziksel telefona kurulum denenmedi |
@@ -35,22 +35,30 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 - **Ortak:** Giderilen veya ertelenen kayıtlar artık "Seni etkileyenler" altında görünmüyor. Kurulumlar kimlik yerine ürün ve sürümle, zamanlar yerel saatle yazılıyor. Aynı ürün ayrıntıda bir kez listeleniyor. iPhone, uygulama açıkken gelen bildirimi de gösteriyor.
 - Düz HTTP yalnız deneme derlemesinde ve yalnız yerel adreslere açık. Test hesapları `VM_ENV=test` dışında sunucunun açılmasını engeller.
 
-## Codex için açık noktalar
+## API 1.5.0 ile kapanan noktalar
 
-| Konu | Örnek ve öneri |
+Eklenen alanlar isteğe bağlıdır, eski istemciler çalışmaya devam eder.
+
+| Konu | Şimdi |
 |---|---|
-| Google ile iPhone girişi | SDK çağrısı nonce taşımıyor, sunucu 401 `nonce_missing` ile reddediyor. Doğrulama gevşetilmedi. Öneri: iPhone'da da `/v1/auth/desktop/start` ve `poll` ile tarayıcı akışı |
-| Hesap silmede Apple iptali | Apple belirtecini iptal etmek için `authorizationCode` gerekir, sözleşmede alanı yok |
-| `Range` | "4.2 dahil" ve "sınırsız" ifade edilemiyor. Sunucu kararı doğru verir, alanda boş metin döner |
-| Bulgu durumu | `Match` bulgu durumunu taşımıyor, istemci `findings` listesiyle birleştiriyor |
-| Ürün adı | Envanter yalnız `productId` döndürüyor, ekranda `üretici:ürün` görünüyor |
-| Saat dilimi | İstemciler göndermiyor. Sunucu varsayılanı Europe/Istanbul, günlük özet 09.00 |
-| Kaynak metinleri | CVE açıklamaları kaynaktaki dilde, çoğu İngilizce. Çeviri yok |
-| Üretici kaynaklı istismar bildirimi | Otomatik üretici akışı yok. Operatör `confirm-exploitation` komutuyla kaynak adresiyle birlikte girer |
+| Ürün adı | Envanter ve kayıt ayrıntısı `productName` döndürür, ekranlar adı gösterir |
+| Sürüm aralığı | `untilInclusive` eklendi. "4.2 dahil", "4.2 öncesi" ve "4.2 ve sonrası" ayrı ayrı yazılır |
+| Kurulum durumu | `Match.status` açık, giderildi veya ertelendi bilgisini taşır |
+| Saat dilimi | İstemci cihazın saat dilimini gönderir. Sessiz saatler ve 09.00 özeti ona uyar |
+| Apple ve Google girişi | Deneme sunucusu gerçek belirteçlerin imzasını, issuer, audience, süre ve nonce değerini denetler. Mac'te Google tarayıcıdan, Apple imzalı küçük bir yardımcı programla çalışır |
+
+## Açık noktalar
+
+| Konu | Neyi bekliyor |
+|---|---|
+| Hesap silmede Apple iptali | Apple anahtarı ve seçilmiş sunucu. İptal için sözleşmeye `authorizationCode` eklenecek |
+| Kaynak metinleri | CVE açıklamaları kaynaktaki dilde, çoğu İngilizce. Çeviri hizmeti seçimi gerekiyor |
+| Üretici kaynaklı istismar bildirimi | Otomatik üretici akışı yok. CISA KEV otomatik gelir, üretici bildirimi `confirm-exploitation` komutuyla girilir |
 
 ## Çalıştırılmayan kontroller
 
-- Gerçek Apple ve Google girişi, gerçek APNs, Sign in with Apple tarayıcı akışı
+- Gerçek Apple ve Google hesabıyla giriş. Kod macOS üzerinde derlendi, sahte ve yanlış yanıtlar reddedildi. İlk gerçek giriş proje sahibinin Mac'inde ve telefonunda olacak
+- Gerçek APNs, yayın sunucusundaki Apple tarayıcı akışı
 - FIRST EPSS ve NVD'den gerçek indirme. Geliştirme ortamının ağı bu adreslere kapalıydı. Mac uygulaması ilk açılışta deneyecek
 - Fiziksel iPhone, Xcode ile imzalama, telefondan Wi-Fi üzerinden Mac'e bağlanma, macOS güvenlik duvarı izni
 - Yük testi, HTTPS sonlandırma, yayın ortamı yedekleme düzeni
@@ -58,5 +66,3 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 ## Yayına geçmeden gerekenler
 
 Sunucu ve alan adı seçimi, ücretli Apple geliştirici hesabı, APNs anahtarı, Apple hizmet kimliği, Google istemci kimlikleri, gizlilik ve kullanım metinleri. Anahtarlar sohbete veya depoya yazılmamalı, sunucuda dosya olarak durmalı.
-
-Şimdi sıra tekrar Codex'te.

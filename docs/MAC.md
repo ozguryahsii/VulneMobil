@@ -11,7 +11,7 @@ scripts/mac.sh
 Uygulama derlenir, `~/Applications/VulneMobil Deneme.app` olarak kurulur ve açılır. Sunucu ve veritabanı uygulamanın içindedir, uygulamayla birlikte açılır ve kapanır. İnternete açılmaz, başka bir yere kurulum yapmaz.
 
 1. İlk açılışta son üç günün CVE kayıtları ile CISA'nın aktif istismar listesi iner. Yaklaşık bir dakika sonra **Ara** veya **Yenile** ile akış dolar.
-2. **Test hesabı A** ve **B** ile gir. İkisinin envanteri, uyarıları ve tercihleri ayrıdır. Apple ve Google girişi bu sürümde yoktur.
+2. **Test hesabı A** ve **B** ile gir. İkisinin envanteri, uyarıları ve tercihleri ayrıdır. Apple ve Google ile giriş için aşağıdaki ayarı bir kez yap.
 3. Hesap sekmesinden **Bildirimleri aç**'ı seç.
 4. Envanter'de **Örnek** ürününü arayıp ekle, sürümünü `4.2.1` yap. Üst menüdeki **Deneme** ile olayları sırayla dene:
 
@@ -24,6 +24,20 @@ Uygulama derlenir, `~/Applications/VulneMobil Deneme.app` olarak kurulur ve aç�
 | Kurgusal kayıtları başa al | Senaryo baştan başlar |
 
 Olaydan sonra açık ekranı **Yenile** ile güncelle.
+
+### Apple ve Google ile giriş
+
+Proje klasöründeki `.env` dosyasına aşağıdaki satırları yaz, sonra `scripts/mac.sh` ve `scripts/iphone.sh` komutlarını yeniden çalıştır. Hangisi eksikse yalnız onun düğmesi görünmez. Bu iki değer gizli değildir, yine de `.env` GitHub'a gönderilmez.
+
+```sh
+VM_APPLE_TEAM_ID=ABCDE12345
+EXPO_PUBLIC_GOOGLE_IOS_ID=123-abc.apps.googleusercontent.com
+```
+
+- **Apple ekip kimliği:** [developer.apple.com/account](https://developer.apple.com/account) sayfasındaki **Membership details** bölümünde, 10 karakter. Aynı hesapla **Xcode > Settings > Accounts** içinde giriş yapmış olmalısın. İmzalama sırasında macOS anahtar için sorarsa **Her Zaman İzin Ver**'i seç.
+- **Google kimliği:** [Google Cloud Console](https://console.cloud.google.com/auth/clients) içinde **Create client**, tür **iOS**, bundle ID `com.vulnemobil.deneme`. Mac ve iPhone aynı kimliği kullanır. Uygulama test durumundaysa Google hesabını **Audience > Test users** listesine ekle.
+
+Aynı Apple veya Google hesabıyla Mac'te ve iPhone'da girince aynı envanteri görürsün. Kimlik doğrulaması ve veriler Mac'indeki sunucuda kalır.
 
 ### iPhone'u bağlama
 
@@ -67,7 +81,7 @@ VM_API_URL verilmezse demo oluşturulur. Gerçek sunucu için bu değişkene /v1
 VM_API_URL=https://example.invalid npm run build
 ```
 
-API derlemesi sentetik CVE kimliği içerirse durur. Tarayıcı onayı ve Mac bildirim işlemleri için API 1.4.0 gereklidir. Mac uygulaması açıkken sunucudan teslim edilebilir uyarılar alınır. Pencere kapalıyken arka planda çalışan bir bildirim servisi bulunmaz. Oturum anahtarı macOS Keychain üzerinden korunur. Yerel demo kimliği ve herkese açık akış için kalıcı tarayıcı deposu kullanılır.
+API derlemesi sentetik CVE kimliği içerirse durur. Tarayıcı onayı ve Mac bildirim işlemleri için API 1.5.0 gereklidir. Mac uygulaması açıkken sunucudan teslim edilebilir uyarılar alınır. Pencere kapalıyken arka planda çalışan bir bildirim servisi bulunmaz. Oturum anahtarı macOS Keychain üzerinden korunur. Yerel demo kimliği ve herkese açık akış için kalıcı tarayıcı deposu kullanılır.
 
 ## Testler
 

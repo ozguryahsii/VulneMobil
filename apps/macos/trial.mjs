@@ -104,7 +104,10 @@ try {
   await click("Düzenle");
   await page.getByLabel("Sürüm", { exact: true }).fill("4.2.1");
   await click("Kaydet");
-  await page.getByText("demo · 4.2.1").waitFor();
+  await page
+    .getByText(/Geçidi · 4\.2\.1/)
+    .first()
+    .waitFor();
   await step(app, "Kurgusal CVE yayımla");
   await page.waitForTimeout(1500);
   await click("Yenile");
@@ -142,7 +145,10 @@ try {
   await page.getByText("Test hesabı A ile gir").waitFor();
   await click("Test hesabı A ile gir");
   await click("Envanter");
-  await page.getByText("demo · 4.2.1").waitFor();
+  await page
+    .getByText(/Geçidi · 4\.2\.1/)
+    .first()
+    .waitFor();
 
   // Data and session survive a restart, and the server left with the app.
   const origin = await page.evaluate(() => window.vm.endpoint());
@@ -153,7 +159,10 @@ try {
   page = await app.firstWindow();
   page.setDefaultTimeout(15000);
   await click("Envanter");
-  await page.getByText("demo · 4.2.1").waitFor();
+  await page
+    .getByText(/Geçidi · 4\.2\.1/)
+    .first()
+    .waitFor();
   console.log("Trial app passed");
 } catch (e) {
   await app

@@ -131,8 +131,14 @@ def test_catalog(ann, seeded):
     assert ann("GET", "sources/status")["items"][0]["available"] is True
 
 
+def demo_name() -> str:
+    with db.tx() as conn:
+        return conn.execute("SELECT name FROM products WHERE id = 'demo'").fetchone()["name"]
+
+
 def test_inventory_keeps_unknown_and_checks_revision(ann, seeded):
     unit = ann.add()
+    assert unit["productName"] == demo_name()
     assert unit["internet"] is None and unit["critical"] is None and unit["version"] is None
     changed = ann.edit(unit, version="4.2.1", internet=True)
     assert changed["revision"] == 2
@@ -141,6 +147,12 @@ def test_inventory_keeps_unknown_and_checks_revision(ann, seeded):
     matches = {m["inventoryId"]: m for m in ann("GET", "cves/" + demo.FIRST)["matches"]}
     assert matches[unit["id"]]["impact"] == "affected"
     assert matches[other["id"]]["impact"] == "excluded"
+    assert matches[unit["id"]]["status"] == "open"
+    [finding] = [f for f in ann("GET", "findings")["items"] if f["inventoryId"] == unit["id"]]
+    body = {"status": "resolved", "until": None, "reason": "", "revision": finding["revision"]}
+    ann("PATCH", "findings/" + finding["id"], body)
+    matches = {m["inventoryId"]: m for m in ann("GET", "cves/" + demo.FIRST)["matches"]}
+    assert matches[unit["id"]]["status"] == "resolved"
     ann("POST", "inventory", {"productId": "demo"}, 422)
     body = {k: v for k, v in unit.items() if k not in ("id", "revision")}
     ann("POST", "inventory", body | {"productId": "none"}, 422)
