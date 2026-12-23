@@ -275,7 +275,7 @@ export function theme(light = false) {
       accessibilityState={selected === undefined ? undefined : { selected }}
       // Tells apart buttons that repeat in a list, such as "Details".
       accessibilityHint={hint}
-      accessibilityLabel={label.replace(/^[✓○‹]\s*/, "")}
+      accessibilityLabel={label.replace(/^[✓○‹]\s*|\s*[▾▴]$/g, "")}
       onPress={onPress}
       style={({ pressed }) => ({
         opacity: pressed ? 0.6 : 1,

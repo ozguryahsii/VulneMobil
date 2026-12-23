@@ -16,7 +16,7 @@ def main() -> None:
     move = sub.add_parser("migrate", help="apply migrations, or roll back with --to")
     move.add_argument("--to", type=int)
     sub.add_parser("sync", help="run one source now").add_argument(
-        "source", choices=list(ingest.JOBS)
+        "source", choices=list(jobs.JOBS)
     )
     fill = sub.add_parser("backfill", help="import a cvelistV5 release archive")
     fill.add_argument("archive")

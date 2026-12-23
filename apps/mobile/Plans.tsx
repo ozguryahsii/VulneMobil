@@ -5,6 +5,7 @@ import type { Api } from "./api";
 import type { components } from "./generated";
 import { Bar, Count, Laptop, Swarm } from "./scenes";
 import { localTime, theme } from "./ui";
+import VersionPicker from "./VersionPicker";
 import { ordered, parseCount, percent, totals, upgraded } from "./planning";
 type S = components["schemas"];
 type Run = (work: () => Promise<unknown>) => Promise<void>;
@@ -103,7 +104,13 @@ export function PlanForm({
           "Which version do you use, and in how many environments?",
         ),
       )}
-      {field(l("Kullandığın sürüm", "Version in use"), version, setVersion)}
+      <VersionPicker
+        {...{ light, en, api }}
+        productId={product.id}
+        label={l("Kullandığın sürüm", "Version in use")}
+        value={version}
+        change={setVersion}
+      />
       {t(
         l(
           "Bilmiyorsan boş bırak. Sonra Envanter'den girebilirsin.",
@@ -455,7 +462,13 @@ function Actions({
           18,
         )}
         {!!plan.fixedVersions.length && t(fixedIn(), 14)}
-        {field(l("Yeni sürüm", "New version"), version, setVersion)}
+        <VersionPicker
+          {...{ light, en, api }}
+          productId={plan.productId}
+          label={l("Yeni sürüm", "New version")}
+          value={version}
+          change={setVersion}
+        />
         {b(
           l("Planı tamamla", "Complete the plan"),
           () =>

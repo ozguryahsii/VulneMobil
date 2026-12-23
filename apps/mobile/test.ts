@@ -96,7 +96,7 @@ test("Every JSON request and response example matches OpenAPI", () => {
         assert.ok(check(media.example), key + JSON.stringify(check.errors));
       }
     }
-  assert.equal(count, 44);
+  assert.equal(count, 45);
 });
 const unit = { id: 1, version: "4.2.1", muted: false };
 test("rank, muted units, per-installation findings and reminder", () => {
@@ -398,6 +398,7 @@ test("reject personalized or damaged cached pages", () => {
   assert.equal(restorePublic("{"), null);
 });
 import {
+  matching,
   ordered,
   parseCount,
   percent,
@@ -503,4 +504,12 @@ test("a card names the affected versions", () => {
     "PHP: before 8.2.37 +2\nGate: 1 and later",
   );
   assert.equal(affectedVersions({ products: [range("A", "", "")] }, false), "");
+});
+test("typing narrows the version list", () => {
+  const versions = ["18.3.1", "8.30.0", "8.3.2", "8.3.1", "v7.0"];
+  assert.deepEqual(matching(versions, ""), versions);
+  assert.deepEqual(matching(versions, " 8.3."), ["8.3.2", "8.3.1"]);
+  assert.deepEqual(matching(versions, "v7"), ["v7.0"]);
+  assert.deepEqual(matching(versions, "3.1"), ["18.3.1", "8.3.1"]);
+  assert.deepEqual(matching(versions, "9"), []);
 });

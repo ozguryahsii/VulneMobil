@@ -131,6 +131,7 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   await tap("Üreticiyi takip et");
   await screen.findByText("✓ Üretici takip ediliyor", {}, slow);
   await tap("Sürümünü gir");
+  await tap("Sürümüm listede yok, elle gireyim");
   fireEvent.changeText(await screen.findByLabelText("Sürüm"), "4.2.1");
   await tap("Kaydet");
   await screen.findByText(/Geçidi · 4\.2\.1/, {}, slow);
@@ -162,7 +163,7 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   // The plan: version and environments, progress, then the new version.
   const say = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   await tap("Planladım");
-  expect(screen.getByLabelText("Kullandığın sürüm").props.value).toBe("4.2.1");
+  await screen.findByText("4.2.1 ▾", {}, slow);
   fireEvent.changeText(screen.getByLabelText("Ortam sayısı"), "8");
   await tap("Plana ekle");
   await screen.findByText("0 / 8 ortamda giderildi", {}, slow);
@@ -170,6 +171,7 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   await screen.findByText("1 / 8 ortamda giderildi", {}, slow);
   await screen.findByText("%12", {}, slow);
   await tap("Hepsi giderildi");
+  await tap("Sürümüm listede yok, elle gireyim");
   fireEvent.changeText(
     await screen.findByLabelText("Yeni sürüm", {}, slow),
     "4.2.2",
@@ -177,7 +179,17 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   await tap("Planı tamamla");
   await waitFor(() => expect(say).toHaveBeenCalledTimes(1), slow);
   expect(say.mock.calls[0][0]).toBe("Bu sürüm de etkileniyor");
-  fireEvent.changeText(screen.getByLabelText("Yeni sürüm"), "4.2.4");
+  // The list holds the real versions, newest first, and typing narrows it.
+  await tap("Listeden seç");
+  await tap("4.2.2 ▾");
+  expect(
+    screen.getAllByText(/^4\.2\.\d$/).map((n) => n.props.children),
+  ).toEqual(["4.2.4", "4.2.0"]);
+  fireEvent.changeText(screen.getByLabelText("Listede ara"), "4.2.9");
+  await screen.findByText("“4.2.9” olarak gir");
+  fireEvent.changeText(screen.getByLabelText("Listede ara"), "4.2.4");
+  await tap("4.2.4");
+  await screen.findByText("4.2.4 ▾");
   await tap("Planı tamamla");
   await waitFor(() => expect(say).toHaveBeenCalledTimes(2), slow);
   expect(say.mock.calls[1][0]).toBe("Plan tamamlandı");
