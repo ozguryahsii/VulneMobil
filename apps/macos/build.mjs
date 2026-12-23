@@ -12,7 +12,17 @@ if (
   throw Error("VM_API_URL must be a canonical HTTPS origin");
 mkdirSync("dist", { recursive: true });
 const demo = !endpoint && !trial;
-for (const file of ["main.cjs", "server.cjs", "preload.cjs", "style.css"])
+const google = process.env.EXPO_PUBLIC_GOOGLE_IOS_ID || "";
+if (google && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(google))
+  throw Error("EXPO_PUBLIC_GOOGLE_IOS_ID is not a Google client ID");
+for (const file of [
+  "main.cjs",
+  "server.cjs",
+  "google.cjs",
+  "apple.cjs",
+  "preload.cjs",
+  "style.css",
+])
   copyFileSync(file, "dist/" + file);
 for (const file of ["welcome.png", "icon.png"])
   copyFileSync("../../assets/" + file, "dist/" + file);
@@ -25,6 +35,10 @@ writeFileSync(
     main: "main.cjs",
     endpoint,
     trial,
+    ...(trial && {
+      google,
+      bundleId: process.env.VM_BUNDLE_ID || "com.vulnemobil.deneme",
+    }),
   }),
 );
 writeFileSync(

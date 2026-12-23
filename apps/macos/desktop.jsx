@@ -22,7 +22,8 @@ function Desktop() {
     [user, set] = useState(__DEV__ ? localStorage.active || "" : "loading"),
     [guest, visit] = useState(false),
     [busy, wait] = useState(false),
-    [client, connect] = useState(null);
+    [client, connect] = useState(null),
+    [providers, offer] = useState({});
   const l = (tr, eng) => (en ? eng : tr);
   useEffect(() => {
     if (!__DEV__) {
@@ -32,6 +33,7 @@ function Desktop() {
           if (localStorage.account)
             await window.vm.account(localStorage.account);
         }
+        offer(await window.vm.providers());
         connect(api());
         set((await window.vm.load()) ? "api" : "");
       })().catch(() => set(""));
@@ -56,16 +58,18 @@ function Desktop() {
   async function login(provider, account) {
     wait(true);
     try {
-      if (account) {
-        await window.vm.account(account);
-        localStorage.account = account;
+      if (trial) {
+        await window.vm.account(account ?? null);
+        if (account) localStorage.account = account;
+        else localStorage.removeItem("account");
       }
       await client.login(provider, (nonce) =>
         window.vm.identity(provider, nonce),
       );
       set("api");
-    } catch {
-      alert(l("Giriş tamamlanamadı.", "Sign-in failed."));
+    } catch (e) {
+      if (!/Cancelled/.test(String(e)))
+        alert(l("Giriş tamamlanamadı.", "Sign-in failed."));
     } finally {
       wait(false);
     }
@@ -110,6 +114,14 @@ function Desktop() {
         <button className="primary" onClick={() => visit(true)}>
           {l("Misafir olarak göz at", "Browse as guest")}
         </button>
+        {["apple", "google"]
+          .filter((p) => !__DEV__ && providers[p])
+          .map((p) => (
+            <button key={p} onClick={() => login(p)}>
+              {p === "apple" ? "Apple" : "Google"}
+              {l(" ile devam et", " sign-in")}
+            </button>
+          ))}
         {__DEV__ ? (
           <>
             <button
@@ -128,28 +140,23 @@ function Desktop() {
               )}
             </small>
           </>
-        ) : trial ? (
-          <>
-            <button onClick={() => login("apple", "a")}>
-              {l("Test hesabı A ile gir", "Sign in as test account A")}
-            </button>
-            <button onClick={() => login("apple", "b")}>
-              {l("Test hesabı B ile gir", "Sign in as test account B")}
-            </button>
-            <small>
-              {l(
-                "DENEME · GERÇEK CVE KAYITLARI · SUNUCU BU MAC'TE",
-                "TRIAL · REAL CVE RECORDS · SERVER ON THIS MAC",
-              )}
-            </small>
-          </>
         ) : (
-          ["apple", "google"].map((p) => (
-            <button key={p} onClick={() => login(p)}>
-              {p === "apple" ? "Apple" : "Google"}
-              {l(" ile devam et", " sign-in")}
-            </button>
-          ))
+          trial && (
+            <>
+              <button onClick={() => login("apple", "a")}>
+                {l("Test hesabı A ile gir", "Sign in as test account A")}
+              </button>
+              <button onClick={() => login("apple", "b")}>
+                {l("Test hesabı B ile gir", "Sign in as test account B")}
+              </button>
+              <small>
+                {l(
+                  "DENEME · GERÇEK CVE KAYITLARI · SUNUCU BU MAC'TE",
+                  "TRIAL · REAL CVE RECORDS · SERVER ON THIS MAC",
+                )}
+              </small>
+            </>
+          )
         )}
         <button
           className="lang"

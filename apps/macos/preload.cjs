@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("vm", {
   identity: (provider, nonce) =>
     ipcRenderer.invoke("identity", provider, nonce),
   account: (id) => ipcRenderer.invoke("account", id),
+  providers: () => ipcRenderer.invoke("providers"),
   endpoint: () => ipcRenderer.invoke("endpoint"),
   changed: (fn) => {
     const listener = () => fn();

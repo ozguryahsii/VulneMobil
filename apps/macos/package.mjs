@@ -26,7 +26,7 @@ writeFileSync(
   "dist/icon.icns",
   icons.createICNS(readFileSync("../../assets/icon.png"), icons.BILINEAR, 0),
 );
-const trial = JSON.parse(readFileSync("dist/package.json")).trial;
+const { trial, google } = JSON.parse(readFileSync("dist/package.json"));
 if (trial && arch !== process.arch)
   throw Error("The trial server is built for this computer only");
 const server = trial && (await bundle());
@@ -45,6 +45,10 @@ const [folder] = await packager({
   out: "out",
   overwrite: true,
   osxSign: false,
+  // Google's answer opens the app through this address scheme.
+  protocols: google
+    ? [{ name: "Google", schemes: [google.split(".").reverse().join(".")] }]
+    : [],
 });
 // Not extraResource: that makes the links inside absolute, back to this checkout.
 if (server)

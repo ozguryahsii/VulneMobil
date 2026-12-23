@@ -1,8 +1,11 @@
 import re
 import time
+from types import SimpleNamespace
 
+import jwt
 import pytest
 from conftest import Client, forward, make, sign_in
+from cryptography.hazmat.primitives.asymmetric import rsa
 
 from vm import auth, config, db, desktop, fake
 from vm.errors import ApiError
@@ -227,3 +230,42 @@ def test_trial_identity_and_pairing(guest):
     guest("POST", "auth/desktop/start", {"provider": "apple", "nonce": nonce}, 503)
     config.override(make(fake_identity=False))
     assert guest.http.post("/trial/identity", json=body).status_code == 404
+
+
+def test_trial_server_also_takes_real_identities(guest, monkeypatch):
+    """Real tokens keep every check. Only the key server is replaced here."""
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+    class Keys:
+        def get_signing_key_from_jwt(self, token):
+            return SimpleNamespace(key=key.public_key())
+
+    monkeypatch.setattr(auth, "_keys", {"apple": Keys(), "google": Keys()})
+    client = "1-a.apps.googleusercontent.com"
+
+    def send(provider, expect, signer=key, **claims):
+        nonce = guest("POST", "auth/challenge")["nonce"]
+        now = int(time.time())
+        body = {
+            "iss": auth.PROVIDERS[provider]["issuers"][0],
+            "aud": "com.example.app" if provider == "apple" else client,
+            "sub": "demo-a",
+            "iat": now,
+            "exp": now + 600,
+            "nonce": nonce,
+        } | claims
+        token = jwt.encode(body, signer, algorithm="RS256")
+        return guest("POST", "auth/" + provider, {"idToken": token, "nonce": nonce}, expect)
+
+    send("apple", 401)  # no real application is configured yet
+    config.override(make(apple_audiences=("com.example.app",), google_audiences=(client,)))
+    send("apple", 200)
+    send("google", 200)
+    send("google", 401, aud="another-client")
+    send("google", 401, nonce="something-else")
+    send("google", 401, iss="https://evil.example")
+    # Naming the test audience does not help without the test key.
+    send("apple", 401, aud=fake.audience("apple"))
+    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    send("apple", 401, signer=other)
+    attempt(guest, expect=200)
