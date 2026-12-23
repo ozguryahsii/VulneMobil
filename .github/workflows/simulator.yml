@@ -17,7 +17,7 @@ jobs:
       matrix:
         flavor: ${{ fromJSON(inputs.flavor == 'demo' && '["demo"]' || inputs.flavor == 'api' && '["api"]' || '["demo", "api"]') }}
     runs-on: macos-15-intel
-    timeout-minutes: 65
+    timeout-minutes: 90
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       EXPO_PUBLIC_MODE: ${{ matrix.flavor == 'api' && 'api' || 'mock' }}
@@ -120,6 +120,15 @@ jobs:
           curl -fsS "$lan/healthz"
           cd evidence
           maestro --device "$DEVICE" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$lan" -e CONTROL="$(field origin)" -e CODE="$(field code)" --format junit --output report.xml ../.maestro/ios-trial.yaml
+          # Again on the smallest iPhone, with large text.
+          xcrun simctl shutdown "$DEVICE"
+          runtime=$(xcrun simctl list devices -j | python3 -c 'import json,sys; print(next(r for r,ds in json.load(sys.stdin)["devices"].items() if any(d["udid"]==sys.argv[1] for d in ds)))' "$DEVICE")
+          small=$(xcrun simctl create Small "iPhone SE (3rd generation)" "$runtime")
+          echo "DEVICE=$small" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$small" -b
+          xcrun simctl ui "$small" content_size accessibility-large
+          xcrun simctl install "$small" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app"
+          maestro --device "$small" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$lan" -e CODE="$(field code)" --format junit --output report-small.xml ../.maestro/ios-access.yaml
       - name: Describe the failed screen in the log
         if: failure() && env.DEVICE != ''
         timeout-minutes: 3
@@ -139,7 +148,7 @@ jobs:
         continue-on-error: true
         run: |
           xcrun simctl spawn "$DEVICE" log show --last 10m --style compact --predicate 'process == "SpringBoard" AND eventMessage CONTAINS "com.vulnemobil.app" AND eventMessage CONTAINS[c] "banner"' | cut -c1-260 | tail -8 || true
-          find evidence "$HOME/.maestro/tests" -name '*.png' | sort | head -20 | while IFS= read -r f; do
+          find evidence "$HOME/.maestro/tests" -name '*.png' | sort | head -30 | while IFS= read -r f; do
             sips -Z 640 -s format jpeg -s formatOptions 35 "$f" --out "$RUNNER_TEMP/shot.jpg" >/dev/null
             echo "SHOT $(basename "$f" | tr " " _) $(base64 -i "$RUNNER_TEMP/shot.jpg")"
           done

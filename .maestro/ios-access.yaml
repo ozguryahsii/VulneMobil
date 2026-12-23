@@ -1,0 +1,73 @@
+appId: ${APP_ID}
+name: VulneMobil iOS trial on a small iPhone with large text
+---
+# Same server as ios-trial.yaml. Account B is empty. Needs APP_ID, ORIGIN and CODE.
+- launchApp:
+    permissions:
+      notifications: unset
+- takeScreenshot: access-01-entry
+- scrollUntilVisible:
+    element: "Mac adresi"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Mac adresi"
+- inputText: ${ORIGIN}
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Eşleştirme kodu"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Eşleştirme kodu"
+- inputText: ${CODE}
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Test hesabı A ile gir"
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: access-02-buttons
+- scrollUntilVisible:
+    element: "Test hesabı B ile gir"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Test hesabı B ile gir"
+- tapOn:
+    text: "Allow|İzin Ver"
+    optional: true
+- extendedWaitUntil:
+    visible: "Hesap"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 60000
+- takeScreenshot: access-03-feed
+- tapOn: "Envanter"
+- takeScreenshot: access-04-inventory
+# Account A's product must not be here.
+- assertNotVisible: "demo · 4.2.1"
+- tapOn: "Uyarılar"
+- assertVisible: "Uyarı yok"
+- takeScreenshot: access-05-alerts
+- tapOn: "Hesap"
+- takeScreenshot: access-06-account
+- scrollUntilVisible:
+    element: "Bildirimleri aç"
+    centerElement: true
+    timeout: 30000
+- tapOn: "Bildirimleri aç"
+- takeScreenshot: access-07-question
+- tapOn:
+    text: "Don.t Allow|İzin Verme"
+- takeScreenshot: access-08-denied
+# The app stays usable without the permission.
+- stopApp
+- launchApp:
+    permissions:
+      notifications: deny
+- extendedWaitUntil:
+    visible: "Uyarılar"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 60000
+- tapOn: "Uyarılar"
+- assertVisible: "Uyarı yok"
