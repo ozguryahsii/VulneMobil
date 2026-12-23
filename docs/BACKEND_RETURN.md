@@ -72,7 +72,7 @@ Veritabanı geçişi `002_plans`. Örnek verili demo sürümünde plan ekranı y
 
 | Konu | Şimdi |
 |---|---|
-| Üreticinin istismar bildirimi | Üreticinin kendi CVE kaydındaki açıklaması otomatik okunur. Yalnız etkilenen ürünün üreticisi sayılır, olumsuz, koşullu veya belirsiz cümleler sayılmaz. Üretici sözünü geri alırsa işaret kalkar. 1999'dan bugüne bütün arşivde denendi: Apple, Cisco, Mozilla, Microsoft ve benzeri üreticilerden 120'den fazla kayıt bulundu, CISA listesinde olmayanlar elle okundu. Bildirimini yalnız kendi sitesinde yayımlayan üreticiler için `confirm-exploitation` komutu duruyor |
+| Üreticinin istismar bildirimi | Üreticinin kendi CVE kaydındaki açıklaması otomatik okunur. Yalnız etkilenen ürünün üreticisi sayılır, olumsuz, koşullu veya belirsiz cümleler sayılmaz. Üretici sözünü geri alırsa işaret kalkar. 1999'dan bugüne bütün arşivde denendi: Apple, Cisco, Mozilla, Microsoft ve benzeri üreticilerden 120'den fazla kayıt bulundu, farklı üreticilerden örnekler elle okundu. Bildirimini yalnız kendi sitesinde yayımlayan üreticiler için `confirm-exploitation` komutu duruyor |
 | Hesap silmede Apple iptali | iPhone, `POST /v1/auth/reauth` ile Apple kodunu da gönderir (`authorizationCode`, isteğe bağlı). Sunucu hesap silindikten sonra Apple'daki erişimi kaldırır, Apple yanıt vermezse yaklaşık bir gün yeniden dener. Silme hiçbir durumda Apple'ı beklemez. Taklit Apple yanıtlarıyla sınandı, gerçek Apple anahtarıyla denenmedi |
 | Gizlilik ve kullanım koşulları | Türkçe ve İngilizce. Giriş ekranından ve Hesap sekmesinden açılır, sunucu aynı metni `/legal/privacy` ve `/legal/terms` adreslerinde gösterir |
 
