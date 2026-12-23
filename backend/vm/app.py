@@ -1225,8 +1225,8 @@ def remove_device(id: str, user: User):
 
 
 @app.get("/legal/{part}")
-def legal(part: Literal["privacy", "terms"], lang: Lang):
-    """The texts of the app as a page. The App Store requires a public address for them."""
+def legal(part: Literal["privacy", "terms", "support"], lang: Lang):
+    """The texts of the app as a page. The App Store requires public addresses for them and for support."""
     words = json.loads((Path(__file__).parent / "legal.json").read_text())
     text, own = words[lang], escape(f"{words['operator']} · {words['contact']}")
     note = f"{text['by']}: {own}" if words["operator"] else text["draft"]

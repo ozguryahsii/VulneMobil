@@ -366,3 +366,13 @@ def test_trial_server_also_takes_real_identities(guest, monkeypatch):
     other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     send("apple", 401, signer=other)
     attempt(guest, expect=200)
+
+
+@pytest.mark.parametrize("reason", ["invalid_grant", "invalid_client"])
+def test_key_check_tells_a_bad_key_from_a_bad_code(monkeypatch, reason):
+    def refuse(path, client, form):
+        request = httpx.Request("POST", "https://appleid.apple.com/auth/token")
+        httpx.Response(400, json={"error": reason}, request=request).raise_for_status()
+
+    monkeypatch.setattr(auth, "_apple", refuse)
+    assert auth.check_key("com.example") == ("ok" if reason == "invalid_grant" else reason)

@@ -3,6 +3,8 @@
 #
 #   ./install.sh                          only looks and reports, changes nothing
 #   ./install.sh --install HOST           installs, for example --install api.example.com
+#   ./install.sh --apple KEY TEAM < p8    installed before: updates it and turns on notifications
+#                                         with this Apple key. scripts/server-key.sh calls it
 #
 # What --install does:
 #   1. runs the same checks and stops if one fails
@@ -19,6 +21,10 @@ ok() { echo "  ✓ $*"; }
 bad() { echo "  ✗ $*"; fail=1; }
 info() { echo "  · $*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
+# Replaces a line of server.env or adds it. The values below hold no character special to sed.
+put() {
+  if grep -q "^$1=" server.env; then sed -i "s|^$1=.*|$1=$2|" server.env; else echo "$1=$2" >>server.env; fi
+}
 compose() { docker compose --env-file server.env "$@"; }
 # Port -> the program that listens on it, empty when the port is free.
 holder() { ss -Hltnp "sport = :$1" 2>/dev/null | sed -nE 's/.*users:\(\("([^"]+)".*/\1/p' | sort -u | tr '\n' ' '; }
@@ -26,12 +32,21 @@ busy() { [ -n "$(ss -Hltn "sport = :$1")" ]; }
 
 install=
 host=
+key=
 case "${1:-}" in
   "") ;;
   --install)
     install=1
     host=${2:-}
     [[ "$host" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]] || { echo "Kullanım: ./install.sh --install alan.adi.com"; exit 2; }
+    ;;
+  --apple)
+    [[ "${2:-}" =~ ^[A-Z0-9]{10}$ && "${3:-}" =~ ^[A-Z0-9]{10}$ ]] || { echo "Kullanım: ./install.sh --apple ANAHTAR_KIMLIGI EKIP_KIMLIGI < AuthKey.p8"; exit 2; }
+    [ -f server.env ] || { echo "Önce --install ile kur."; exit 1; }
+    install=1
+    host=$(sed -n 's/^VM_HOST=//p' server.env)
+    key=$(head -c 2000)
+    [[ "$key" == "-----BEGIN PRIVATE KEY-----"*"-----END PRIVATE KEY-----" ]] || { echo "Gelen dosya bir Apple anahtarı (.p8) değil. Hiçbir şey değiştirilmedi."; exit 1; }
     ;;
   *) echo "Kullanım: ./install.sh [--install alan.adi.com]"; exit 2 ;;
 esac
@@ -100,6 +115,23 @@ elif ! grep -qx "VM_HOST=$host" server.env; then
   exit 1
 fi
 
+if [ -n "$key" ]; then
+  # The server runs as user 10001 of the image. Only that user may read the key.
+  printf '%s\n' "$key" >secrets/apple.p8.new
+  chown 10001 secrets secrets/apple.p8.new
+  chmod 400 secrets/apple.p8.new
+  mv -f secrets/apple.p8.new secrets/apple.p8
+  # The store version and the trial of scripts/iphone.sh.
+  put VM_APPLE_AUDIENCES com.vulnemobil.app,com.vulnemobil.deneme
+  put VM_APNS_TOPIC com.vulnemobil.app
+  for name in APPLE APNS; do
+    put VM_${name}_TEAM_ID "$3"
+    put VM_${name}_KEY_ID "$2"
+    put VM_${name}_KEY_FILE /run/secrets/apple.p8
+  done
+  put VM_PUSH apns
+fi
+
 echo "Derleniyor ve başlatılıyor"
 # One image serves three services. Building it once avoids a race between them.
 compose build -q migrate
@@ -111,6 +143,11 @@ for _ in $(seq 60); do
 done
 compose ps --format '  {{.Name}}: {{.Status}}'
 [ "$up" = 200 ] || { echo "Sunucu yanıt vermiyor. Şunun çıktısını gönder: docker logs vulnemobil-api-1 --tail 50"; exit 1; }
+if [ -n "$key" ]; then
+  echo "Apple anahtarı deneniyor"
+  compose exec -T worker python -m vm.cli check-apple </dev/null || { echo "Anahtar Apple ile doğrulanamadı. Yukarıdaki satırları gönder."; exit 1; }
+  echo "✓ Apple anahtarı çalışıyor, bildirimler açık"
+fi
 echo "✓ VulneMobil çalışıyor, yalnız bu sunucudan erişiliyor: 127.0.0.1:$port"
 
 if [ -z "$web" ]; then

@@ -5,22 +5,23 @@ on:
       flavor:
         description: Which app to test
         type: choice
-        options: [both, demo, api]
+        options: [both, demo, api, store]
         default: both
 permissions:
   contents: read
 jobs:
   simulator:
     # demo: sample data only. api: the app a user installs, against the real local server.
+    # store: App Store pictures of the same app, with real CVE records and a made-up inventory.
     strategy:
       fail-fast: false
       matrix:
-        flavor: ${{ fromJSON(inputs.flavor == 'demo' && '["demo"]' || inputs.flavor == 'api' && '["api"]' || '["demo", "api"]') }}
+        flavor: ${{ fromJSON(inputs.flavor == 'demo' && '["demo"]' || inputs.flavor == 'api' && '["api"]' || inputs.flavor == 'store' && '["store"]' || '["demo", "api"]') }}
     runs-on: macos-15-intel
     timeout-minutes: 90
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
-      EXPO_PUBLIC_MODE: ${{ matrix.flavor == 'api' && 'api' || 'mock' }}
+      EXPO_PUBLIC_MODE: ${{ matrix.flavor == 'demo' && 'mock' || 'api' }}
       EXPO_PUBLIC_TRIAL: '1'
       VM_BUNDLE_ID: com.vulnemobil.app
       EXPO_PUBLIC_APPLE_SIGNIN: '1'
@@ -39,11 +40,14 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Select simulator for the installed SDK
+        env:
+          # The store wants the size of the largest iPhone.
+          PHONE: ${{ matrix.flavor == 'store' && 'iPhone 16 Pro Max' || 'iPhone' }}
         run: |
           mkdir -p evidence
           xcodebuild -version
           sdk=$(xcrun --sdk iphonesimulator --show-sdk-version | tr . -)
-          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-"+sys.argv[1]] if d["name"].startswith("iPhone")))' "$sdk")
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-"+sys.argv[1]] if d["name"].startswith(sys.argv[2])))' "$sdk" "$PHONE")
           echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
       # An unchanged app is not compiled again, so a flow can be corrected quickly.
@@ -99,6 +103,35 @@ jobs:
           cd evidence
           xcrun simctl io "$DEVICE" screenshot launch.png
           maestro --device "$DEVICE" test -e CI_DEMO=yes --format junit --output report.xml ../.maestro/ios-demo.yaml
+      - name: Take the App Store pictures
+        if: matrix.flavor == 'store'
+        run: |
+          (cd apps/macos && node server.mjs)
+          root="$PWD/apps/macos/server/$(node -p 'process.platform+"-"+process.arch')"
+          work=$(mktemp -d)
+          mkfifo "$work/in"
+          export PYTHONPATH="$root/packages" PYTHONDONTWRITEBYTECODE=1
+          "$root/python/bin/python3.13" -m vm.local --data "$work/data" --postgres "$root/postgres/native" \
+            --lan --offline <"$work/in" >"$work/out" &
+          server=$!
+          exec 3>"$work/in" # the server stops when this closes
+          trap 'exec 3>&-; wait $server || true' EXIT
+          for _ in $(seq 120); do [ -s "$work/out" ] && break; kill -0 $server; sleep 1; done
+          field() { node -p 'JSON.parse(fs.readFileSync(process.argv[1]))[process.argv[2]]' "$work/out" "$1"; }
+          "$root/python/bin/python3.13" .maestro/store-seed.py "$(field origin)" "$(field code)"
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          cd evidence
+          maestro --device "$DEVICE" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$(field origin)" -e CODE="$(field code)" ../.maestro/store-shots.yaml
+      - name: Print the App Store pictures in full size
+        # A cloud session can read the log but cannot download artifacts.
+        if: matrix.flavor == 'store'
+        run: |
+          find evidence "$HOME/.maestro/tests" -name 'store-*.png' | sort | while IFS= read -r f; do
+            cp "$f" evidence/ 2>/dev/null || true
+            sips -s format jpeg -s formatOptions 80 "$f" --out "$RUNNER_TEMP/full.jpg" >/dev/null
+            sips -g pixelWidth -g pixelHeight "$f" | tail -2
+            base64 -i "$RUNNER_TEMP/full.jpg" | fold -w 8000 | sed "s/^/FULL $(basename "$f" .png) /"
+          done
       - name: Exercise the trial app with the local server
         if: matrix.flavor == 'api'
         run: |

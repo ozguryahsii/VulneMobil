@@ -17,6 +17,7 @@ jobs:
       - run: npm run test:ios
       - run: npm run test:signin
       - run: npm run test:server
+      - run: npm run test:store
       - run: node ../../scripts/check-backend.cjs --self-test
       - run: npx expo export --platform ios
   renderer:

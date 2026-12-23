@@ -309,6 +309,18 @@ def _apple(path: str, client: str, form: dict) -> dict:
     return r.json() if r.content else {}
 
 
+def check_key(client: str) -> str:
+    """Apple judges the key before the code, and this code belongs to nobody."""
+    try:
+        _apple("token", client, {"grant_type": "authorization_code", "code": "check"})
+    except httpx.HTTPStatusError as error:
+        reason = str(error.response.json().get("error", ""))
+        return "ok" if reason == "invalid_grant" else reason
+    except httpx.TransportError as error:
+        return type(error).__name__
+    return "unexpected answer"
+
+
 def withdraw_access() -> int:
     """Tells Apple about deleted accounts. Repeats for about a day while Apple is away."""
     done = 0

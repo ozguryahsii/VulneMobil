@@ -7,7 +7,8 @@ import signal
 import threading
 from datetime import datetime
 
-from . import db, demo, ingest, jobs
+from . import auth, db, demo, ingest, jobs, push
+from .config import settings
 
 
 def main() -> None:
@@ -24,6 +25,7 @@ def main() -> None:
     sub.add_parser("worker", help="run all background jobs without Redis")
     sub.add_parser("process", help="handle waiting changes once")
     sub.add_parser("status", help="source age and queue numbers as JSON")
+    sub.add_parser("check-apple", help="ask Apple whether it accepts our key; sends nothing")
     sub.add_parser("retry-failed", help="queue failed changes again")
     sub.add_parser("demo", help="synthetic scenario, VM_ENV=test only").add_argument(
         "step", choices=demo.STEPS
@@ -52,6 +54,13 @@ def main() -> None:
             result = {"changes": jobs.process(), "reminders": jobs.remind()}
         case "status":
             result = jobs.status()
+        case "check-apple":
+            result = {
+                "push": push.Apns().check(),
+                "signIn": {a: auth.check_key(a) for a in settings().apple_audiences},
+            }
+            if result["push"] != "ok" or "ok" not in result["signIn"].values():
+                parser.exit(1, json.dumps(result) + "\n")
         case "retry-failed":
             result = jobs.retry_failed()
         case "demo":

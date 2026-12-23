@@ -32,6 +32,8 @@ const localNetwork = {
 module.exports = {
   name: "VulneMobil",
   slug: "vulnemobil",
+  // What people see in the App Store. Raise it for every release.
+  version: "1.0.0",
   scheme: "vulnemobil",
   platforms: ["ios"],
   userInterfaceStyle: "automatic",
@@ -44,11 +46,17 @@ module.exports = {
     ...(process.env.VM_APPLE_TEAM_ID
       ? { appleTeamId: process.env.VM_APPLE_TEAM_ID }
       : {}),
+    // App Store Connect refuses a number that it has seen. scripts/iphone.sh --store sets it.
+    buildNumber: process.env.VM_BUILD_NUMBER || "1",
     infoPlist: {
+      // Only HTTPS and the Keychain of iOS, which need no export papers.
+      ITSAppUsesNonExemptEncryption: false,
       // Lets Apple's and Google's buttons follow the phone's language.
       CFBundleDevelopmentRegion: "tr",
       CFBundleLocalizations: ["tr", "en"],
-      ...(trial && !process.env.EXPO_PUBLIC_API_URL ? localNetwork : {}),
+      ...(trial && !process.env.EXPO_PUBLIC_API_URL
+        ? localNetwork
+        : { NSAppTransportSecurity: { NSAllowsArbitraryLoads: false } }),
     },
   },
   plugins: [
@@ -64,7 +72,9 @@ module.exports = {
     ],
     "expo-apple-authentication",
     "expo-notifications",
-    "expo-secure-store",
+    // The session is not behind Face ID, so the app must not say that it uses it.
+    ["expo-secure-store", { faceIDPermission: false }],
+    ["expo-dev-client", { addGeneratedScheme: false }],
     "./xcode27",
   ],
   icon: "../../assets/icon.png",

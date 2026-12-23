@@ -1,0 +1,57 @@
+appId: ${APP_ID}
+name: App Store screenshots
+---
+# After store-seed.py on the same server. Needs APP_ID, ORIGIN and CODE.
+- launchApp
+- scrollUntilVisible:
+    element: "Mac adresi"
+    centerElement: true
+    timeout: 120000
+- tapOn: "Mac adresi"
+- inputText: ${ORIGIN}
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Eşleştirme kodu"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Eşleştirme kodu"
+- inputText: ${CODE}
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Test hesabı A ile gir"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Test hesabı A ile gir"
+- tapOn:
+    text: "Allow|İzin Ver"
+    optional: true
+- extendedWaitUntil:
+    visible: "Envanter"
+    timeout: 60000
+- runFlow:
+    file: store-screens.yaml
+    env:
+      LOCALE: tr
+      FEED: "Akış"
+      INVENTORY: "Envanter"
+      PLAN: "Plan"
+      ALL: "Tüm açıklar"
+      DETAILS: "Ayrıntılar"
+- tapOn: "Hesap"
+- scrollUntilVisible:
+    element: "Türkçe / English"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Türkçe / English"
+- extendedWaitUntil:
+    visible: "Inventory"
+    timeout: 30000
+- runFlow:
+    file: store-screens.yaml
+    env:
+      LOCALE: en
+      FEED: "Feed"
+      INVENTORY: "Inventory"
+      PLAN: "Plan"
+      ALL: "All vulnerabilities"
+      DETAILS: "Details"

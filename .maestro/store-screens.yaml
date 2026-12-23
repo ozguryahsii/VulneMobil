@@ -1,0 +1,33 @@
+appId: ${APP_ID}
+name: Screens in one language
+---
+- tapOn: ${FEED}
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 30000
+- takeScreenshot: store-${LOCALE}-1-feed
+- scrollUntilVisible:
+    element: ${DETAILS}
+    centerElement: true
+    timeout: 60000
+- tapOn: ${DETAILS}
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 30000
+- takeScreenshot: store-${LOCALE}-2-detail
+- tapOn: ${INVENTORY}
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 30000
+- takeScreenshot: store-${LOCALE}-3-inventory
+- tapOn: ${PLAN}
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 30000
+- takeScreenshot: store-${LOCALE}-4-plan
+- tapOn: ${FEED}
+- tapOn: ${ALL}
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 30000
+- takeScreenshot: store-${LOCALE}-5-all

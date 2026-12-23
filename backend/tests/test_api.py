@@ -333,8 +333,10 @@ def test_me(provider):
 
 
 def test_legal_pages(guest):
-    for language, draft, title in (("tr", "TASLAK", "Gizlilik"), ("en", "DRAFT", "Privacy")):
+    owner = "destek@campulator.com.tr"
+    for language, title in (("tr", "Gizlilik"), ("en", "Privacy")):
         page = guest.http.get("/legal/privacy", headers={"Accept-Language": language})
-        assert page.status_code == 200 and draft in page.text and title in page.text
+        assert page.status_code == 200 and owner in page.text and title in page.text
+    assert "Hesabı silme" in guest.http.get("/legal/support").text
     assert "endorsed or certified by the NVD" in guest.http.get("/legal/terms").text
     assert guest.http.get("/legal/other").status_code == 422

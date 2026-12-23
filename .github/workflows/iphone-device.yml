@@ -9,6 +9,7 @@ on:
       - 'scripts/ios-xcode.sh'
       - 'scripts/iphone.sh'
       - 'scripts/setup.sh'
+      - 'scripts/store.sh'
       - '.github/workflows/iphone-device.yml'
 permissions:
   contents: read
@@ -79,5 +80,20 @@ jobs:
           grep -aq 1234-ci.apps.googleusercontent.com "$app/main.jsbundle"
           grep -aq 'Limits of the results' "$app/main.jsbundle"
           grep -A2 '<LaunchAction' VulneMobil.xcodeproj/xcshareddata/xcschemes/VulneMobil.xcscheme | grep -q Release
+      - name: Prepare the App Store version
+        # Everything up to the archive, which needs the Apple account.
+        run: |
+          bash -n scripts/store.sh
+          VM_SERVER_URL= scripts/iphone.sh --store --no-open && exit 1
+          VM_SERVER_URL=https://vm.example scripts/iphone.sh --store --no-open
+          cd apps/mobile/ios
+          grep -q 'PRODUCT_BUNDLE_IDENTIFIER = "*com.vulnemobil.app"*;' VulneMobil.xcodeproj/project.pbxproj
+          plutil -extract CFBundleVersion raw VulneMobil/Info.plist | grep -qE '^20[0-9]{10}$'
+          plutil -extract ITSAppUsesNonExemptEncryption raw VulneMobil/Info.plist | grep -qx false
+          ! grep -qE 'NSLocalNetworkUsageDescription|NSFaceIDUsageDescription|192.168' VulneMobil/Info.plist
+          # Apple refuses an app that does not state why it uses certain functions of iOS.
+          find . -name PrivacyInfo.xcprivacy -path './VulneMobil*' | grep -q .
+          . ./.xcode.env.local
+          test -z "$EXPO_PUBLIC_TRIAL" && test "$EXPO_PUBLIC_API_URL" = https://vm.example
       - name: Leave no change in the user's checkout
         run: git diff --exit-code
