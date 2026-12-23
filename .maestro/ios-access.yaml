@@ -15,7 +15,7 @@ name: VulneMobil iOS trial on a small iPhone with large text
     visible: "TASLAK.*"
     timeout: 20000
 - takeScreenshot: access-01-legal
-- tapOn: "‹ Geri"
+- tapOn: "Geri" # the spoken name, without the arrow
 - scrollUntilVisible:
     element: "Mac adresi"
     centerElement: true
