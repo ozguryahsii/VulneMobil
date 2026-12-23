@@ -44,11 +44,17 @@ const cache = resolve(import.meta.dirname, "server/cache");
 const run = (program, args) =>
   execFileSync(program, args, { stdio: ["ignore", "ignore", "inherit"] });
 
-async function archive(url, hash) {
+async function archive(url, hash, title) {
   const file = join(cache, hash + ".tgz");
   if (!existsSync(file)) {
     // curl honours the proxy settings of the machine, fetch does not.
-    run("curl", ["-fsSL", "--retry", "3", "-o", file + ".tmp", url]);
+    // A stalled download is given up and tried again instead of waiting for ever.
+    console.log("    İniyor: " + title);
+    run("curl", [
+      ...["-fL", process.stderr.isTTY ? "--progress-bar" : "-sS"],
+      ...["--retry", "3", "--speed-limit", "1000", "--speed-time", "60"],
+      ...["-o", file + ".tmp", url],
+    ]);
     renameSync(file + ".tmp", file);
   }
   if (createHash("sha256").update(readFileSync(file)).digest("hex") !== hash) {
@@ -65,6 +71,7 @@ function interpreter(name) {
   return archive(
     `https://github.com/astral-sh/python-build-standalone/releases/download/${RELEASE}/${file}`,
     targets[name].python,
+    "sunucu",
   );
 }
 
@@ -107,6 +114,7 @@ export async function bundle() {
   run("tar", ["-xzf", await interpreter(name), "-C", out]);
   const python = join(out, "python/bin/python3.13");
   const packages = join(out, "packages");
+  console.log("    Sunucu kitaplıkları hazırlanıyor");
   run(python, [
     ...["-m", "pip", "install", "--quiet", "--disable-pip-version-check"],
     ...["--no-deps", "--require-hashes", "--only-binary=:all:"],
@@ -128,7 +136,12 @@ export async function bundle() {
     `https://registry.npmjs.org/@embedded-postgres/${name}/-/` +
     `${name}-${POSTGRES}.tgz`;
   run("tar", [
-    ...["-xzf", await archive(url, target.postgres), "-C", postgres],
+    ...[
+      "-xzf",
+      await archive(url, target.postgres, "veritabanı"),
+      "-C",
+      postgres,
+    ],
     "--strip-components=1",
   ]);
   link(postgres);

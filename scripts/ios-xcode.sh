@@ -26,7 +26,7 @@ if [ -n "$mac" ]; then
   # Packaging takes minutes, so an unchanged version is only opened.
   app="$HOME/Applications/VulneMobil Deneme.app"
   mark="$HOME/Library/Caches/VulneMobil/mac-version"
-  version="$(git -C "$root" rev-parse HEAD) $team $(setting EXPO_PUBLIC_GOOGLE_IOS_ID) $(setting VM_BUNDLE_ID)"
+  version="$(git -C "$root" rev-parse HEAD:apps HEAD:assets HEAD:backend HEAD:scripts/mac.sh | tr '\n' ' ')$team $(setting EXPO_PUBLIC_GOOGLE_IOS_ID) $(setting VM_BUNDLE_ID)"
   if [ -d "$app" ] && [ "$(cat "$mark" 2>/dev/null)" = "$version" ] && [ -z "$(git -C "$root" status --porcelain)" ]; then
     echo "Güncel, yeniden kurulmadı."
     open "$app"

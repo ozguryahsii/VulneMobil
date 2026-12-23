@@ -30,6 +30,7 @@ const { trial, google } = JSON.parse(readFileSync("dist/package.json"));
 if (trial && arch !== process.arch)
   throw Error("The trial server is built for this computer only");
 const server = trial && (await bundle());
+console.log("    Uygulama paketleniyor. İlk seferde yaklaşık 120 MB iner.");
 const [folder] = await packager({
   dir: "dist",
   name: "VulneMobil",

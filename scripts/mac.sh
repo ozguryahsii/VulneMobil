@@ -27,7 +27,7 @@ VM_BUNDLE_ID=${VM_BUNDLE_ID:-com.vulnemobil.deneme}
 export EXPO_PUBLIC_GOOGLE_IOS_ID VM_BUNDLE_ID
 echo "1/3 Bağımlılıklar kuruluyor"
 npm ci --no-audit --no-fund
-echo "2/3 Uygulama ve yerel sunucu paketleniyor (ilk seferde yaklaşık 150 MB iner)"
+echo "2/3 Uygulama ve yerel sunucu paketleniyor. İlk seferde indirmeler birkaç dakika sürebilir. Aşağıdaki tsconfig uyarısı zararsızdır."
 npm run trial
 bundle="$PWD/out/VulneMobil-darwin-$(node -p process.arch)/VulneMobil.app"
 echo "3/3 Bu Mac için imzalanıyor"
