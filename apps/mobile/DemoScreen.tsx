@@ -1,8 +1,9 @@
 import AlertSettings from "./AlertSettings";
 import React, { useState, useEffect, useRef } from "react";
-import { View, Text, Pressable, Alert, Linking } from "react-native";
+import { View, Alert, Linking } from "react-native";
 import Storage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
+import { Laptop, Lurker, Severity } from "./scenes";
 import { theme } from "./ui";
 import {
   fresh,
@@ -57,7 +58,15 @@ export default function Demo({
       .then(() => Storage.setItem(key, JSON.stringify(next)))
       .catch(() => Alert.alert("Kayıt başarısız"));
   }
-  const { text: t, button: b, card, screen, field, mint, ink } = theme(a.light);
+  const {
+    text: t,
+    button: b,
+    card,
+    screen,
+    field,
+    tabs,
+    mint,
+  } = theme(a.light);
   const l = (tr: string, en: string) => (a.en ? en : tr);
   const product = l("Örnek Bulut Geçidi", "Sample Cloud Gateway");
   const titles = [
@@ -368,35 +377,14 @@ export default function Demo({
       })}
     </>,
   );
-  const nav = (
-    <View style={{ flexDirection: "row", padding: 6 }}>
-      {titles.map((s, i) => (
-        <Pressable
-          key={i}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: tab === i }}
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: 56,
-            borderTopWidth: 2,
-            borderColor: i === tab ? mint : "transparent",
-          }}
-          onPress={() => {
-            open(0);
-            go(i);
-          }}
-        >
-          <Text style={{ fontWeight: "700", color: i === tab ? mint : ink }}>
-            {s}
-            {i === 2 && a.events.some((e) => !e.read && e.until <= a.now)
-              ? " •"
-              : ""}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
+  const waiting = a.events.some((e) => !e.read && e.until <= a.now);
+  const nav = tabs(
+    titles.map((s, i) => s + (i === 2 && waiting ? " •" : "")),
+    tab,
+    (i) => {
+      open(0);
+      go(i);
+    },
   );
   return screen(
     <>
@@ -406,6 +394,7 @@ export default function Demo({
       {detail ? (
         <>
           {b("‹  " + titles[tab], () => open(0))}
+          {t(product, 18)}
           {t(c.cveId, 16, mint)}
           {t(c.title, 27)}
           {card(
@@ -441,6 +430,7 @@ export default function Demo({
               {t(l("Ne olabilir?", "Potential impact"), 20)}
               {t(c.summary)}
               {t(score(detail) + "  •  EPSS —  •  KEV " + (c.kev ? "✓" : "—"))}
+              <Severity score={c.cvss[0]?.score} light={a.light} />
             </>,
           )}
           {card(
@@ -530,10 +520,11 @@ export default function Demo({
                   <>
                     {(!index || group(visible[index - 1]) !== group(row)) &&
                       t(sections[group(row)], 19)}
+                    {t(product, 18)}
                     {t(row.cveId, 14, mint)}
                     {t(row.title, 22)}
-                    {t(product)}
                     {t(score(id))}
+                    <Severity score={row.cvss[0]?.score} light={a.light} />
                     {a.units.map((u) => (
                       <View key={u.id}>{risk(u, id)}</View>
                     ))}
@@ -554,7 +545,12 @@ export default function Demo({
           )}
           {tab === 1 && (
             <>
-              {!a.units.length && t(l("Envanter boş", "Empty inventory"))}
+              {!a.units.length && (
+                <>
+                  <Laptop size={190} />
+                  {t(l("Envanter boş", "Empty inventory"))}
+                </>
+              )}
               {a.units.map((u) =>
                 card(
                   <>
@@ -584,7 +580,12 @@ export default function Demo({
           )}
           {tab === 2 && (
             <>
-              {!a.events.length && t(l("Uyarı yok", "No alerts"))}
+              {!a.events.length && (
+                <>
+                  <Laptop size={190} happy />
+                  {t(l("Uyarı yok", "No alerts"))}
+                </>
+              )}
               {a.events.map((e) => {
                 const update = (patch: Partial<typeof e>) =>
                   save({
@@ -594,12 +595,22 @@ export default function Demo({
                   });
                 return card(
                   <>
-                    {t(
-                      (e.read ? "✓ " : "● ") +
-                        record(e.id, a.patch, a.en).cveId,
-                      17,
-                      mint,
-                    )}
+                    <View
+                      style={{
+                        display: "flex",
+                        flexDirection: "row",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      {t(
+                        (e.read ? "✓ " : "● ") +
+                          record(e.id, a.patch, a.en).cveId,
+                        17,
+                        mint,
+                      )}
+                      {!e.read && <Lurker />}
+                    </View>
                     {t(
                       e.key === "exploited"
                         ? l(
@@ -737,5 +748,6 @@ export default function Demo({
     </>,
     nav,
     String(tab) + "-" + detail,
+    detail ? 20 : tab,
   );
 }

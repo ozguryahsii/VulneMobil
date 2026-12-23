@@ -1,7 +1,12 @@
-import React from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { Arrive, Page } from "../mobile/scenes";
 export const Alert = {
   alert(title, message = "", buttons = []) {
-    if (buttons.length) {
+    // One button only confirms that the message was read.
+    if (buttons.length === 1) {
+      window.alert([title, message].filter(Boolean).join("\n"));
+      buttons[0].onPress?.();
+    } else if (buttons.length) {
       if (window.confirm(title + "\n" + message)) buttons.at(-1).onPress?.();
     } else window.alert([title, message].filter(Boolean).join("\n"));
   },
@@ -29,6 +34,39 @@ export function Pressable({ children, onPress, accessibilityState }) {
     >
       {children}
     </button>
+  );
+}
+/** Each page starts at its top, while Page keeps the direction it came from. */
+function Main({ id, children }) {
+  const node = useRef(null);
+  useLayoutEffect(() => {
+    node.current.scrollTo(0, 0);
+  }, [id]);
+  return <main ref={node}>{children}</main>;
+}
+/** The marker slides to the chosen page. */
+function Tabs({ names, chosen, choose }) {
+  const list = useRef(null);
+  const [spot, place] = useState(null);
+  useLayoutEffect(() => {
+    const b = list.current.children[chosen];
+    place({ top: b.offsetTop, height: b.offsetHeight });
+  }, [chosen, names.join()]);
+  return (
+    <div className="tabs">
+      <div ref={list}>
+        {names.map((name, i) => (
+          <button
+            key={i}
+            aria-current={i === chosen ? "page" : undefined}
+            onClick={() => choose(i)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {spot && <span className="marker" aria-hidden="true" style={spot} />}
+    </div>
   );
 }
 export function theme(light = false) {
@@ -61,8 +99,13 @@ export function theme(light = false) {
         />
       </div>
     ),
-    card: (children, key) => <article key={key}>{children}</article>,
-    screen: (children, footer, key) => (
+    card: (children, key) => (
+      <Arrive key={key}>
+        <article>{children}</article>
+      </Arrive>
+    ),
+    tabs: (names, chosen, choose) => <Tabs {...{ names, chosen, choose }} />,
+    screen: (children, footer, key, depth = 0) => (
       <div className={"workspace" + (light ? " light" : "")}>
         <aside>
           <div className="brand">
@@ -78,9 +121,11 @@ export function theme(light = false) {
                 : "API  ·  HTTPS"}
           </small>
         </aside>
-        <main key={key}>
-          <div className="column">{children}</div>
-        </main>
+        <Main id={key}>
+          <Page id={key} depth={depth}>
+            <div className="column">{children}</div>
+          </Page>
+        </Main>
       </div>
     ),
   };

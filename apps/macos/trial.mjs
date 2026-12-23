@@ -41,8 +41,11 @@ try {
   page.setDefaultTimeout(15000);
   page.on("dialog", (d) => d.accept());
   const click = (name) => page.getByText(name, { exact: true }).first().click();
+  // Lets the movement of a new page end first.
+  const shot = (path) =>
+    page.waitForTimeout(1500).then(() => page.screenshot({ path }));
   await page.getByText("Test hesabı A ile gir").waitFor();
-  await page.screenshot({ path: "out/trial-welcome.png" });
+  await shot("out/trial-welcome.png");
   // Google's page opens in the browser with our challenge; a stray answer is ignored.
   if (process.env.VM_GOOGLE_CHECK) {
     await app.evaluate(({ dialog, shell }) => {
@@ -113,10 +116,10 @@ try {
   await click("Yenile");
   await click("Uyarılar");
   await page.getByText(/CVE-2099-1002/).waitFor();
-  await page.screenshot({ path: "out/trial-alert.png" });
+  await shot("out/trial-alert.png");
   await click("Aç");
   await page.getByText(/4\.2\.1 · Etkileniyor · Yüksek/).waitFor();
-  await page.screenshot({ path: "out/trial-detail.png" });
+  await shot("out/trial-detail.png");
 
   // Later events change the open record without repeating an alert.
   await step(app, "Aktif istismar doğrulandı");
@@ -138,7 +141,7 @@ try {
   await click("Aç");
   await click("Planladım");
   await page.getByLabel("Ortam sayısı").fill("8");
-  await page.screenshot({ path: "out/trial-plan-form.png" });
+  await shot("out/trial-plan-form.png");
   await click("Plana ekle");
   await page.getByText("0 / 8 ortamda giderildi").waitFor();
   await click("1 ortam daha giderildi");
@@ -155,15 +158,15 @@ try {
   await click("Planladım");
   await click("Plana ekle");
   await page.getByText("0 / 8 ortamda giderildi").waitFor();
-  await page.screenshot({ path: "out/trial-plan.png" });
+  await shot("out/trial-plan.png");
   await click("Hepsi giderildi");
   await page.getByLabel("Yeni sürüm", { exact: true }).fill("4.2.4");
-  await page.screenshot({ path: "out/trial-plan-version.png" });
+  await shot("out/trial-plan-version.png");
   await click("Planı tamamla");
   // The new version settles the second plan as well.
   await click("Tamamlananlar · 2");
   assert.equal(await page.getByText(/4\.2\.1 → 4\.2\.4/).count(), 2);
-  await page.screenshot({ path: "out/trial-plan-done.png" });
+  await shot("out/trial-plan-done.png");
 
   // A second account sees none of it.
   await click("Hesap");
