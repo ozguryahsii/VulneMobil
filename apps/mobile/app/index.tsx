@@ -1,6 +1,6 @@
 import Guest from "../Guest";
 import React, { useEffect, useState } from "react";
-import { Alert, View, Text, Image, ActivityIndicator } from "react-native";
+import { Alert, View, Text, ActivityIndicator } from "react-native";
 import * as Apple from "expo-apple-authentication";
 import * as Secure from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -11,6 +11,7 @@ import { googleIdentity } from "../google";
 import SignInButtons from "../SignInButtons";
 import TrialEntry, { type Target } from "../TrialEntry";
 import { canceled, trialIdentity, type TrialServer } from "../trial";
+import { Chase } from "../scenes";
 import { theme } from "../ui";
 import { clear } from "../push";
 const mock =
@@ -147,26 +148,7 @@ export default function Home() {
             : "Kullandığın ürünlerdeki açıkları takip et."}
         </Text>
       </View>
-      <View
-        style={{
-          width: "100%",
-          aspectRatio: 1,
-          overflow: "hidden",
-          marginVertical: "auto",
-        }}
-      >
-        <Image
-          source={require("../../../assets/welcome.png")}
-          accessible={false}
-          resizeMode="contain"
-          style={{
-            width: "100%",
-            height: "200%",
-            position: "absolute",
-            top: "-40%",
-          }}
-        />
-      </View>
+      <Chase />
       {trial ? (
         <TrialEntry
           en={en}

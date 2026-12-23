@@ -4,6 +4,7 @@ import { Api } from "../mobile/api";
 import Guest from "../mobile/Guest";
 import Legal from "../mobile/Legal";
 import Live from "../mobile/Live";
+import { Chase } from "../mobile/scenes";
 if (!__DEV__)
   window.fetch = async (url, opts) => {
     const r = await window.vm.request(url, opts);
@@ -97,7 +98,9 @@ function Desktop() {
     );
   return (
     <div className="landing">
-      <div className="art" />
+      <div className="art">
+        <Chase />
+      </div>
       <section className="entry" inert={busy}>
         <div className="brand">
           <img src="icon.png" alt="" /> VulneMobil
