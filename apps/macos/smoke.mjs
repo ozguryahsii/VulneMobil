@@ -29,9 +29,10 @@ async function launch(t) {
       "/style.css": ["style.css", "text/css"],
       "/app.js": ["app.js", "application/javascript; charset=utf-8"],
       "/icon.png": ["icon.png", "image/png"],
-      "/welcome.png": ["welcome.png", "image/png"],
     };
-    const f = files[req.url];
+    const f = /^\/motion-[\w-]+\.png$/.test(req.url)
+      ? [req.url.slice(1), "image/png"]
+      : files[req.url];
     if (!Array.isArray(f)) {
       res.writeHead(404);
       res.end();
@@ -46,7 +47,11 @@ async function launch(t) {
   return {
     page,
     click: (name) => page.getByText(name, { exact: true }).first().click(),
-    shot: (name) => page.screenshot({ path: output + "/" + name + ".png" }),
+    shot: async (name) => {
+      // Cards are still on their way in right after a page change.
+      await page.waitForTimeout(name === "welcome" ? 2000 : 1000);
+      await page.screenshot({ path: output + "/" + name + ".png" });
+    },
   };
 }
 test("Guest search, language and sign-in boundary", async (t) => {

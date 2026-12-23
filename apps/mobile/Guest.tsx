@@ -1,6 +1,8 @@
 import Storage from "@react-native-async-storage/async-storage";
 import { publicSnapshot, restorePublic } from "./publicCache";
 import React, { useState, useEffect } from "react";
+import { productNames } from "./planning";
+import { Scan, Severity } from "./scenes";
 import { localTime, theme } from "./ui";
 import type { Api } from "./api";
 import type { components } from "./generated";
@@ -124,10 +126,12 @@ export default function Guest({
       {detail ? (
         <>
           {b("‹ " + l("Genel akış", "General feed"), () => open(undefined))}
+          {!!productNames(detail) && t(productNames(detail), 18)}
           {t(detail.cveId, 16, mint)}
           {t(detail.title, 25)}
           {t(detail.summary)}
           {t("CVSS " + (detail.cvss[0]?.score ?? "—"))}
+          <Severity score={detail.cvss[0]?.score} light={false} />
           {t(l("Çözüm", "Remediation"), 20)}
           {t(
             [
@@ -144,6 +148,7 @@ export default function Guest({
           {t(l("Genel akış", "General feed"), 30)}
           {field(l("CVE veya ürün ara", "Search CVE or product"), q, search)}
           {b(busy ? "…" : l("Ara", "Search"), () => load())}
+          <Scan on={busy} />
           {failed &&
             t(
               l(
@@ -158,9 +163,11 @@ export default function Guest({
           {page?.items.map((c) =>
             card(
               <>
+                {!!productNames(c) && t(productNames(c), 18)}
                 {t(c.cveId, 15, mint)}
                 {t(c.title, 20)}
                 {t("CVSS " + (c.cvss[0]?.score ?? "—"))}
+                <Severity score={c.cvss[0]?.score} light={false} />
                 {b(
                   l("Ayrıntılar", "Details"),
                   () => open(c),
@@ -195,5 +202,6 @@ export default function Guest({
           </>,
         ),
     detail?.cveId ?? "feed",
+    detail ? 20 : 0,
   );
 }

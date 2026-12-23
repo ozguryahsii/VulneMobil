@@ -3,6 +3,7 @@ import { Alert, View } from "react-native";
 import { randomUUID } from "expo-crypto";
 import type { Api } from "./api";
 import type { components } from "./generated";
+import { Bar, Count, Laptop, Swarm } from "./scenes";
 import { localTime, theme } from "./ui";
 import { ordered, parseCount, percent, totals, upgraded } from "./planning";
 type S = components["schemas"];
@@ -124,6 +125,7 @@ export default function Plans({
   plans,
   priority,
   open,
+  cheer,
 }: {
   light: boolean;
   en: boolean;
@@ -132,6 +134,8 @@ export default function Plans({
   plans: S["Plan"][];
   priority: Record<S["Plan"]["priority"], string>;
   open: (cveId: string) => void;
+  /** Called once a plan is finished. */
+  cheer: () => void;
 }) {
   const { text: t, button: b, card, mint } = theme(light);
   const l = (tr: string, eng: string) => (en ? eng : tr);
@@ -139,25 +143,7 @@ export default function Plans({
   const { todo, done } = ordered(plans);
   const sum = totals(plans);
   const bar = (part: number, whole: number) => (
-    <View
-      style={{
-        display: "flex",
-        height: 10,
-        borderRadius: 5,
-        overflow: "hidden",
-        backgroundColor: light ? "#D4DEEC" : "#253955",
-      }}
-    >
-      <View
-        style={{
-          display: "flex",
-          height: 10,
-          borderRadius: 5,
-          backgroundColor: mint,
-          width: `${percent(part, whole)}%`,
-        }}
-      />
-    </View>
+    <Bar value={percent(part, whole)} color={mint} light={light} />
   );
   const tile = (count: number, label: string) => (
     <View
@@ -170,7 +156,7 @@ export default function Plans({
         backgroundColor: light ? "#E2EAF6" : "#1A3058",
       }}
     >
-      {t(String(count), 24)}
+      <Count value={count}>{(n) => t(String(n), 24)}</Count>
       {t(label, 13)}
     </View>
   );
@@ -179,6 +165,7 @@ export default function Plans({
   if (!plans.length)
     return card(
       <>
+        <Laptop size={190} />
         {t(l("Planın boş", "Your plan is empty"), 20)}
         {t(
           l(
@@ -193,14 +180,9 @@ export default function Plans({
       {card(
         <>
           {t(l("İlerleme", "Progress"), 20)}
-          {t(
-            l(
-              `%${percent(sum.fixed, sum.all)}`,
-              `${percent(sum.fixed, sum.all)}%`,
-            ),
-            34,
-            mint,
-          )}
+          <Count value={percent(sum.fixed, sum.all)}>
+            {(n) => t(l(`%${n}`, `${n}%`), 34, mint)}
+          </Count>
           {bar(sum.fixed, sum.all)}
           {t(
             l(
@@ -274,7 +256,7 @@ export default function Plans({
                 `Fixed in ${p.fixed} of ${p.environments} environments`,
               ),
             )}
-            {bar(p.fixed, p.environments)}
+            <Swarm fixed={p.fixed} all={p.environments} color={mint} />
             {p.cveStatus === "withdrawn"
               ? t(
                   l(
@@ -290,7 +272,10 @@ export default function Plans({
                     ),
                   )
                 : null}
-            <Actions key={p.revision} {...{ light, en, api, run, plan: p }} />
+            <Actions
+              key={p.revision}
+              {...{ light, en, api, run, cheer, plan: p }}
+            />
             {b(
               l("Ayrıntılar", "Details"),
               () => open(p.cveId),
@@ -356,12 +341,14 @@ function Actions({
   api,
   run,
   plan,
+  cheer,
 }: {
   light: boolean;
   en: boolean;
   api: Api;
   run: Run;
   plan: S["Plan"];
+  cheer: () => void;
 }) {
   const { text: t, button: b, field } = theme(light);
   const l = (tr: string, eng: string) => (en ? eng : tr);
@@ -419,6 +406,7 @@ function Actions({
               "Sürümün değişmedi, açık giderildi olarak kaydedildi.",
               "Your version is unchanged and the vulnerability is marked as fixed.",
             ),
+        [{ text: l("Tamam", "OK"), onPress: cheer }],
       );
   }
   const fixedIn = (before = "") =>

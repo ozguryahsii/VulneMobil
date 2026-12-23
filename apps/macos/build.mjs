@@ -1,6 +1,12 @@
 import { build } from "esbuild";
 import { resolve } from "node:path";
-import { copyFileSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  readdirSync,
+  writeFileSync,
+  readFileSync,
+} from "node:fs";
 const endpoint = process.env.VM_API_URL || "";
 // The trial app starts its own server, so its address is known only at run time.
 const trial = process.env.VM_TRIAL === "1";
@@ -24,8 +30,9 @@ for (const file of [
   "style.css",
 ])
   copyFileSync(file, "dist/" + file);
-for (const file of ["welcome.png", "icon.png"])
-  copyFileSync("../../assets/" + file, "dist/" + file);
+copyFileSync("../../assets/icon.png", "dist/icon.png");
+for (const file of readdirSync("../../assets/motion"))
+  copyFileSync("../../assets/motion/" + file, "dist/motion-" + file);
 writeFileSync(
   "dist/package.json",
   JSON.stringify({
@@ -72,8 +79,13 @@ await build({
     {
       name: "mac",
       setup(ctx) {
-        ctx.onResolve({ filter: /^\.\/(ui|push)$/ }, (args) => ({
-          path: resolve(args.path === "./ui" ? "controls.jsx" : "bridge.js"),
+        const own = {
+          "./ui": "controls.jsx",
+          "./push": "bridge.js",
+          "./motion": "motion.jsx",
+        };
+        ctx.onResolve({ filter: /^\.\/(ui|push|motion)$/ }, (args) => ({
+          path: resolve(own[args.path]),
         }));
       },
     },

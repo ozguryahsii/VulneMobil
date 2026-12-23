@@ -1,7 +1,7 @@
 import Guest from "./Guest";
 import AlertSettings from "./AlertSettings";
 import Plans, { PlanForm } from "./Plans";
-import { parseCount } from "./planning";
+import { parseCount, productNames } from "./planning";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, View, Linking } from "react-native";
 import { randomUUID } from "expo-crypto";
@@ -11,6 +11,7 @@ import { canceled } from "./trial";
 import Storage from "@react-native-async-storage/async-storage";
 import type { components } from "./generated";
 import Legal from "./Legal";
+import { Laptop, Lurker, Party, Pop, Scan, Severity } from "./scenes";
 import { localTime, theme } from "./ui";
 type S = components["schemas"];
 const enc = encodeURIComponent;
@@ -54,13 +55,14 @@ export default function Live({
     [legal, read] = useState(false);
   const [filters, select] = useState<string[]>([]);
   const [panel, expand] = useState(false);
+  const [finished, cheer] = useState(0);
   const [vendor, setVendor] = useState("");
   const [product, setProduct] = useState("");
   const [since, setSince] = useState("");
   const lock = useRef(false),
     alive = useRef(true),
     filter = useRef("");
-  const { screen, text: t, button: b, field, card, mint } = theme(light);
+  const { screen, text: t, button: b, field, card, tabs, mint } = theme(light);
   const l = (tr: string, en: string) => (api.language === "en" ? en : tr);
   const when = (at: string) => localTime(at, api.language === "en");
   const choices = [
@@ -208,6 +210,7 @@ export default function Live({
   if (!data)
     return screen(
       <>
+        {busy && <Laptop size={170} steps={30} />}
         {t(
           busy
             ? l("Yükleniyor…", "Loading…")
@@ -222,28 +225,13 @@ export default function Live({
     );
   const { feed, units, prefs, alerts, stars, interests, findings, plans } =
     data;
-  const nav = (
-    <View style={{ flexDirection: "row" }}>
-      {titles.map((title, i) => (
-        <View key={i} style={{ flex: 1 }}>
-          {b(
-            title,
-            () => {
-              open(undefined);
-              editing(undefined);
-              declare(undefined);
-              go(i);
-              search("");
-            },
-            i === tab,
-            i === tab,
-            undefined,
-            true,
-          )}
-        </View>
-      ))}
-    </View>
-  );
+  const nav = tabs(titles, tab, (i) => {
+    open(undefined);
+    editing(undefined);
+    declare(undefined);
+    go(i);
+    search("");
+  });
   function versions(r: S["Range"]) {
     const from = r.fromInclusive,
       last = r.untilInclusive,
@@ -270,6 +258,11 @@ export default function Live({
     (u.productName ?? u.productId) +
     " · " +
     (u.version ?? l("sürüm girilmedi", "no version"));
+  const about = (c: S["Cve"]) =>
+    productNames(
+      c,
+      units.map((u) => u.productId),
+    );
   const unitName = (id: string) => {
     const u = units.find((unit) => unit.id === id);
     return u ? label(u) : id;
@@ -373,6 +366,7 @@ export default function Live({
   return screen(
     <View pointerEvents={busy ? "none" : "auto"} style={{ gap: 14 }}>
       {t(busy ? "…" : titles[tab], 28)}
+      <Scan on={busy} />
       {detail && affected ? (
         <PlanForm
           {...{ light, api, run, ...affected }}
@@ -384,6 +378,7 @@ export default function Live({
       ) : detail ? (
         <>
           {b("‹ " + titles[tab], () => open(undefined))}
+          {!!about(detail) && t(about(detail), 18)}
           {t(detail.cveId, 16, mint)}
           {t(detail.title, 24)}
           {t(detail.summary)}
@@ -399,6 +394,7 @@ export default function Live({
                   ? l("Evet", "Yes")
                   : l("Hayır", "No")),
           )}
+          <Severity score={detail.cvss[0]?.score} light={light} />
           {detail.matches.map((m) =>
             card(
               <>
@@ -494,7 +490,7 @@ export default function Live({
                   14,
                 )}
                 {owned(id) ? (
-                  t(inInventory, 14, mint)
+                  <Pop>{t(inInventory, 14, mint)}</Pop>
                 ) : (
                   <>
                     {t(affectedHelp, 14)}
@@ -701,6 +697,7 @@ export default function Live({
                     ][liveRank(c)],
                     19,
                   )}
+                {!!about(c) && t(about(c), 18)}
                 {t(c.cveId, 14, mint)}
                 {t(c.title, 20)}
                 {t(c.summary)}
@@ -710,6 +707,7 @@ export default function Live({
                     " · " +
                     fixLabels[c.remediation.status],
                 )}
+                <Severity score={c.cvss[0]?.score} light={light} />
                 {t(when(c.modifiedAt), 13)}
                 {b(
                   l("Ayrıntılar", "Details"),
@@ -764,7 +762,7 @@ export default function Live({
             card(
               <>
                 {t(p.name)}
-                {owned(p.id) && t(inInventory, 14, mint)}
+                {owned(p.id) && <Pop>{t(inInventory, 14, mint)}</Pop>}
                 {add(p.id)}
                 {follow(
                   "vendor",
@@ -775,6 +773,17 @@ export default function Live({
               </>,
               p.id,
             ),
+          )}
+          {!units.length && !catalog.length && (
+            <>
+              <Laptop size={190} />
+              {t(
+                l(
+                  "Envanterin boş. Kullandığın ürünü yukarıdan ara.",
+                  "Your inventory is empty. Search above for a product you use.",
+                ),
+              )}
+            </>
           )}
           {units.map((u) =>
             card(
@@ -821,6 +830,7 @@ export default function Live({
         <Plans
           {...{ light, api, run, plans, priority }}
           en={api.language === "en"}
+          cheer={() => cheer((n) => n + 1)}
           open={(cveId) =>
             run(async () =>
               open(await api.call<S["Cve"]>("cves/" + enc(cveId))),
@@ -829,11 +839,26 @@ export default function Live({
         />
       ) : tab === 3 ? (
         <>
-          {!alerts.length && t(l("Uyarı yok", "No alerts"))}
+          {!alerts.length && (
+            <>
+              <Laptop size={190} happy />
+              {t(l("Uyarı yok", "No alerts"))}
+            </>
+          )}
           {alerts.map((a) =>
             card(
               <>
-                {t((a.read ? "✓ " : "● ") + a.cveId)}
+                <View
+                  style={{
+                    display: "flex",
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  {t((a.read ? "✓ " : "● ") + a.cveId)}
+                  {!a.read && <Lurker />}
+                </View>
                 {t(a.reason)}
                 {b(l("Aç", "Open"), () =>
                   run(async () => {
@@ -978,8 +1003,12 @@ export default function Live({
       )}
       {refresh}
     </View>,
-    nav,
+    <>
+      {nav}
+      {finished > 0 && <Party key={finished} />}
+    </>,
     (affected && "affected") ?? detail?.cveId ?? edit?.id ?? String(tab),
+    affected ? 30 : detail || edit ? 20 : tab,
   );
 }
 /** Quiet hours and the daily digest follow the device, also after travelling. */

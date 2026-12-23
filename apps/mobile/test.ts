@@ -397,7 +397,14 @@ test("reject personalized or damaged cached pages", () => {
   );
   assert.equal(restorePublic("{"), null);
 });
-import { ordered, parseCount, percent, totals, upgraded } from "./planning";
+import {
+  ordered,
+  parseCount,
+  percent,
+  productNames,
+  totals,
+  upgraded,
+} from "./planning";
 test("plan progress", () => {
   const base =
     read("openapi.yaml").paths["/v1/plans"].post.responses[200].content[
@@ -437,4 +444,16 @@ test("plan progress", () => {
     ["8", " 8 ", "0", "-1", "1.5", "100001", "", "x"].map(parseCount),
     [8, 8, null, null, null, null, null, null],
   );
+});
+test("a record names its products, the person's own first", () => {
+  const range = { fromInclusive: "", untilExclusive: "", platform: "" };
+  const products = ["A", "A", "B", "C"].map((name) => ({
+    ...range,
+    productId: name.toLowerCase(),
+    productName: name,
+  }));
+  assert.equal(productNames({ products }), "A, B +1");
+  assert.equal(productNames({ products }, ["c"]), "C, A +1");
+  assert.equal(productNames({ products: products.slice(0, 2) }), "A");
+  assert.equal(productNames({ products: [] }), "");
 });
