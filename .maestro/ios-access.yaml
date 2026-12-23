@@ -40,6 +40,21 @@ name: VulneMobil iOS trial on a small iPhone with large text
     centerElement: true
     timeout: 60000
 - tapOn: "Test hesabı B ile gir"
+- extendedWaitUntil:
+    visible: "Allow|İzin Ver|Hesap|Mac'e ulaşılamadı.*"
+    timeout: 90000
+# A simulator that has just been created can be too busy for the first request. The app
+# then says so, and trying again has to work.
+- runFlow:
+    when:
+      visible: "Mac'e ulaşılamadı.*"
+    commands:
+      - takeScreenshot: access-02-retry
+      - scrollUntilVisible:
+          element: "Test hesabı B ile gir"
+          centerElement: true
+          timeout: 60000
+      - tapOn: "Test hesabı B ile gir"
 - tapOn:
     text: "Allow|İzin Ver"
     optional: true
