@@ -4,7 +4,7 @@ import logging
 import time
 from datetime import timedelta
 
-from . import db, engine, history, ingest, push
+from . import auth, db, engine, history, ingest, push
 from .config import settings
 
 log = logging.getLogger("vm.jobs")
@@ -40,6 +40,7 @@ def cleanup() -> None:
     with db.tx() as conn:
         at = db.now(conn)
         conn.execute("DELETE FROM challenges WHERE expires_at < %s", (at,))
+        conn.execute("DELETE FROM apple_grants WHERE expires_at < %s", (at,))
         conn.execute("DELETE FROM desktop_logins WHERE expires_at < %s", (at,))
         conn.execute("DELETE FROM reauth_tokens WHERE expires_at < %s", (at,))
         conn.execute(
@@ -66,6 +67,7 @@ SCHEDULE = {
     "process": (process, 10),
     "dispatch": (dispatch, 10),
     "remind": (remind, 60),
+    "withdraw-access": (auth.withdraw_access, 60),
     "sync-cve": (lambda: sync("cve"), 600),
     "sync-kev": (lambda: sync("kev"), 3600),
     "sync-epss": (lambda: sync("epss"), 6 * 3600),

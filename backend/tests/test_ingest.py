@@ -249,6 +249,83 @@ def test_stale_cache_copy_is_not_accepted(web):
     assert web.sync("cve") == {"retry": 1}
 
 
+def says(number: int, text: str, field="exploits", **more) -> dict:
+    return cve(number, **{field: [{"lang": "en", "value": text}]}, **more)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Acme is aware of malicious use of the vulnerability that is described in this advisory.",
+        "In May 2026, Acme became aware of attempted exploitation of this vulnerability.",
+        "Acme is aware of a report that this issue may have been exploited.",
+        "A flaw in Gate. We have had reports of this vulnerability being exploited in the wild.",
+    ],
+)
+def test_vendor_statement_confirms_exploitation(text):
+    for field in ("exploits", "descriptions"):
+        assert ingest.normalize(says(1, text, field))["attacked"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Acme is not aware of any malicious use of this vulnerability.",
+        "Acme is aware that proof-of-concept exploit code is available.",
+        "Acme is aware of the public announcement or malicious use of the vulnerability.",
+        "No POC available. Not known to be exploited",
+        "This could be exploited in the wild if the port is open.",
+        "Acme is aware of active exploitation of CVE-2096-0009 only.",
+        "It is unlikely that this has been exploited in the wild.",
+        "An attacker can send a crafted packet.",
+    ],
+)
+def test_unclear_statement_is_not_proof(text):
+    assert not ingest.normalize(says(1, text))["attacked"]
+
+
+def test_only_the_vendor_can_state_it():
+    text = "This was exploited in the wild."
+    other = {"providerMetadata": {"shortName": "VulnDatabase"}}
+    assert ingest.normalize(says(1, text))["attacked"]
+    assert not ingest.normalize(says(1, text, **other))["attacked"]
+
+
+def test_vendor_statement_alerts_once_and_can_be_withdrawn(web, ann):
+    ann.prefer(activeExploitation=True)
+    link = "https://acme.example/advisory"
+    refs = [{"url": link, "tags": ["vendor-advisory"]}]
+    web.announce(cve(1, references=refs), minutes=1)
+    web.sync("cve")
+    assert ann.alerts() == []
+    text = "Acme is aware of malicious use of this vulnerability."
+    for minute in (2, 3):
+        record = says(1, text, references=refs, updated=stamp(minutes=30 - minute))
+        web.announce(record, minutes=minute)
+        web.sync("cve")
+    (alert,) = ann.alerts()
+    assert alert["event"] == "exploited" and "üretici" in alert["reason"]
+    got = ann("GET", "cves/CVE-2097-0001")
+    assert got["kev"] is None
+    assert link in [s["url"] for s in got["sources"] if s["id"] == "vendor"]
+
+    # CISA confirms later: no second alert, and its entry survives the vendor's change of mind.
+    web.kev.append("CVE-2097-0001")
+    web.sync("kev")
+    assert len(ann.alerts()) == 1
+    web.announce(cve(1, updated=stamp(minutes=10)), minutes=4)
+    web.sync("cve")
+    ids = [s["id"] for s in ann("GET", "cves/CVE-2097-0001")["sources"]]
+    assert "kev" in ids and "vendor" not in ids
+
+    web.announce(says(2, text), minutes=5)
+    web.sync("cve")
+    assert len(ann.alerts()) == 2
+    web.announce(cve(2, updated=stamp(minutes=5)), minutes=6)
+    web.sync("cve")
+    assert [a["cveId"] for a in ann.alerts()] == ["CVE-2097-0001"]
+
+
 def test_gap_needs_backfill(web):
     with db.tx() as conn:
         conn.execute(
@@ -365,8 +442,8 @@ def test_backup_restore_and_rollback(web, ann, tmp_path):
         web.sync("kev")
         assert ann.alerts() == alerts
         db.close()
-        assert db.migrate(0) == ["down 3", "down 2", "down 1"]
-        assert db.migrate() == ["up 1", "up 2", "up 3"]
+        assert db.migrate(0) == ["down 4", "down 3", "down 2", "down 1"]
+        assert db.migrate() == ["up 1", "up 2", "up 3", "up 4"]
     finally:
         db.close()
         config.override(make())

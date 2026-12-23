@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Api } from "../mobile/api";
 import Guest from "../mobile/Guest";
+import Legal from "../mobile/Legal";
 import Live from "../mobile/Live";
 if (!__DEV__)
   window.fetch = async (url, opts) => {
@@ -21,6 +22,7 @@ function Desktop() {
   const [en, language] = useState(localStorage.language === "en"),
     [user, set] = useState(__DEV__ ? localStorage.active || "" : "loading"),
     [guest, visit] = useState(false),
+    [legal, read] = useState(false),
     [busy, wait] = useState(false),
     [client, connect] = useState(null),
     [providers, offer] = useState({});
@@ -75,6 +77,7 @@ function Desktop() {
     }
   }
   if (user === "loading") return <main>VulneMobil…</main>;
+  if (legal) return <Legal en={en} back={() => read(false)} />;
   if (guest)
     return (
       <Guest mock={__DEV__} en={en} login={() => visit(false)} client={api} />
@@ -166,6 +169,9 @@ function Desktop() {
           }}
         >
           Türkçe / English
+        </button>
+        <button className="lang" onClick={() => read(true)}>
+          {l("Gizlilik ve kullanım koşulları", "Privacy and terms")}
         </button>
       </section>
     </div>

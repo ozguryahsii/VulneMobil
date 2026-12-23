@@ -214,11 +214,15 @@ test("cancel before identity exchange never saves session", async (t) => {
 });
 test("account deletion requires fresh proof before DELETE", async (t) => {
   const calls: string[] = [];
-  let cleared = false;
+  let cleared = false,
+    sent: unknown;
   t.mock.method(globalThis, "fetch", async (url: string, opts: any) => {
     calls.push(opts.method + " " + url.split("/v1/")[1]);
     if (url.endsWith("challenge")) return Response.json({ nonce: "n" });
-    if (url.endsWith("reauth")) return Response.json({ reauthToken: "short" });
+    if (url.endsWith("reauth")) {
+      sent = JSON.parse(opts.body);
+      return Response.json({ reauthToken: "short" });
+    }
     assert.deepEqual(JSON.parse(opts.body), { reauthToken: "short" });
     return new Response(null, { status: 204 });
   });
@@ -236,12 +240,17 @@ test("account deletion requires fresh proof before DELETE", async (t) => {
   );
   assert.deepEqual(calls, ["POST auth/challenge"]);
   await api.deleteAccount(async (n) => n + "-proof");
+  assert.deepEqual(sent, { nonce: "n", idToken: "n-proof" });
   assert.deepEqual(calls.slice(1), [
     "POST auth/challenge",
     "POST auth/reauth",
     "DELETE me",
   ]);
   assert.ok(cleared);
+  // Apple's code travels along so that the server can withdraw our access.
+  const proof = { idToken: "t", authorizationCode: "c" };
+  await api.deleteAccount(async () => proof);
+  assert.deepEqual(sent, { nonce: "n", ...proof });
 });
 import { parseScore, qualifies } from "./alerts";
 test("CVSS decimal input and inclusive boundaries", () => {

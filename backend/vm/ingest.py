@@ -248,7 +248,55 @@ def normalize(record: dict) -> dict:
         "fix_status": status,
         "fix": fix,
         "source_id": owner,
+        "attacked": next(
+            (r["url"] for r in refs if "vendor-advisory" in r["tags"]),
+            f"https://www.cve.org/CVERecord?id={cve_id}",
+        )
+        if attacked(cna, cve_id)
+        else None,
     }
+
+
+# A vendor's own words about attacks. A sentence with a negation, a condition or another CVE
+# never counts, so a statement that is only unclear leaves the record as it was.
+DOUBT = re.compile(
+    r"\b(not|no|never|neither|nor|none|without|unaware|unable|unlikely|if|could|would|might|can"
+    r"|cannot|potentially|some of|original vulnerability|proof[- ]of[- ]concept|announcements? or)\b|n't\b",
+    re.I,
+)
+ATTACKED = re.compile(
+    r"\baware (of|that)\b.{0,160}\b(exploited|exploitation|malicious use|attacks)\b"
+    r"|\baware (of|that)\b.{0,160}\bexploit .{0,40}in[- ]the[- ]wild\b"
+    r"|\b(being|been|was|were|is|are) (actively )?exploited in[- ]the[- ]wild\b"
+    r"|\bactively exploited\b"
+    r"|\b(detected|observed|confirmed) (active |limited )*exploitation\b",
+    re.I,
+)
+
+
+def _letters(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", fold(name))
+
+
+def attacked(cna: dict, cve_id: str) -> bool:
+    """True when the vendor states in its own CVE record that attacks happen.
+
+    Only the vendor of an affected product counts. Records written by researchers, databases
+    or coordinators may repeat a rumour.
+    """
+    owner = _letters(str(cna.get("providerMetadata", {}).get("shortName", "")))
+    vendors = [_letters(str(a.get("vendor", ""))) for a in cna.get("affected", [])]
+    if len(owner) < 4 or not any(v.startswith(owner) for v in vendors):
+        return False
+    for item in [*cna.get("exploits", []), *cna.get("descriptions", [])]:
+        if not str(item.get("lang", "en")).casefold().startswith("en"):
+            continue
+        text = " ".join(str(item.get("value", "")).split())
+        for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text):
+            others = {m[0] for m in CVE_ID.finditer(sentence)} - {cve_id}
+            if ATTACKED.search(sentence) and not DOUBT.search(sentence) and not others:
+                return True
+    return False
 
 
 # Storing
@@ -388,6 +436,18 @@ def store(conn, item: dict, live: bool = True) -> str:
     if kev and kev["listed"] and not (old and old["kev"]):
         # A record that arrives after CISA confirmed it still has to announce the exploitation.
         mark_exploited(conn, cve_id, "kev", kev["added_at"], at, announce=news)
+    if item.get("attacked"):
+        if not (kev and kev["listed"]) and not (old and old["exploited"]):
+            confirmed = item["modified_at"]
+            mark_exploited(conn, cve_id, "vendor", confirmed, at, news, item["attacked"], True)
+    elif old and old["exploited"] and old["exploited_source"].get("record"):
+        # The vendor took its statement back. A KEV entry still stands on its own.
+        conn.execute("UPDATE cves SET exploited = false WHERE cve_id = %s", (cve_id,))
+        if kev and kev["listed"]:
+            mark_exploited(conn, cve_id, "kev", kev["added_at"], at, announce=False)
+        else:
+            events.append("exploitation_retracted")
+            kinds.append("updated")
     for event in events:
         history(conn, cve_id, event, at)
     if news:
@@ -419,16 +479,26 @@ def _link(conn, coverage: list[dict]) -> list[dict]:
 
 
 def mark_exploited(
-    conn, cve_id: str, source: str, confirmed: datetime, at: datetime, announce: bool, url=None
+    conn,
+    cve_id: str,
+    source: str,
+    confirmed: datetime,
+    at: datetime,
+    announce: bool,
+    url=None,
+    record=False,
 ) -> None:
     """Only CISA KEV or an explicit vendor statement. EPSS, scores and PoCs never reach here."""
     conn.execute(
         "UPDATE cves SET exploited = true, exploited_at = coalesce(exploited_at, %s),"
-        " exploited_source = coalesce(exploited_source, %s),"
+        " exploited_source = CASE WHEN exploited THEN exploited_source ELSE %s END,"
         " kev = CASE WHEN %s THEN true ELSE kev END, checked_at = %s WHERE cve_id = %s",
         (
             at,
-            Jsonb({"id": source, "confirmedAt": confirmed.isoformat(), "url": url}),
+            # record: the statement is part of the CVE record, which can also take it back.
+            Jsonb(
+                {"id": source, "confirmedAt": confirmed.isoformat(), "url": url, "record": record}
+            ),
             source == "kev",
             at,
             cve_id,

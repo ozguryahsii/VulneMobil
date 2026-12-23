@@ -5,7 +5,8 @@ import * as Apple from "expo-apple-authentication";
 import * as Secure from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Live from "../Live";
-import { Api } from "../api";
+import { Api, type Proof } from "../api";
+import Legal from "../Legal";
 import { googleIdentity } from "../google";
 import SignInButtons from "../SignInButtons";
 import TrialEntry, { type Target } from "../TrialEntry";
@@ -31,14 +32,21 @@ const api = () =>
 async function identity(
   provider: "apple" | "google",
   nonce: string,
-): Promise<string> {
+): Promise<Proof> {
   // Set only while a test account is in use; Apple and Google accounts are real.
   if (trial && server?.account)
     return trialIdentity(server as TrialServer, nonce);
   const token =
     provider === "apple"
       ? await Apple.signInAsync({ nonce }).then(
-          (a) => a.identityToken,
+          (a) =>
+            a.identityToken && {
+              idToken: a.identityToken,
+              // Lets the server withdraw our access when the account is deleted.
+              ...(a.authorizationCode && {
+                authorizationCode: a.authorizationCode,
+              }),
+            },
           (e) => {
             if (e?.code === "ERR_REQUEST_CANCELED") return null;
             throw e;
@@ -52,6 +60,7 @@ export default function Home() {
   const { screen, text, button, card, mint } = theme();
   const [guest, visit] = useState(false);
   const [en, language] = useState(false);
+  const [legal, read] = useState(false);
   const [user, set] = useState<string | null>(null);
   const client = React.useRef<Api | null>(null);
   function feed() {
@@ -89,6 +98,7 @@ export default function Home() {
         Alert.alert("Giriş tamamlanamadı", String(e));
     }
   }
+  if (legal) return <Legal en={en} back={() => read(false)} />;
   if (guest)
     return (
       <Guest mock={mock} en={en} login={() => visit(false)} client={api} />
@@ -197,12 +207,7 @@ export default function Home() {
         )}
       {button("Türkçe / English", () => language(!en))}
       {button(en ? "Privacy and terms" : "Gizlilik ve kullanım koşulları", () =>
-        Alert.alert(
-          en ? "Development version" : "Geliştirme sürümü",
-          en
-            ? "Demo data stays on this device. Use sample data only. Release terms are pending."
-            : "Demo kayıtları cihazda tutulur. Gerçek envanter bilgisi girmeyin. Yayın koşulları henüz hazır değil.",
-        ),
+        read(true),
       )}
     </>,
   );

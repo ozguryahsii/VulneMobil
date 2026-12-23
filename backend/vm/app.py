@@ -1,4 +1,4 @@
-"""HTTP surface for contracts/openapi.yaml, API 1.6.0."""
+"""HTTP surface for contracts/openapi.yaml, API 1.7.0."""
 
 import hashlib
 import hmac
@@ -10,6 +10,8 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
+from html import escape
+from pathlib import Path
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -164,6 +166,10 @@ Moment = Annotated[AwareDatetime, Field(strict=False)]
 class Login(Body):
     idToken: Token
     nonce: Short
+
+
+class Reauth(Login):
+    authorizationCode: Annotated[str, Field(max_length=2000)] | None = None
 
 
 class Refresh(Body):
@@ -371,8 +377,8 @@ def auth_logout(user: User):
 
 
 @app.post("/v1/auth/reauth", dependencies=[throttle("login", 30, 300)])
-def auth_reauth(body: Login, user: User):
-    return {"reauthToken": auth.reauth(user, body.idToken, body.nonce)}
+def auth_reauth(body: Reauth, user: User):
+    return {"reauthToken": auth.reauth(user, body.idToken, body.nonce, body.authorizationCode)}
 
 
 @app.post("/v1/auth/desktop/start", dependencies=[throttle("desktop", 30, 300)])
@@ -1194,6 +1200,17 @@ def remove_device(id: str, user: User):
 
 
 # Operations. Not part of the client contract.
+
+
+@app.get("/legal/{part}")
+def legal(part: Literal["privacy", "terms"], lang: Lang):
+    """The texts of the app as a page. The App Store requires a public address for them."""
+    words = json.loads((Path(__file__).parent / "legal.json").read_text())
+    text, own = words[lang], escape(f"{words['operator']} · {words['contact']}")
+    note = f"{text['by']}: {own}" if words["operator"] else text["draft"]
+    body = "".join(f"<h3>{escape(h)}</h3><p>{escape(p)}</p>" for h, p in text[part]["parts"])
+    head = f"<h2>{text[part]['title']}</h2><p>{note}<br>{text['date']}: {words['updated']}</p>"
+    return html(desktop.page(head + body, lang == "en"))
 
 
 @app.get("/healthz")

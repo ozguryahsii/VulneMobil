@@ -231,18 +231,112 @@ def authenticate(header: str | None) -> dict:
     return s
 
 
-def reauth(user: dict, token: str, nonce: str) -> str:
+def reauth(user: dict, token: str, nonce: str, code: str | None = None) -> str:
     subject = verify_identity(user["provider"], token, nonce)
     if not hmac.compare_digest(subject.encode(), user["subject"].encode()):
         raise ApiError("forbidden")
     with db.tx() as conn:
         consume(conn, user["provider"], nonce)
         proof = secrets.token_urlsafe(32)
+        # The browser sign-in already traded its code, so that grant only has to be found.
+        grant = conn.execute(
+            "DELETE FROM apple_grants WHERE proof_hash = %s AND expires_at > %s"
+            " RETURNING token, client_id",
+            (digest(token), db.now(conn)),
+        ).fetchone()
         conn.execute(
-            "INSERT INTO reauth_tokens (token_hash, session_id, expires_at) VALUES (%s, %s, %s)",
-            (digest(proof), user["session_id"], db.now(conn) + REAUTH_TTL),
+            "INSERT INTO reauth_tokens (token_hash, session_id, expires_at, apple_token,"
+            " apple_client) VALUES (%s, %s, %s, %s, %s)",
+            (
+                digest(proof),
+                user["session_id"],
+                db.now(conn) + REAUTH_TTL,
+                grant and grant["token"],
+                grant and grant["client_id"],
+            ),
         )
+    if code and not grant and user["provider"] == "apple" and revocable(token):
+        _keep_grant(proof, token, subject, code)
     return proof
+
+
+def revocable(token: str) -> bool:
+    """Withdrawing access at Apple needs our Apple key. Test accounts have nothing there."""
+    s = settings()
+    if s.fake_identity and synthetic("apple", token):
+        return False
+    return bool(s.apple_team_id and s.apple_key_id and s.apple_key_file)
+
+
+def _keep_grant(proof: str, token: str, subject: str, code: str) -> None:
+    """A failure here must not keep anybody from deleting their account."""
+    client = jwt.decode(token, options={"verify_signature": False})["aud"]
+    try:
+        answer = _apple("token", client, {"grant_type": "authorization_code", "code": code})
+        claims = jwt.decode(answer["id_token"], options={"verify_signature": False})
+        if claims["sub"] != subject:
+            raise ValueError("Another account")
+        grant = answer["refresh_token"]
+    except (httpx.HTTPError, jwt.PyJWTError, KeyError, ValueError, OSError) as error:
+        log.warning("apple grant not kept reason=%s", type(error).__name__)
+        return
+    with db.tx() as conn:
+        conn.execute(
+            "UPDATE reauth_tokens SET apple_token = %s, apple_client = %s WHERE token_hash = %s",
+            (grant, client, digest(proof)),
+        )
+
+
+def _apple(path: str, client: str, form: dict) -> dict:
+    s = settings()
+    with db.tx() as conn:
+        issued = int(db.now(conn).timestamp())
+    claims = {
+        "iss": s.apple_team_id,
+        "iat": issued,
+        "exp": issued + 300,
+        "aud": "https://appleid.apple.com",
+        "sub": client,
+    }
+    key = secret(s.apple_key_file)
+    signed = jwt.encode(claims, key, algorithm="ES256", headers={"kid": s.apple_key_id})
+    r = httpx.post(
+        "https://appleid.apple.com/auth/" + path,
+        data=form | {"client_id": client, "client_secret": signed},
+        timeout=15,
+    )
+    r.raise_for_status()
+    return r.json() if r.content else {}
+
+
+def withdraw_access() -> int:
+    """Tells Apple about deleted accounts. Repeats for about a day while Apple is away."""
+    done = 0
+    while True:
+        with db.tx() as conn:
+            row = conn.execute(
+                "SELECT * FROM revocations WHERE next_at <= %s ORDER BY id LIMIT 1"
+                " FOR UPDATE SKIP LOCKED",
+                (db.now(conn),),
+            ).fetchone()
+            if not row:
+                return done
+            form = {"token": row["token"], "token_type_hint": "refresh_token"}
+            try:
+                _apple("revoke", row["client_id"], form)
+                finished = True
+            except (httpx.HTTPError, ValueError, OSError) as error:
+                finished = row["attempts"] >= 11
+                log.warning("apple revocation failed reason=%s", type(error).__name__)
+            if finished:
+                conn.execute("DELETE FROM revocations WHERE id = %s", (row["id"],))
+                done += 1
+            else:
+                wait = timedelta(minutes=2 ** row["attempts"])
+                conn.execute(
+                    "UPDATE revocations SET attempts = attempts + 1, next_at = %s WHERE id = %s",
+                    (db.now(conn) + wait, row["id"]),
+                )
 
 
 def delete_account(user: dict, proof: str) -> None:
@@ -250,11 +344,16 @@ def delete_account(user: dict, proof: str) -> None:
         now = db.now(conn)
         done = conn.execute(
             "UPDATE reauth_tokens SET used_at = %s WHERE token_hash = %s AND session_id = %s"
-            " AND used_at IS NULL AND expires_at > %s",
+            " AND used_at IS NULL AND expires_at > %s RETURNING apple_token, apple_client",
             (now, digest(proof), user["session_id"], now),
-        )
-        if done.rowcount != 1:
+        ).fetchone()
+        if not done:
             raise ApiError("forbidden")
+        if done["apple_token"]:
+            conn.execute(
+                "INSERT INTO revocations (token, client_id, next_at) VALUES (%s, %s, %s)",
+                (done["apple_token"], done["apple_client"], now),
+            )
         # Sessions, devices, inventory, alerts and pending pushes go with the account.
         conn.execute("DELETE FROM users WHERE id = %s", (user["user_id"],))
 
@@ -276,40 +375,43 @@ def exchange(provider: str, code: str, verifier: str, redirect: str) -> str:
     """Desktop browser sign-in. Trades the authorization code for an ID token."""
     s = settings()
     form = {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect}
-    if provider == "google":
-        url = "https://oauth2.googleapis.com/token"
-        form |= {
-            "client_id": s.google_web_id,
-            "client_secret": secret(s.google_secret_file),
-            "code_verifier": verifier,
-        }
-    else:
-        url = "https://appleid.apple.com/auth/token"
-        with db.tx() as conn:
-            issued = int(db.now(conn).timestamp())
-        form |= {
-            "client_id": s.apple_service_id,
-            "client_secret": jwt.encode(
-                {
-                    "iss": s.apple_team_id,
-                    "iat": issued,
-                    "exp": issued + 300,
-                    "aud": "https://appleid.apple.com",
-                    "sub": s.apple_service_id,
-                },
-                secret(s.apple_key_file),
-                algorithm="ES256",
-                headers={"kid": s.apple_key_id},
-            ),
-        }
     try:
-        r = httpx.post(url, data=form, timeout=15)
+        if provider == "google":
+            r = httpx.post(
+                "https://oauth2.googleapis.com/token",
+                data=form
+                | {
+                    "client_id": s.google_web_id,
+                    "client_secret": secret(s.google_secret_file),
+                    "code_verifier": verifier,
+                },
+                timeout=15,
+            )
+            r.raise_for_status()
+            answer = r.json()
+        else:
+            answer = _apple("token", s.apple_service_id, form)
+    except httpx.HTTPStatusError as error:
+        status = error.response.status_code
+        log.warning("code exchange failed provider=%s status=%s", provider, status)
+        raise ApiError("invalid_identity") from error
     except httpx.HTTPError as error:
         raise ApiError("provider_unavailable") from error
-    if r.status_code != 200 or not r.json().get("id_token"):
-        log.warning("code exchange failed provider=%s status=%s", provider, r.status_code)
+    if not (token := answer.get("id_token")):
         raise ApiError("invalid_identity")
-    return r.json()["id_token"]
+    if provider == "apple" and answer.get("refresh_token"):
+        # Needed only if this sign-in turns out to be the proof for deleting the account.
+        with db.tx() as conn:
+            conn.execute(
+                "INSERT INTO apple_grants VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
+                (
+                    digest(token),
+                    answer["refresh_token"],
+                    s.apple_service_id,
+                    db.now(conn) + CHALLENGE_TTL,
+                ),
+            )
+    return token
 
 
 def desktop_ready(provider: str) -> bool:

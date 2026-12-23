@@ -10,6 +10,7 @@ import Storage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import Demo from "./DemoScreen";
 import Guest from "./Guest";
+import Legal from "./Legal";
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
@@ -111,4 +112,15 @@ test("English guest can read and search without account actions", async () => {
   expect(login).not.toHaveBeenCalled();
   tap("Sign in to personalize");
   expect(login).toHaveBeenCalledTimes(1);
+});
+test("Privacy and terms open in both languages", () => {
+  const back = jest.fn();
+  render(<Legal en={false} back={back} />);
+  expect(screen.getByText("Silme ve hakların")).toBeTruthy();
+  tap("○ Kullanım koşulları");
+  expect(screen.getByText("Sonuçların sınırı")).toBeTruthy();
+  screen.rerender(<Legal en back={back} />);
+  expect(screen.getByText("Limits of the results")).toBeTruthy();
+  tap("‹ Back");
+  expect(back).toHaveBeenCalled();
 });

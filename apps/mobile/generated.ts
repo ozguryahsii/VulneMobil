@@ -6481,7 +6481,7 @@ export interface paths {
                      *       "nonce": "demo"
                      *     }
                      */
-                    "application/json": components["schemas"]["Login"];
+                    "application/json": components["schemas"]["Reauth"];
                 };
             };
             responses: {
@@ -8275,6 +8275,12 @@ export interface components {
         Login: {
             idToken: string;
             nonce: string;
+        };
+        Reauth: {
+            idToken: string;
+            nonce: string;
+            /** @description Apple's code from the same sign-in. The server uses it to withdraw the app's access when the account is deleted. Added in 1.7.0. */
+            authorizationCode?: string;
         };
         Refresh: {
             refreshToken: string;

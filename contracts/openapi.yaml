@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VulneMobil",
-    "version": "1.6.0"
+    "version": "1.7.0"
   },
   "paths": {
     "/v1/auth/challenge": {
@@ -6431,7 +6431,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Login"
+                "$ref": "#/components/schemas/Reauth"
               },
               "example": {
                 "idToken": "demo",
@@ -8038,6 +8038,26 @@
           },
           "nonce": {
             "type": "string"
+          }
+        },
+        "required": [
+          "idToken",
+          "nonce"
+        ]
+      },
+      "Reauth": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "idToken": {
+            "type": "string"
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "authorizationCode": {
+            "type": "string",
+            "description": "Apple's code from the same sign-in. The server uses it to withdraw the app's access when the account is deleted. Added in 1.7.0."
           }
         },
         "required": [

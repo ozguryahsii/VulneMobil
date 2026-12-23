@@ -1,6 +1,8 @@
 import type { components } from "./generated";
 import { isTrialOrigin } from "./trial";
 type S = components["schemas"];
+/** An identity token, or with Apple on the iPhone also the code of the same sign-in. */
+export type Proof = string | Omit<S["Reauth"], "nonce">;
 export interface Feed {
   list(): Promise<S["Cve"][]>;
 }
@@ -138,17 +140,17 @@ export class Api implements Feed {
   async list() {
     return (await this.call<S["CvePage"]>("cves")).items;
   }
-  async deleteAccount(prove: (nonce: string) => Promise<string>) {
+  async deleteAccount(prove: (nonce: string) => Promise<Proof>) {
     const { nonce } = await this.call<S["Challenge"]>(
       "auth/challenge",
       "POST",
       undefined,
       false,
     );
-    const idToken = await prove(nonce);
+    const proven = await prove(nonce);
     const proof = await this.call<S["Delete"]>("auth/reauth", "POST", {
       nonce,
-      idToken,
+      ...(typeof proven === "string" ? { idToken: proven } : proven),
     });
     if (!proof.reauthToken) throw Error("Missing proof");
     await this.call("me", "DELETE", proof, true, false);
@@ -156,7 +158,7 @@ export class Api implements Feed {
   }
   async login(
     provider: "apple" | "google",
-    get: (nonce: string) => Promise<string>,
+    get: (nonce: string) => Promise<Proof>,
   ) {
     const { nonce } = await this.call<S["Challenge"]>(
       "auth/challenge",
@@ -164,7 +166,8 @@ export class Api implements Feed {
       undefined,
       false,
     );
-    const idToken = await get(nonce);
+    const proven = await get(nonce);
+    const idToken = typeof proven === "string" ? proven : proven.idToken;
     await this.save(
       await this.call<S["Session"]>(
         "auth/" + provider,

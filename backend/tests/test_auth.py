@@ -2,10 +2,12 @@ import re
 import time
 from types import SimpleNamespace
 
+import httpx
 import jwt
 import pytest
 from conftest import Client, forward, make, sign_in
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 
 from vm import auth, config, db, desktop, fake
 from vm.errors import ApiError
@@ -107,6 +109,101 @@ def test_reauth_token_expires(ann):
     token = ann("POST", "auth/reauth", proof(ann, "ann"))
     forward(minutes=6)
     ann("DELETE", "me", token, 403)
+
+
+@pytest.fixture
+def apple(monkeypatch, tmp_path):
+    """Apple's token service with a real key on our side. Nothing leaves the test."""
+    key = ec.generate_private_key(ec.SECP256R1())
+    (tmp_path / "key.p8").write_bytes(
+        key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+    )
+    config.override(
+        make(
+            apple_audiences=("com.example.app",),
+            apple_service_id="com.example.web",
+            apple_team_id="TEAM123456",
+            apple_key_id="KEY1234567",
+            apple_key_file=str(tmp_path / "key.p8"),
+        )
+    )
+    service = SimpleNamespace(calls=[], status=200, subject="ann")
+
+    def post(url, data, timeout):
+        path = url.removeprefix("https://appleid.apple.com/auth/")
+        signed = jwt.decode(
+            data["client_secret"],
+            key.public_key(),
+            algorithms=["ES256"],
+            audience="https://appleid.apple.com",
+            options={"verify_iat": False, "verify_exp": False},  # the test clock moves
+        )
+        assert signed["sub"] == data["client_id"] and signed["iss"] == "TEAM123456"
+        service.calls.append((path, data["client_id"], data.get("code") or data["token"]))
+        body = {
+            "id_token": identity(data["client_id"], service.subject),
+            "refresh_token": "grant-" + data.get("code", ""),
+        }
+        content = {"json": body} if path == "token" else {}
+        return httpx.Response(service.status, request=httpx.Request("POST", url), **content)
+
+    monkeypatch.setattr(auth.httpx, "post", post)
+    monkeypatch.setattr(auth, "verify_identity", lambda *a: "ann")
+    return service
+
+
+def identity(audience: str, subject: str = "ann") -> str:
+    return jwt.encode({"aud": audience, "sub": subject}, "x" * 32, algorithm="HS256")
+
+
+def remove(client: Client, **more) -> None:
+    nonce = client("POST", "auth/challenge")["nonce"]
+    body = {"idToken": identity("com.example.app"), "nonce": nonce} | more
+    client("DELETE", "me", client("POST", "auth/reauth", body), 204)
+
+
+def waiting() -> int:
+    with db.tx() as conn:
+        return conn.execute("SELECT count(*) n FROM revocations").fetchone()["n"]
+
+
+def test_deletion_withdraws_access_at_apple(ann, apple):
+    remove(ann, authorizationCode="abc")
+    ann("GET", "me", expect=401)
+    apple.status = 503
+    assert auth.withdraw_access() == 0 and waiting() == 1
+    apple.status = 200
+    assert auth.withdraw_access() == 0  # not before the pause is over
+    forward(minutes=2)
+    assert auth.withdraw_access() == 1 and waiting() == 0
+    app = "com.example.app"
+    assert apple.calls == [("token", app, "abc")] + [("revoke", app, "grant-abc")] * 2
+
+
+@pytest.mark.parametrize("trouble", ["down", "other", "old client"])
+def test_deletion_never_waits_for_apple(ann, apple, trouble):
+    apple.status = 503 if trouble == "down" else 200
+    apple.subject = "bob" if trouble == "other" else "ann"
+    remove(ann, **({} if trouble == "old client" else {"authorizationCode": "abc"}))
+    ann("GET", "me", expect=401)
+    assert waiting() == 0
+
+
+def test_browser_sign_in_is_withdrawn_too(ann, apple):
+    token = auth.exchange("apple", "web-code", "", "https://api.example.com/callback")
+    remove(ann, idToken=token)
+    assert auth.withdraw_access() == 1
+    assert apple.calls[-1] == ("revoke", "com.example.web", "grant-web-code")
+
+
+def test_test_accounts_never_reach_apple(ann, apple, monkeypatch):
+    monkeypatch.undo()
+    ann("POST", "auth/reauth", proof(ann, "ann") | {"authorizationCode": "abc"})
+    assert apple.calls == []
 
 
 def test_rate_limit(guest):

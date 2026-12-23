@@ -18,6 +18,7 @@ def test_every_contract_operation_exists():
         ("get", "/v1/auth/desktop/callback"),
         ("get", "/healthz"),
         ("post", "/trial/identity"),
+        ("get", "/legal/{part}"),
         ("post", "/trial/step"),
         ("post", "/trial/status"),
     }
@@ -299,3 +300,11 @@ def test_history(ann, seeded):
 @pytest.mark.parametrize("provider", ["apple", "google"])
 def test_me(provider):
     assert sign_in("x", provider)("GET", "me")["provider"] == provider
+
+
+def test_legal_pages(guest):
+    for language, draft, title in (("tr", "TASLAK", "Gizlilik"), ("en", "DRAFT", "Privacy")):
+        page = guest.http.get("/legal/privacy", headers={"Accept-Language": language})
+        assert page.status_code == 200 and draft in page.text and title in page.text
+    assert "endorsed or certified by the NVD" in guest.http.get("/legal/terms").text
+    assert guest.http.get("/legal/other").status_code == 422

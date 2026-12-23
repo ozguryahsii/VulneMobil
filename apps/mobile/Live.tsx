@@ -5,11 +5,12 @@ import { parseCount } from "./planning";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, View, Linking } from "react-native";
 import { randomUUID } from "expo-crypto";
-import { Api } from "./api";
+import { Api, type Proof } from "./api";
 import { observe, permission, register, unregister } from "./push";
 import { canceled } from "./trial";
 import Storage from "@react-native-async-storage/async-storage";
 import type { components } from "./generated";
+import Legal from "./Legal";
 import { localTime, theme } from "./ui";
 type S = components["schemas"];
 const enc = encodeURIComponent;
@@ -32,7 +33,7 @@ export default function Live({
   api,
   exit,
 }: {
-  identity: (provider: "apple" | "google", nonce: string) => Promise<string>;
+  identity: (provider: "apple" | "google", nonce: string) => Promise<Proof>;
   api: Api;
   exit: () => Promise<void>;
 }) {
@@ -49,7 +50,8 @@ export default function Live({
     }>(),
     [light, toggle] = useState(false),
     [notify, allow] = useState(false),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [legal, read] = useState(false);
   const [filters, select] = useState<string[]>([]);
   const [panel, expand] = useState(false);
   const [vendor, setVendor] = useState("");
@@ -193,6 +195,14 @@ export default function Live({
         client={() => api}
         login={() => showOffline(false)}
         signedIn
+      />
+    );
+  if (legal)
+    return (
+      <Legal
+        en={api.language === "en"}
+        light={light}
+        back={() => read(false)}
       />
     );
   if (!data)
@@ -934,6 +944,9 @@ export default function Live({
             () => update({ bypass: !prefs.bypass }),
           )}
           {logout}
+          {b(l("Gizlilik ve kullanım koşulları", "Privacy and terms"), () =>
+            read(true),
+          )}
           {b(l("Hesabımı sil", "Delete my account"), () =>
             Alert.alert(
               l(
