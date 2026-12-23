@@ -1,4 +1,4 @@
-"""HTTP surface for contracts/openapi.yaml, API 1.7.0."""
+"""HTTP surface for contracts/openapi.yaml, API 1.8.0."""
 
 import hashlib
 import hmac
@@ -498,7 +498,19 @@ def delete_me(body: Delete, user: User):
 
 
 def product(row: dict) -> dict:
-    return {"id": row["id"], "name": row["name"], "vendorId": row["vendor_id"]}
+    out = {
+        "id": row["id"],
+        "name": row["name"],
+        "vendorId": row["vendor_id"],
+        "vendorName": row["vendor_name"],
+    }
+    return out | ({"cveCount": -row["rare"]} if "rare" in row else {})
+
+
+CATALOG = (
+    "SELECT p.*, v.name AS vendor_name, v.search AS vendor_search"
+    " FROM products p JOIN vendors v ON v.id = p.vendor_id"
+)
 
 
 @app.get("/v1/products")
@@ -508,10 +520,9 @@ def products(user: User, q: Search = "", cursor: Cursor = None, limit: Limit = 3
             # Among some 100,000 names the exact one comes first, then those with most CVEs.
             return listing(
                 conn,
-                "SELECT * FROM (SELECT p.*, (p.search <> v.search || ' ' || %(name)s)::int AS other,"
-                " -(SELECT count(*) FROM coverage c WHERE c.product_id = p.id) AS rare"
-                " FROM products p JOIN vendors v ON v.id = p.vendor_id"
-                " WHERE p.search LIKE %(q)s) AS found WHERE true",
+                "SELECT * FROM (SELECT p.*, (search <> vendor_search || ' ' || %(name)s)::int AS other,"
+                " -(SELECT count(DISTINCT cve_id) FROM coverage c WHERE c.product_id = p.id)::int AS rare"
+                f" FROM ({CATALOG}) AS p WHERE search LIKE %(q)s) AS found WHERE true",
                 {"q": feed.like(q), "name": fold(q)},
                 cursor,
                 limit,
@@ -521,7 +532,7 @@ def products(user: User, q: Search = "", cursor: Cursor = None, limit: Limit = 3
             )
         return listing(
             conn,
-            "SELECT * FROM products WHERE search LIKE %(q)s",
+            f"SELECT * FROM ({CATALOG}) AS found WHERE search LIKE %(q)s",
             {"q": feed.like(q)},
             cursor,
             limit,
@@ -534,7 +545,7 @@ def products(user: User, q: Search = "", cursor: Cursor = None, limit: Limit = 3
 @app.get("/v1/products/{id}")
 def get_product(id: str, user: User):
     with db.tx() as conn:
-        row = conn.execute("SELECT * FROM products WHERE id = %s", (id,)).fetchone()
+        row = conn.execute(CATALOG + " WHERE p.id = %s", (id,)).fetchone()
     if not row:
         raise ApiError("not_found")
     return product(row)
@@ -813,10 +824,11 @@ def cves(
     severity: Literal["critical", "high", "medium", "low", "none", "unscored"] | None = None,
     priority: Literal["urgent", "high", "check", "review", "info"] | None = None,
     kev: bool | None = None,
+    exploited: bool | None = None,
     fixStatus: Literal[tuple(sorted(feed.FIXES))] | None = None,
     bookmarked: bool | None = None,
     since: AwareDatetime | None = None,
-    sort: Literal["personal", "published", "modified"] = "published",
+    sort: Literal["personal", "published", "modified", "cve", "score"] = "published",
     cursor: Cursor = None,
     limit: Limit = 30,
 ):
@@ -828,6 +840,7 @@ def cves(
         "severity": severity,
         "priority": priority,
         "kev": kev,
+        "exploited": exploited,
         "fixStatus": fixStatus,
         "bookmarked": bookmarked,
         "since": since,

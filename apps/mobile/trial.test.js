@@ -117,14 +117,20 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   await tap("Envanter");
   fireEvent.changeText(screen.getByLabelText("Ürün"), "Örnek");
   await tap("Katalogda ara");
+  await screen.findByText(/Demo Labs|kaydı/, {}, slow);
   await tap("Kullanıyorum");
+  await screen.findByText("Hangi sürümü kullanıyorsun?", {}, slow);
+  await tap("Sürümü bilmiyorum, yine de ekle");
+  await screen.findByText("Sürümünü gir", {}, slow);
   // The product now counts as added; a second installation needs its own button.
+  fireEvent.changeText(screen.getByLabelText("Ürün"), "Örnek");
+  await tap("Katalogda ara");
   await screen.findByText("✓ Envanterinde", {}, slow);
   await screen.findByText("Başka kurulum ekle", {}, slow);
   expect(screen.queryByText("Kullanıyorum")).toBeNull();
   await tap("Üreticiyi takip et");
   await screen.findByText("✓ Üretici takip ediliyor", {}, slow);
-  await tap("Düzenle");
+  await tap("Sürümünü gir");
   fireEvent.changeText(await screen.findByLabelText("Sürüm"), "4.2.1");
   await tap("Kaydet");
   await screen.findByText(/Geçidi · 4\.2\.1/, {}, slow);
@@ -186,6 +192,20 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   await tap("Takip ettiklerim");
   await tap("Ara");
   await screen.findByText("CVE-2099-1002", {}, slow);
+  // Sorting and the exploitation filter answer at once; a card shows versions, no description.
+  await tap("Sırala");
+  await tap("CVE kodu, en yüksek");
+  await screen.findByText("Sıralama: CVE kodu, en yüksek", {}, slow);
+  await tap(/Filtreler/);
+  await tap("İstismar ediliyor");
+  await screen.findByText("Eşleşen kayıt yok.", {}, slow);
+  await tap("Bilinen istismar yok");
+  await screen.findAllByText(/^Etkilenen sürümler: /, {}, slow);
+  await tap("Benim ürünlerim");
+  await waitFor(
+    () => expect(screen.queryByText("Takip ettiklerim")).toBeNull(),
+    slow,
+  );
 
   await tap("Hesap");
   await tap("Çıkış yap");

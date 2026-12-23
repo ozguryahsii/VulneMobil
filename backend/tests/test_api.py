@@ -81,9 +81,12 @@ def test_pagination_and_personal_order(guest, ann):
         (ann, "cves?limit=3"),
         (ann, "cves?sort=personal&limit=3"),
         (ann, "cves?sort=modified&limit=3"),
+        (ann, "cves?sort=cve&limit=3"),
+        (ann, "cves?sort=score&limit=3"),
+        (ann, "cves?scope=personal&sort=published&limit=3"),
     ):
         ids = [c["cveId"] for c in walk(client, path)]
-        assert len(ids) == len(set(ids)) == 13, path
+        assert len(ids) == len(set(ids)) == (5 if "scope" in path else 13), path
     feed = walk(ann, "cves?sort=personal&limit=3")
     mine = [any(m["impact"] == "affected" for m in c["matches"]) for c in feed]
     assert mine == [True] * 5 + [False] * 8
@@ -96,6 +99,28 @@ def test_pagination_and_personal_order(guest, ann):
     ann("GET", "cves?cursor=garbage", expect=422)
     ann("GET", "cves?limit=101", expect=422)
     ann("GET", "cves?sort=random", expect=422)
+
+
+def test_order_by_number_and_score(ann):
+    scores = {
+        "CVE-2097-9999": 9.8,
+        "CVE-2097-10000": None,
+        "CVE-2098-1000": 5.0,
+        "CVE-2096-123456": 9.8,
+    }
+    with db.tx() as conn:
+        at = db.now(conn) - timedelta(days=60)
+        for i, (cve, score) in enumerate(scores.items()):
+            demo.TEXTS[cve] = demo.TEXTS[demo.FIRST]
+            record = demo.record(cve, at + timedelta(hours=i), score=score)
+            ingest.store(conn, record, live=False)
+    numbers = [c["cveId"] for c in walk(ann, "cves?sort=cve&limit=1")]
+    assert numbers == ["CVE-2098-1000", "CVE-2097-10000", "CVE-2097-9999", "CVE-2096-123456"]
+    # The newer of two equal scores leads, and unscored records come last.
+    scored = [c["cveId"] for c in walk(ann, "cves?sort=score&limit=1")]
+    assert scored == ["CVE-2096-123456", "CVE-2097-9999", "CVE-2098-1000", "CVE-2097-10000"]
+    cursor = ann("GET", "cves?sort=score&limit=1")["nextCursor"]
+    ann("GET", "cves?sort=cve&limit=1&cursor=" + cursor, expect=422)
 
 
 def test_filters(ann, seeded):
@@ -117,6 +142,8 @@ def test_filters(ann, seeded):
     assert ids("vendorId=" + vendor(ann)) == both and ids("vendorId=other") == []
     # Unknown exploitation is not "no".
     assert ids("kev=false") == []
+    # This filter says what is known, so both answers together cover every record.
+    assert ids("exploited=true") == both[:1] and ids("exploited=false") == both[1:]
     # The clients send this exact shape.
     assert ids("sort=personal&q=&kev=true&since=2026-01-01T00%3A00%3A00.000Z") == both[:1]
 
@@ -139,6 +166,9 @@ def test_catalog(ann, seeded):
     assert first["items"][0]["name"] == "Gate"  # the exact name leads
     rest = ann("GET", "products?q=gate&cursor=" + first["nextCursor"])["items"]
     assert [p["name"] for p in rest] == ["Acme Gate Plugin", "Gateway"]
+    # Products of different vendors can share a name.
+    assert {(p["vendorName"], p["cveCount"]) for p in rest} == {("Acme", 1)}
+    assert ann("GET", "products/" + rest[0]["id"])["vendorName"] == "Acme"
     ann("GET", "products/none", expect=404)
     assert ann("GET", "sources/status")["items"][0]["available"] is True
 

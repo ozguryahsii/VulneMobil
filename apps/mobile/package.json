@@ -8,7 +8,7 @@
     "generate": "openapi-typescript ../../contracts/openapi.yaml -o generated.ts",
     "check": "tsc --noEmit && npm test && openapi-typescript ../../contracts/openapi.yaml -o generated.ts --check",
     "start": "expo start --dev-client",
-    "format": "prettier --check app *.tsx planning.ts publicCache.ts alerts.ts trial.ts google.ts api.ts push.ts demo.ts test.ts *.js",
+    "format": "prettier --check app *.tsx planning.ts feed.ts publicCache.ts alerts.ts trial.ts google.ts api.ts push.ts demo.ts test.ts *.js",
     "test:ios": "jest --runInBand",
     "test:signin": "EXPO_PUBLIC_TRIAL=1 EXPO_PUBLIC_MODE=api EXPO_PUBLIC_APPLE_SIGNIN=1 EXPO_PUBLIC_GOOGLE_IOS_ID=1234-ci.apps.googleusercontent.com jest --runInBand",
     "test:server": "EXPO_PUBLIC_TRIAL=1 EXPO_PUBLIC_MODE=api EXPO_PUBLIC_APPLE_SIGNIN=1 EXPO_PUBLIC_API_URL=https://vm.example jest --runInBand",

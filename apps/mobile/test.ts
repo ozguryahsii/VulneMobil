@@ -457,3 +457,50 @@ test("a record names its products, the person's own first", () => {
   assert.equal(productNames({ products: products.slice(0, 2) }), "A");
   assert.equal(productNames({ products: [] }), "");
 });
+
+import { affectedVersions, everything, feedPath, filterCount } from "./feed";
+test("the feed asks only for what its tab can show", () => {
+  assert.equal(feedPath(everything), "cves?sort=published");
+  const mine = {
+    ...everything,
+    mine: true,
+    exploited: false,
+    q: " a&b ",
+    picks: ["scope=following", "fixStatus=fixed"],
+    since: "2026-01-01",
+  };
+  assert.equal(
+    feedPath(mine),
+    "cves?sort=personal&scope=personal&q=a%26b&exploited=false&fixStatus=fixed&since=2026-01-01T00%3A00%3A00.000Z",
+  );
+  assert.equal(filterCount(mine), 3);
+  assert.equal(
+    feedPath({ ...mine, mine: false, sort: "cve", exploited: null, q: "" }),
+    "cves?sort=cve&scope=following&fixStatus=fixed&since=2026-01-01T00%3A00%3A00.000Z",
+  );
+});
+test("a card names the affected versions", () => {
+  const range = (name: string, from: string, until: string, last?: string) => ({
+    productId: name.toLowerCase(),
+    productName: name,
+    fromInclusive: from,
+    untilExclusive: until,
+    untilInclusive: last,
+    platform: "",
+  });
+  const php = [
+    range("PHP", "", "8.2.37"),
+    range("PHP", "8.3.0", "8.3.38"),
+    range("PHP", "8.6.0", "", "8.6.0"),
+  ];
+  assert.equal(
+    affectedVersions({ products: php }, false),
+    "8.2.37 öncesi, 8.3.0 – 8.3.38 öncesi, 8.6.0",
+  );
+  const products = [range("Gate", "1", ""), ...php, range("Third", "", "")];
+  assert.equal(
+    affectedVersions({ products }, true, ["php"], { products: 2, ranges: 1 }),
+    "PHP: before 8.2.37 +2\nGate: 1 and later",
+  );
+  assert.equal(affectedVersions({ products: [range("A", "", "")] }, false), "");
+});

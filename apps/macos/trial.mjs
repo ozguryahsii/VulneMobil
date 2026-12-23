@@ -104,9 +104,8 @@ try {
   await page.getByLabel("Ürün").fill("Örnek");
   await click("Katalogda ara");
   await click("Kullanıyorum");
-  await click("Düzenle");
-  await page.getByLabel("Sürüm", { exact: true }).fill("4.2.1");
-  await click("Kaydet");
+  await page.getByLabel("Kullandığın sürüm").fill("4.2.1");
+  await click("Envantere ekle");
   await page
     .getByText(/Geçidi · 4\.2\.1/)
     .first()

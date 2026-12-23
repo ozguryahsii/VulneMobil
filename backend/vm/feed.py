@@ -274,6 +274,58 @@ def public_feed(conn, q: str, cursor: str | None, limit: int, lang: str, at: dat
     return out
 
 
+# Order, and the rows after a cursor. The general feed follows an index in each of them.
+SORTS = {
+    "published": (
+        "c.published_at DESC, c.cve_id",
+        "(c.published_at, %(id)s) < (%(at)s, c.cve_id)",
+        ("published_at", "cve_id"),
+    ),
+    "modified": (
+        "c.modified_at DESC, c.cve_id",
+        "(c.modified_at, %(id)s) < (%(at)s, c.cve_id)",
+        ("modified_at", "cve_id"),
+    ),
+    "cve": (
+        "left(c.cve_id, 8) DESC, length(c.cve_id) DESC, c.cve_id DESC",
+        "(left(c.cve_id, 8), length(c.cve_id), c.cve_id)"
+        " < (left(%(id)s::text, 8), length(%(id)s::text), %(id)s::text)",
+        ("cve_id",),
+    ),
+    # Records without a score come last.
+    "score": (
+        "coalesce(c.max_score, -1) DESC, c.published_at DESC, c.cve_id",
+        "(coalesce(c.max_score, -1), c.published_at, %(id)s)"
+        " < (%(score)s::numeric, %(at)s, c.cve_id)",
+        ("max_score", "published_at", "cve_id"),
+    ),
+}
+
+
+def _position(row: dict, columns: tuple) -> list:
+    out = []
+    for name in columns:
+        value = row[name]
+        if name == "max_score":
+            value = -1 if value is None else float(value)
+        out.append(value.isoformat() if isinstance(value, datetime) else value)
+    return out
+
+
+def _after(last: list, columns: tuple) -> dict:
+    values: dict = {}
+    for name, value in zip(columns, last, strict=True):
+        if name == "cve_id":
+            values["id"] = str(value)
+        elif name == "max_score":
+            if type(value) not in (int, float) or not -1 <= value <= 10:
+                raise ApiError("validation", ["cursor"])
+            values["score"] = value
+        else:
+            values["at"] = moment(value)
+    return values
+
+
 # Best open finding per CVE. rank 0 affects the user, 1 needs a check, 2 is the general feed.
 MINE = """WITH mine AS (
   SELECT f.cve_id,
@@ -298,6 +350,9 @@ def personal_feed(conn, user_id, f: dict, lang: str, at: datetime) -> dict:
         args["level"] = LEVELS[f["priority"]]
     if f["kev"] is not None:
         where.append("c.kev IS " + ("TRUE" if f["kev"] else "FALSE"))
+    if f["exploited"] is not None:
+        # false means that nobody has reported exploitation, not that it is impossible.
+        where.append("c.exploited" if f["exploited"] else "NOT c.exploited")
     if f["fixStatus"]:
         where.append("c.fix_status = %(fix)s")
         args["fix"] = f["fixStatus"]
@@ -345,12 +400,11 @@ def personal_feed(conn, user_id, f: dict, lang: str, at: datetime) -> dict:
         ).fetchall()
 
     if sort != "personal":
-        column = "modified_at" if sort == "modified" else "published_at"
-        last = decode(cursor := f["cursor"], scope, 2)
-        extra = [f"(c.{column}, %(id)s) < (%(at)s, c.cve_id)"] if cursor else []
-        values = {"at": moment(last[0]), "id": str(last[1])} if last else {}
-        rows = query(extra, f"c.{column} DESC, c.cve_id", values, limit + 1)
-        out = page(rows, limit, lambda r: [r[column].isoformat(), r["cve_id"]], scope, dict, at)
+        order, after, columns = SORTS[sort]
+        last = decode(f["cursor"], scope, len(columns))
+        values = _after(last, columns) if last else {}
+        rows = query([after] if last else [], order, values, limit + 1)
+        out = page(rows, limit, lambda r: _position(r, columns), scope, dict, at)
     else:
         last = decode(f["cursor"], scope, 4)
         rows = []

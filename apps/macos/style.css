@@ -4,7 +4,7 @@
 body {
   margin: 0;
   font:
-    15px/1.45 -apple-system,
+    14px/1.45 -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
@@ -95,7 +95,7 @@ aside {
   overflow: auto;
 }
 .brand {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 750;
   display: flex;
   align-items: center;
@@ -135,6 +135,23 @@ nav button {
 .tabs button[aria-current="page"] {
   color: #8dffea;
 }
+.segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--rail);
+}
+.segments button {
+  border-color: transparent;
+  background: transparent;
+}
+.segments button[aria-pressed="true"] {
+  background: #164948;
+  color: #8dffea;
+}
 .marker {
   position: absolute;
   left: 0;
@@ -145,7 +162,7 @@ nav button {
 }
 small {
   margin-top: auto;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: bold;
   letter-spacing: 2px;
   color: #8095b3;
@@ -210,7 +227,7 @@ input {
   gap: 5px;
 }
 .field span {
-  font-size: 13px;
+  font-size: 12px;
   color: #92a4c0;
 }
 .light .field span {
@@ -237,7 +254,7 @@ input {
   max-width: 640px;
 }
 h1 {
-  font-size: clamp(32px, 3.7vw, 54px);
+  font-size: clamp(31px, calc(3.7vw - 1px), 53px);
   line-height: 1.08;
   letter-spacing: -1.8px;
   margin: 18px 0 8px;
@@ -247,7 +264,7 @@ h1 {
 }
 .entry p {
   color: #b1c0dc;
-  font-size: 17px;
+  font-size: 16px;
   margin: 0 0 14px;
 }
 .entry button {
@@ -274,7 +291,7 @@ h1 {
     padding: 25px;
   }
   .brand {
-    font-size: 19px;
+    font-size: 18px;
   }
 }
 article > .stack {

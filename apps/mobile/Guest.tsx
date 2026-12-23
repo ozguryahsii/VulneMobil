@@ -2,6 +2,8 @@ import Storage from "@react-native-async-storage/async-storage";
 import { publicSnapshot, restorePublic } from "./publicCache";
 import React, { useState, useEffect } from "react";
 import { productNames } from "./planning";
+import CveCard, { fixLabels } from "./CveCard";
+import { affectedVersions } from "./feed";
 import { Scan, Severity } from "./scenes";
 import { localTime, theme } from "./ui";
 import type { Api } from "./api";
@@ -132,7 +134,12 @@ export default function Guest({
           {t(detail.summary)}
           {t("CVSS " + (detail.cvss[0]?.score ?? "—"))}
           <Severity score={detail.cvss[0]?.score} light={false} />
-          {t(l("Çözüm", "Remediation"), 20)}
+          {!!affectedVersions(detail, en) &&
+            t(
+              l("Etkilenen sürümler:\n", "Affected versions:\n") +
+                affectedVersions(detail, en, [], { products: 20, ranges: 20 }),
+            )}
+          {t(fixLabels(en)[detail.remediation.status], 20)}
           {t(
             [
               ...detail.remediation.fixedVersions,
@@ -141,7 +148,14 @@ export default function Guest({
               ...detail.remediation.verification,
             ].join("\n") || l("Doğrulanmış çözüm yok.", "No verified fix."),
           )}
-          {t(localTime(detail.modifiedAt, en), 14)}
+          {t(
+            l("Yayımlandı: ", "Published: ") +
+              localTime(detail.publishedAt, en) +
+              "\n" +
+              l("Güncellendi: ", "Updated: ") +
+              localTime(detail.modifiedAt, en),
+            14,
+          )}
         </>
       ) : (
         <>
@@ -160,25 +174,15 @@ export default function Guest({
           {page &&
             !page.items.length &&
             t(l("Kayıt bulunamadı.", "No results."))}
-          {page?.items.map((c) =>
-            card(
-              <>
-                {!!productNames(c) && t(productNames(c), 18)}
-                {t(c.cveId, 15, mint)}
-                {t(c.title, 20)}
-                {t("CVSS " + (c.cvss[0]?.score ?? "—"))}
-                <Severity score={c.cvss[0]?.score} light={false} />
-                {b(
-                  l("Ayrıntılar", "Details"),
-                  () => open(c),
-                  false,
-                  undefined,
-                  c.cveId,
-                )}
-              </>,
-              c.cveId,
-            ),
-          )}
+          {page?.items.map((c) => (
+            <CveCard
+              key={c.cveId}
+              cve={c}
+              light={false}
+              en={en}
+              open={() => open(c)}
+            />
+          ))}
           {page?.nextCursor && b(l("Daha fazla", "More"), () => load(true))}
         </>
       )}

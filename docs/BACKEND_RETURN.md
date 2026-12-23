@@ -4,7 +4,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Başlık | Sonuç ve kanıt |
 |---|---|
-| Kod ve API sürümü | `backend/`, API 1.7.0, 44 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
+| Kod ve API sürümü | `backend/`, API 1.8.0, 44 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
 | Kurulum, geçiş, geri alma | [backend/README.md](../backend/README.md). `migrate` ve `migrate --to 0`. Geri alma bütün veriyi siler |
 | Test adresi | Yerel: `http://127.0.0.1:8787`. Mac uygulaması sunucuyu kendisi açar. Değişken adları backend/README.md içinde |
 | Misafir ve iki hesapla izolasyon | Geçti. Bir hesabın diğerine ait kayıtları okuması, değiştirmesi ve silmesi reddedildi. Misafir yanıtında kişisel eşleşme yok. Aynı ayrım iki uygulamanın ekranlarından da denendi |
@@ -19,7 +19,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Kontrol | Sonuç |
 |---|---|
-| `backend`: `uv run pytest`, `ruff` | 150 test geçti. Önceki 109 test [GitHub üzerinde de geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
+| `backend`: `uv run pytest`, `ruff` | 152 test geçti. Önceki 109 test [GitHub üzerinde de geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
 | `backend/tests/celery_check.py` | Celery ve Redis zamanlaması bir değişikliği işledi |
 | `scripts/check-trial.sh` | Sözleşmenin 15 okuma denetimi ve iPhone ekranları, paketlenen gerçek sunucuya karşı geçti. Ekranlar Jest ile çalıştı, telefonda değil |
 | `scripts/iphone.sh` ve gerçek iPhone derlemesi | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51193386076). iOS cihaz SDK'sı ile arm64 olarak, imzasız derlendi. İmzalama ve fiziksel telefona kurulum denenmedi |
@@ -75,6 +75,16 @@ Veritabanı geçişi `002_plans`. Örnek verili demo sürümünde plan ekranı y
 | Üreticinin istismar bildirimi | Üreticinin kendi CVE kaydındaki açıklaması otomatik okunur. Yalnız etkilenen ürünün üreticisi sayılır, olumsuz, koşullu veya belirsiz cümleler sayılmaz. Üretici sözünü geri alırsa işaret kalkar. 1999'dan bugüne bütün arşivde denendi: Apple, Cisco, Mozilla, Microsoft ve benzeri üreticilerden 120'den fazla kayıt bulundu, farklı üreticilerden örnekler elle okundu. Bildirimini yalnız kendi sitesinde yayımlayan üreticiler için `confirm-exploitation` komutu duruyor |
 | Hesap silmede Apple iptali | iPhone, `POST /v1/auth/reauth` ile Apple kodunu da gönderir (`authorizationCode`, isteğe bağlı). Sunucu hesap silindikten sonra Apple'daki erişimi kaldırır, Apple yanıt vermezse yaklaşık bir gün yeniden dener. Silme hiçbir durumda Apple'ı beklemez. Taklit Apple yanıtlarıyla sınandı, gerçek Apple anahtarıyla denenmedi |
 | Gizlilik ve kullanım koşulları | Türkçe ve İngilizce. Giriş ekranından ve Hesap sekmesinden açılır, sunucu aynı metni `/legal/privacy` ve `/legal/terms` adreslerinde gösterir |
+
+## API 1.8.0 · Akış ve envanter
+
+- **Kartlar:** Listede ürün, CVE kodu, başlık, etkilenen sürümler, CVSS, çözüm durumu ve tarih var. Uzun açıklama ayrıntıda.
+- **Sekmeler:** Tüm açıklar (`sort=published`) ve Benim ürünlerim (`scope=personal`). Envanteri dolu olan ikincisiyle başlar.
+- **Sıralama:** `sort` artık `cve` ve `score` da alır. CVE kodu sayı olarak karşılaştırılır. `005_feed_order` iki dizin ekler. 440.000 sentetik kayıtta geçiş 2 saniye, sorgular 0,1 saniyenin altında.
+- **İstismar filtresi:** `exploited=true` CISA KEV veya üretici doğrulaması demek. `false`, bilinen istismar olmadığını söyler, istismar edilemeyeceğini söylemez.
+- **Ürün ekleme:** Önce sürüm sorulur. Katalog `vendorName` ve `cveCount` döndürür, çünkü aynı adı taşıyan ürünler var. Örneğin gerçek kayıtlarda beş ayrı "PHP" çıkıyor.
+
+Uygulamadan önce sunucu güncellenmeli. Eski sunucu yeni iki sıralamayı reddeder ve istismar filtresini yok sayar.
 
 ## Açık noktalar
 

@@ -1,6 +1,19 @@
 import Guest from "./Guest";
 import AlertSettings from "./AlertSettings";
 import Plans, { PlanForm } from "./Plans";
+import AddForm from "./AddForm";
+import CveCard, { fixLabels } from "./CveCard";
+import {
+  everything,
+  feedPath,
+  filterCount,
+  following,
+  sortOf,
+  sorts,
+  usualSort,
+  versionRange,
+  type View as Shown,
+} from "./feed";
 import { parseCount, productNames } from "./planning";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, View, Linking } from "react-native";
@@ -15,10 +28,10 @@ import { Laptop, Lurker, Party, Pop, Scan, Severity } from "./scenes";
 import { localTime, theme } from "./ui";
 type S = components["schemas"];
 const enc = encodeURIComponent;
-async function snapshot(api: Api, q: string) {
+async function snapshot(api: Api, path: string) {
   const [feed, units, prefs, alerts, stars, interests, findings, plans] =
     await Promise.all([
-      api.call<S["CvePage"]>("cves?sort=personal" + q),
+      api.call<S["CvePage"]>(path),
       api.pages<S["Inventory"]>("inventory"),
       api.preferences(),
       api.pages<S["Alert"]>("alerts"),
@@ -43,46 +56,62 @@ export default function Live({
   const [tab, go] = useState(0),
     [detail, open] = useState<S["Cve"]>(),
     [query, search] = useState(""),
+    [wanted, seek] = useState(""),
     [catalog, results] = useState<S["Product"][]>([]),
     [edit, editing] = useState<S["Inventory"]>(),
     [affected, declare] = useState<{
       product: { id: string; name: string };
       unit?: S["Inventory"];
     }>(),
+    [adding, begin] = useState<{
+      id: string;
+      name: string;
+      vendor?: string;
+    }>(),
     [light, toggle] = useState(false),
     [notify, allow] = useState(false),
     [busy, wait] = useState(false),
     [legal, read] = useState(false);
-  const [filters, select] = useState<string[]>([]);
-  const [panel, expand] = useState(false);
+  const [view, look] = useState(everything);
+  const [panel, expand] = useState<"" | "sort" | "filter">("");
   const [finished, cheer] = useState(0);
   const [vendor, setVendor] = useState("");
   const [product, setProduct] = useState("");
   const [since, setSince] = useState("");
   const lock = useRef(false),
     alive = useRef(true),
-    filter = useRef("");
-  const { screen, text: t, button: b, field, card, tabs, mint } = theme(light);
+    path = useRef(feedPath(everything));
+  const {
+    screen,
+    text: t,
+    button: b,
+    field,
+    card,
+    tabs,
+    segments,
+    mint,
+  } = theme(light);
   const l = (tr: string, en: string) => (api.language === "en" ? en : tr);
   const when = (at: string) => localTime(at, api.language === "en");
   const choices = [
-    ["scope=following", l("Takip ettiklerim", "Following")],
-    ["kev=true", l("Aktif istismar", "Known exploitation")],
+    ...(view.mine
+      ? []
+      : [[following, l("Takip ettiklerim", "Following")] as const]),
     ["fixStatus=fixed", l("Yama var", "Patched")],
     ["bookmarked=true", l("Kaydettiklerim", "Bookmarks")],
     ["severity=critical", l("Kritik", "Critical")],
-  ];
-  const fixLabels = {
-    fixed: l("Yama var", "Patch available"),
-    workaround_only: l("Geçici önlem", "Workaround"),
-    not_available: l(
-      "Henüz doğrulanmış bir çözüm yok.",
-      "No verified fix yet.",
-    ),
-    conflicting: l("Kaynaklar çelişiyor", "Conflicting sources"),
-    unverified: l("Doğrulanmadı", "Unverified"),
-    wont_fix: l("Yama planlanmıyor", "No patch planned"),
-    withdrawn: l("Geri çekildi", "Withdrawn"),
+  ] as const;
+  const exploitation = [
+    [null, l("Hepsi", "All")],
+    [true, l("İstismar ediliyor", "Being exploited")],
+    [false, l("Bilinen istismar yok", "No known exploitation")],
+  ] as const;
+  const sortLabels = {
+    personal: l("Önceliğe göre", "By priority"),
+    published: l("Yayın tarihi, en yeni", "Published, newest first"),
+    modified: l("Son güncellenen", "Recently updated"),
+    cve: l("CVE kodu, en yüksek", "CVE number, highest first"),
+    score: l("CVSS puanı, en yüksek", "CVSS score, highest first"),
   };
   const impact = {
     affected: l("Etkileniyor", "Affected"),
@@ -116,7 +145,7 @@ export default function Live({
     try {
       await work();
       if (refresh && alive.current) {
-        const next = await snapshot(api, filter.current);
+        const next = await snapshot(api, path.current);
         if (alive.current) set(next);
         if (detail && alive.current)
           open(await api.call<S["Cve"]>("cves/" + enc(detail.cveId)));
@@ -160,9 +189,17 @@ export default function Live({
       api.language = (await api.call<S["Me"]>("me")).language;
       // Not worth an error message: the next start tries again.
       await followTimezone(api).catch(() => {});
+      // Whoever has an inventory starts with its vulnerabilities.
+      const own = await api.call<S["InventoryPage"]>("inventory?limit=1");
+      if (own.items.length) {
+        const first = { ...everything, mine: true };
+        path.current = feedPath(first);
+        look(first);
+      }
     });
     const show = (cve: S["Cve"]) => {
       declare(undefined);
+      begin(undefined);
       open(cve);
     };
     const stop = observe(api, show, () => {
@@ -229,40 +266,27 @@ export default function Live({
     open(undefined);
     editing(undefined);
     declare(undefined);
+    begin(undefined);
     go(i);
-    search("");
   });
-  function versions(r: S["Range"]) {
-    const from = r.fromInclusive,
-      last = r.untilInclusive,
-      next = r.untilExclusive;
-    const range =
-      from && from === last
-        ? from
-        : last
-          ? l(
-              `${from && from + " – "}${last} (dahil)`,
-              `${from && from + " – "}${last} (inclusive)`,
-            )
-          : next
-            ? l(
-                `${from && from + " – "}${next} öncesi`,
-                `${from ? from + " up to, not including, " : "before "}${next}`,
-              )
-            : from
-              ? l(`${from} ve sonrası`, `${from} and later`)
-              : "";
-    return [range, r.platform].filter(Boolean).join(" · ");
-  }
+  /** Changes what the feed shows, once the server has answered. */
+  const show = (change: Partial<Shown>, close = false) =>
+    run(async () => {
+      const next = { ...view, q: query, ...change };
+      const asked = feedPath(next);
+      const page = await api.call<S["CvePage"]>(asked);
+      if (!alive.current) return;
+      path.current = asked;
+      look(next);
+      set((old) => old && { ...old, feed: page });
+      if (close) expand("");
+    }, false);
   const label = (u: S["Inventory"]) =>
     (u.productName ?? u.productId) +
     " · " +
     (u.version ?? l("sürüm girilmedi", "no version"));
-  const about = (c: S["Cve"]) =>
-    productNames(
-      c,
-      units.map((u) => u.productId),
-    );
+  const ownedIds = units.map((u) => u.productId);
+  const about = (c: S["Cve"]) => productNames(c, ownedIds);
   const unitName = (id: string) => {
     const u = units.find((unit) => unit.id === id);
     return u ? label(u) : id;
@@ -288,26 +312,22 @@ export default function Live({
   }
   const owned = (productId: string) =>
     units.some((u) => u.productId === productId);
-  function add(productId: string) {
-    const title = owned(productId)
-      ? l("Başka kurulum ekle", "Add another installation")
-      : l("Kullanıyorum", "I use this");
-    return b(title, () =>
-      run(() =>
-        api.inventory(
-          {
-            productId,
-            version: null,
-            platform: null,
-            internet: null,
-            critical: null,
-            muted: false,
-          },
-          randomUUID(),
-        ),
-      ),
+  const add = (product: NonNullable<typeof adding>) =>
+    b(
+      owned(product.id)
+        ? l("Başka kurulum ekle", "Add another installation")
+        : l("Kullanıyorum", "I use this"),
+      () => begin(product),
+      false,
+      undefined,
+      [product.name, product.vendor].filter(Boolean).join(" · "),
     );
-  }
+  const vendorOf = (p: S["Product"]) =>
+    p.vendorName &&
+    (/^(n\/a|unknown|unspecified)$/i.test(p.vendorName)
+      ? l("Üretici belirtilmemiş", "Vendor not stated")
+      : p.vendorName);
+  const names = catalog.map((p) => p.name.toLowerCase());
   const affectedHelp = l(
     "Etkileniyorum: Sürümünü ve kaç ortamda kullandığını sorar, bu açığı planına ekler.",
     "I'm affected: Asks for your version and number of environments, then adds this vulnerability to your plan.",
@@ -330,8 +350,8 @@ export default function Live({
     go(2);
   };
   const useHelp = l(
-    "Kullanıyorum: Ürün envanterine eklenir. Seni etkileyen yeni açıklarda uyarı alırsın.",
-    "I use this: Adds the product to your inventory. You get alerts for new vulnerabilities that affect you.",
+    "Kullanıyorum: Sürümünü sorar ve ürünü envanterine ekler. Seni etkileyen yeni açıklarda uyarı alırsın.",
+    "I use this: Asks for your version and adds the product to your inventory. You get alerts for new vulnerabilities that affect you.",
   );
   const inInventory = l("✓ Envanterinde", "✓ In your inventory");
   /** A snooze that has ended counts as open again. */
@@ -351,7 +371,28 @@ export default function Live({
     deferred: [reopen, ...settle],
     resolved: [reopen],
   };
-  const list = [...feed.items].sort((a, b) => liveRank(a) - liveRank(b));
+  const sort = sortOf(view);
+  const list = feed.items;
+  // Outside the card, so that a heading does not read like the vulnerability's name.
+  const heading = (c: S["Cve"], before?: S["Cve"]) => {
+    const rank = liveRank(c);
+    if (sort !== "personal" || rank === 2) return null;
+    if (before && liveRank(before) === rank) return null;
+    return rank === 0 ? (
+      t(l("Seni etkileyenler", "Affecting you"), 19)
+    ) : (
+      <>
+        {t(l("Etkiliyor mu, belli değil", "Not clear if you are affected"), 19)}
+        {t(
+          l(
+            "Bu ürünleri kullanıyorsun, ama ya sürümünü yazmadın ya da kaynak etkilenen sürümleri açıkça vermiyor. Envanter'de sürümünü yazarsan çoğu netleşir.",
+            "You use these products, but either your version is missing or the source is unclear about affected versions. Entering your version in Inventory settles most of them.",
+          ),
+          14,
+        )}
+      </>
+    );
+  };
   const modes = ["important", "urgent", "digest", "off", "all"] as const;
   const labels = [
     l("Acil ve yüksek", "Urgent and high"),
@@ -375,12 +416,46 @@ export default function Live({
           close={() => declare(undefined)}
           saved={showPlan}
         />
+      ) : adding ? (
+        <AddForm
+          light={light}
+          en={api.language === "en"}
+          product={adding}
+          close={() => begin(undefined)}
+          save={(version) =>
+            run(async () => {
+              await api.inventory(
+                {
+                  productId: adding.id,
+                  version,
+                  platform: null,
+                  internet: null,
+                  critical: null,
+                  muted: false,
+                },
+                randomUUID(),
+              );
+              begin(undefined);
+              // The new entry is in the inventory below, no longer under the results.
+              results([]);
+              seek("");
+            })
+          }
+        />
       ) : detail ? (
         <>
           {b("‹ " + titles[tab], () => open(undefined))}
           {!!about(detail) && t(about(detail), 18)}
           {t(detail.cveId, 16, mint)}
           {t(detail.title, 24)}
+          {t(
+            l("Yayımlandı: ", "Published: ") +
+              when(detail.publishedAt) +
+              "\n" +
+              l("Güncellendi: ", "Updated: ") +
+              when(detail.modifiedAt),
+            14,
+          )}
           {t(detail.summary)}
           {t(
             "CVSS " +
@@ -486,7 +561,13 @@ export default function Live({
               <>
                 {t(ranges[0].productName ?? id)}
                 {t(
-                  [...new Set(ranges.map(versions).filter(Boolean))].join("\n"),
+                  [
+                    ...new Set(
+                      ranges
+                        .map((r) => versionRange(r, api.language === "en"))
+                        .filter(Boolean),
+                    ),
+                  ].join("\n"),
                   14,
                 )}
                 {owned(id) ? (
@@ -499,7 +580,7 @@ export default function Live({
                       name: ranges[0].productName ?? id,
                     })}
                     {t(useHelp, 14)}
-                    {add(id)}
+                    {add({ id, name: ranges[0].productName ?? id })}
                     {t(
                       l(
                         "Sadece takip et: Kullanmadığın ürünün açıklarını Akış > Filtreler > Takip ettiklerim altında toplar. Bildirim göndermez.",
@@ -519,7 +600,7 @@ export default function Live({
               id,
             );
           })}
-          {t(fixLabels[detail.remediation.status], 20)}
+          {t(fixLabels(api.language === "en")[detail.remediation.status], 20)}
           {detail.sources.some((s) => !s.available) &&
             t(
               l(
@@ -620,47 +701,83 @@ export default function Live({
         </>
       ) : tab === 0 ? (
         <>
+          {segments(
+            [
+              l("Tüm açıklar", "All vulnerabilities"),
+              l("Benim ürünlerim", "My products"),
+            ],
+            +view.mine,
+            (i) => view.mine !== !!i && show({ mine: !!i }),
+          )}
           {t(when(feed.asOf), 14, mint)}
           {field(l("CVE veya ürün", "CVE or product"), query, search)}
-          {b(l("Ara", "Search"), () =>
-            run(async () => {
-              const date = since.trim()
-                ? new Date(since.trim()).toISOString()
-                : "";
-              filter.current =
-                "&q=" +
-                enc(query) +
-                filters.map((f) => "&" + f).join("") +
-                (vendor ? "&vendorId=" + enc(vendor) : "") +
-                (product ? "&productId=" + enc(product) : "") +
-                (date ? "&since=" + enc(date) : "");
-              expand(false);
-            }),
-          )}
-          {b(
-            l("Filtreler", "Filters") +
-              " · " +
-              (filters.length +
-                Number(!!vendor) +
-                Number(!!product) +
-                Number(!!since)),
-            () => expand(!panel),
-          )}
-          {panel &&
+          {b(l("Ara", "Search"), () => show({}, true))}
+          <View style={{ display: "flex", flexDirection: "row", gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              {b(l("Sırala", "Sort"), () =>
+                expand(panel === "sort" ? "" : "sort"),
+              )}
+            </View>
+            <View style={{ flex: 1 }}>
+              {b(l("Filtreler", "Filters") + " · " + filterCount(view), () =>
+                expand(panel === "filter" ? "" : "filter"),
+              )}
+            </View>
+          </View>
+          {t(l("Sıralama: ", "Order: ") + sortLabels[sort], 13)}
+          {panel === "sort" &&
+            card(
+              sorts
+                .filter((key) => view.mine || key !== "personal")
+                .map((key) => (
+                  <View key={key}>
+                    {b(
+                      sortLabels[key],
+                      () =>
+                        show(
+                          { sort: key === usualSort(view.mine) ? null : key },
+                          true,
+                        ),
+                      key === sort,
+                      key === sort,
+                    )}
+                  </View>
+                )),
+            )}
+          {panel === "filter" &&
             card(
               <>
+                {t(l("İstismar durumu", "Exploitation"), 18)}
+                {exploitation.map(([value, label]) => (
+                  <View key={label}>
+                    {b(
+                      label,
+                      () => show({ exploited: value }),
+                      view.exploited === value,
+                      view.exploited === value,
+                    )}
+                  </View>
+                ))}
+                {t(
+                  l(
+                    "Saldırılarda kullanıldığı CISA KEV listesinde ya da üretici tarafından doğrulanan açıklar. “Bilinen istismar yok”, istismar edilemez demek değildir.",
+                    "Based on attacks confirmed by the CISA KEV list or the vendor. “No known exploitation” does not mean that it cannot be exploited.",
+                  ),
+                  14,
+                )}
+                {t(l("Diğer filtreler", "Other filters"), 18)}
                 {choices.map(([key, label]) => (
                   <View key={key}>
                     {b(
                       label,
                       () =>
-                        select(
-                          filters.includes(key)
-                            ? filters.filter((k) => k !== key)
-                            : [...filters, key],
-                        ),
-                      filters.includes(key),
-                      filters.includes(key),
+                        show({
+                          picks: view.picks.includes(key)
+                            ? view.picks.filter((k) => k !== key)
+                            : [...view.picks, key],
+                        }),
+                      view.picks.includes(key),
+                      view.picks.includes(key),
                     )}
                   </View>
                 ))}
@@ -671,63 +788,60 @@ export default function Live({
                   since,
                   setSince,
                 )}
-                {b(l("Temizle", "Clear"), () =>
-                  run(async () => {
-                    search("");
-                    select([]);
-                    setVendor("");
-                    setProduct("");
-                    setSince("");
-                    filter.current = "";
-                    expand(false);
-                  }),
+                {b(l("Uygula", "Apply"), () =>
+                  show({ vendor, product, since }, true),
                 )}
+                {b(l("Temizle", "Clear"), () => {
+                  search("");
+                  setVendor("");
+                  setProduct("");
+                  setSince("");
+                  show(
+                    { ...everything, mine: view.mine, sort: view.sort },
+                    true,
+                  );
+                })}
               </>,
             )}
-          {!list.length && t(l("Eşleşen kayıt yok.", "No matching records."))}
-          {list.map((c, i) =>
-            card(
+          {!list.length &&
+            (view.mine && !units.length ? (
               <>
-                {(!i || liveRank(c) !== liveRank(list[i - 1])) &&
-                  t(
-                    [
-                      l("Seni etkileyenler", "Affecting you"),
-                      l("Doğrulama gerekiyor", "Check applicability"),
-                      l("Genel akış", "General feed"),
-                    ][liveRank(c)],
-                    19,
-                  )}
-                {!!about(c) && t(about(c), 18)}
-                {t(c.cveId, 14, mint)}
-                {t(c.title, 20)}
-                {t(c.summary)}
+                <Laptop size={190} />
                 {t(
-                  "CVSS " +
-                    (c.cvss[0]?.score ?? "—") +
-                    " · " +
-                    fixLabels[c.remediation.status],
+                  l(
+                    "Envanterin boş. Kullandığın ürünleri ekleyince açıkları burada toplanır.",
+                    "Your inventory is empty. Add the products you use to collect their vulnerabilities here.",
+                  ),
                 )}
-                <Severity score={c.cvss[0]?.score} light={light} />
-                {t(when(c.modifiedAt), 13)}
                 {b(
-                  l("Ayrıntılar", "Details"),
-                  () => open(c),
-                  false,
-                  undefined,
-                  c.cveId,
+                  l("Envantere git", "Go to inventory"),
+                  () => {
+                    go(1);
+                  },
+                  true,
                 )}
-              </>,
-              c.cveId,
-            ),
-          )}
+              </>
+            ) : (
+              t(l("Eşleşen kayıt yok.", "No matching records."))
+            ))}
+          {list.map((c, i) => (
+            <React.Fragment key={c.cveId}>
+              {heading(c, list[i - 1])}
+              <CveCard
+                cve={c}
+                light={light}
+                en={api.language === "en"}
+                owned={ownedIds}
+                updated={sort === "modified"}
+                open={() => open(c)}
+              />
+            </React.Fragment>
+          ))}
           {feed.nextCursor &&
             b(l("Daha fazla", "Load more"), () =>
               run(async () => {
                 const page = await api.call<S["CvePage"]>(
-                  "cves?sort=personal" +
-                    filter.current +
-                    "&cursor=" +
-                    enc(feed.nextCursor!),
+                  path.current + "&cursor=" + enc(feed.nextCursor!),
                 );
                 set({
                   ...data,
@@ -738,13 +852,16 @@ export default function Live({
         </>
       ) : tab === 1 ? (
         <>
-          {field(l("Ürün", "Product"), query, search)}
+          {field(l("Ürün", "Product"), wanted, seek)}
           {b(l("Katalogda ara", "Search catalog"), () =>
             run(
               async () =>
                 results(
-                  (await api.call<S["ProductPage"]>("products?q=" + enc(query)))
-                    .items,
+                  (
+                    await api.call<S["ProductPage"]>(
+                      "products?q=" + enc(wanted),
+                    )
+                  ).items,
                 ),
               false,
             ),
@@ -758,12 +875,31 @@ export default function Live({
               ),
               14,
             )}
+          {new Set(names).size < names.length &&
+            t(
+              l(
+                "Aynı adda birden çok ürün var. Üretici adına bak: En çok açık kaydı olan genelde aradığındır.",
+                "Several products share a name. Check the vendor: the one with the most records is usually the right one.",
+              ),
+              14,
+            )}
           {catalog.map((p) =>
             card(
               <>
-                {t(p.name)}
+                {t(p.name, 18)}
+                {!!p.vendorName &&
+                  t(
+                    vendorOf(p) +
+                      (p.cveCount === undefined
+                        ? ""
+                        : l(
+                            ` · ${p.cveCount} açık kaydı`,
+                            ` · ${p.cveCount} records`,
+                          )),
+                    14,
+                  )}
                 {owned(p.id) && <Pop>{t(inInventory, 14, mint)}</Pop>}
-                {add(p.id)}
+                {add({ id: p.id, name: p.name, vendor: vendorOf(p) })}
                 {follow(
                   "vendor",
                   p.vendorId,
@@ -798,9 +934,11 @@ export default function Live({
                     14,
                   )}
                 {b(
-                  l("Düzenle", "Edit"),
+                  u.version
+                    ? l("Düzenle", "Edit")
+                    : l("Sürümünü gir", "Enter your version"),
                   () => editing(u),
-                  false,
+                  !u.version,
                   undefined,
                   label(u),
                 )}
@@ -1007,8 +1145,12 @@ export default function Live({
       {nav}
       {finished > 0 && <Party key={finished} />}
     </>,
-    (affected && "affected") ?? detail?.cveId ?? edit?.id ?? String(tab),
-    affected ? 30 : detail || edit ? 20 : tab,
+    (affected && "affected") ??
+      (adding && "adding") ??
+      detail?.cveId ??
+      edit?.id ??
+      String(tab),
+    affected || adding ? 30 : detail || edit ? 20 : tab,
   );
 }
 /** Quiet hours and the daily digest follow the device, also after travelling. */
@@ -1019,7 +1161,7 @@ async function followTimezone(api: Api) {
     await api.preferences({ ...prefs, timezone });
 }
 /** Installations already handled no longer pull a record to the top. */
-export function liveRank(c: S["Cve"]) {
+function liveRank(c: S["Cve"]) {
   if (c.status === "withdrawn") return 2;
   const open = c.matches.filter((m) => (m.status ?? "open") === "open");
   return open.some((m) => m.impact === "affected")

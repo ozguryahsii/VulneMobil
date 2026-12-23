@@ -140,7 +140,7 @@ export default function Demo({
   ];
   const sections = [
     l("Seni etkileyenler", "Affecting you"),
-    l("Doğrulama gerekiyor", "Check applicability"),
+    l("Etkiliyor mu, belli değil", "Not clear if you are affected"),
     l("Genel akış", "General feed"),
   ];
   const group = (c: (typeof rows)[number]) =>
@@ -473,8 +473,12 @@ export default function Demo({
                 search,
               )}
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {b(l("Sana özel", "For you"), () => scope(true), mine)}
-                {b(l("Tümü", "All"), () => scope(false), !mine)}
+                {b(l("Tüm açıklar", "All"), () => scope(false), !mine)}
+                {b(
+                  l("Benim ürünlerim", "My products"),
+                  () => scope(true),
+                  mine,
+                )}
                 {b(
                   l("Filtre", "Filter") +
                     " · " +
@@ -516,10 +520,10 @@ export default function Demo({
                 )}
               {visible.map((row, index) => {
                 const id = Number(row.cveId.slice(-1));
-                return card(
+                const first =
+                  !index || group(visible[index - 1]) !== group(row);
+                const entry = card(
                   <>
-                    {(!index || group(visible[index - 1]) !== group(row)) &&
-                      t(sections[group(row)], 19)}
                     {t(product, 18)}
                     {t(row.cveId, 14, mint)}
                     {t(row.title, 22)}
@@ -537,7 +541,12 @@ export default function Demo({
                     {!a.units.length && b(l("Kullanıyorum", "I use this"), add)}
                     {bookmark(id)}
                   </>,
-                  id,
+                );
+                return (
+                  <React.Fragment key={id}>
+                    {first && t(sections[group(row)], 19)}
+                    {entry}
+                  </React.Fragment>
                 );
               })}
               {events}
