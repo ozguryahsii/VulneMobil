@@ -283,6 +283,7 @@ def test_epss_and_nvd(web, ann):
     text = f"#model_version:v1,score_date:{stamp(hours=2)}\ncve,epss,percentile\nCVE-2097-0001,0.42,0.9\n"
     web.files[ingest.EPSS_URL] = gzip.compress(text.encode())
     assert web.sync("epss") == {"updated": 1}
+    assert web.sync("epss") == {"updated": 0}  # the same day again
     metric = {
         "source": "nvd@nist.gov",
         "cvssData": {"version": "3.1", "baseScore": 8.8},
@@ -364,8 +365,8 @@ def test_backup_restore_and_rollback(web, ann, tmp_path):
         web.sync("kev")
         assert ann.alerts() == alerts
         db.close()
-        assert db.migrate(0) == ["down 2", "down 1"]
-        assert db.migrate() == ["up 1", "up 2"]
+        assert db.migrate(0) == ["down 3", "down 2", "down 1"]
+        assert db.migrate() == ["up 1", "up 2", "up 3"]
     finally:
         db.close()
         config.override(make())

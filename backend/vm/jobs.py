@@ -4,7 +4,7 @@ import logging
 import time
 from datetime import timedelta
 
-from . import db, engine, ingest, push
+from . import db, engine, history, ingest, push
 from .config import settings
 
 log = logging.getLogger("vm.jobs")
@@ -70,6 +70,7 @@ SCHEDULE = {
     "sync-kev": (lambda: sync("kev"), 3600),
     "sync-epss": (lambda: sync("epss"), 6 * 3600),
     "sync-nvd": (lambda: sync("nvd"), 2 * 3600),
+    "sync-history": (history.step, 10),
     "cleanup": (cleanup, 900),
 }
 
@@ -107,6 +108,7 @@ def status() -> dict:
                 }
                 for s in conn.execute("SELECT * FROM sources ORDER BY id")
             },
+            "history": history.progress(),
             "changesWaiting": one(
                 "SELECT count(*) n FROM cve_changes WHERE processed_at IS NULL AND attempts < 10"
             ),

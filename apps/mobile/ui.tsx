@@ -30,7 +30,7 @@ export function theme(light = false) {
       ? label.startsWith("✓")
       : undefined,
     hint?: string,
-    // Five tabs share one row: their names shrink instead of breaking.
+    // Five tabs share one row: with large text their names stay on one line, equally big.
     tab = false,
   ) => (
     <Pressable
@@ -47,12 +47,14 @@ export function theme(light = false) {
         alignItems: "center",
         borderRadius: 15,
         backgroundColor: primary ? gold : light ? "#E2EAF6" : "#1A3058",
-        padding: tab ? 3 : 10,
+        paddingVertical: 10,
+        paddingHorizontal: tab ? 2 : 10,
       })}
     >
       <Text
         numberOfLines={tab ? 1 : undefined}
         adjustsFontSizeToFit={tab}
+        maxFontSizeMultiplier={tab ? 1.1 : undefined}
         style={{
           color: primary ? "#101B38" : ink,
           fontWeight: "700",

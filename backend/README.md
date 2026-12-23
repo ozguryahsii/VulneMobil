@@ -29,7 +29,7 @@ uv run python -m vm.cli worker          # Redis olmadan bütün zamanlanmış i�
 |---|---|
 | `migrate`, `migrate --to 0` | Şemayı kurar, geri alır. Geri alma bütün veriyi siler |
 | `sync cve`, `kev`, `epss`, `nvd` | Bir kaynağı hemen eşitler |
-| `backfill ARŞİV` | cvelistV5 arşivinden geçmişi yükler. Uyarı üretmez |
+| `backfill ARŞİV` | Elle indirilmiş cvelistV5 arşivini tek seferde yükler. `VM_HISTORY_DIR` verilmişse gerekmez |
 | `status` | Kaynak gecikmesi, bekleyen ve başarısız işler |
 | `retry-failed` | Denemesi biten işleri yeniden kuyruğa alır |
 | `confirm-exploitation CVE URL ZAMAN` | Üreticinin aktif istismar bildirimini kaydeder |
@@ -49,4 +49,32 @@ Gizli değerler dosyada durur, değişken yalnız dosya yolunu taşır.
 | `VM_GOOGLE_AUDIENCES`, `VM_GOOGLE_WEB_CLIENT_ID`, `VM_GOOGLE_WEB_CLIENT_SECRET_FILE` | Google ile giriş |
 | `VM_PUSH`, `VM_APNS_KEY_FILE`, `VM_APNS_KEY_ID`, `VM_APNS_TEAM_ID`, `VM_APNS_TOPIC` | `VM_PUSH=off` varsayılan |
 | `VM_PUSH_TEST_DEVICES` | Üretim dışında yalnız bu cihazlara gönderilir |
+| `VM_HISTORY_DIR` | Çalışma klasörü. Verilirse bütün CVE geçmişi arka planda yüklenir |
+| `VM_HISTORY_SECONDS` | Geçmiş yüklemesi bu kadar saniye çalışır, sonra 10 saniye bekler. Varsayılan 2 |
 | `VM_NVD_API_KEY_FILE`, `VM_BOOTSTRAP_HOURS`, `VM_DEFAULT_TIMEZONE` | İsteğe bağlı |
+
+## Geçmişin yüklenmesi
+
+Günlük cvelistV5 arşivi (710 MB) parça parça iner, en yeni kayıttan eskiye doğru işlenir ve silinir. Konum kayıtlarla aynı işlemde saklanır, bu yüzden yeniden başlatma kaldığı yerden sürer. Sonra NVD, puanı olmayan eski kayıtların puanını tamamlar. Bu adımlar uyarı üretmez. Sunucu, delta günlüğünün yetişemeyeceği kadar uzun kapalı kalırsa aynı yol aradaki boşluğu kapatır.
+
+## Başka uygulamalarla paylaşılan sunucu
+
+[deploy/compose.yaml](../deploy/compose.yaml) veritabanı, API ve arka plan işlerini sabit sınırlarla çalıştırır. Hiçbir yere kurulmadı, sunucu ve alan adı seçilince kullanılacak.
+
+| Servis | Bellek sınırı | İşlemci sınırı | Yoğunlukta payı (varsayılan 1024) |
+|---|---|---|---|
+| Veritabanı | 1 GB | 0,5 çekirdek | 256 |
+| API | 384 MB | 0,5 çekirdek | 512 |
+| Arka plan işleri | 384 MB | 0,25 çekirdek | 128, ayrıca en düşük işlem önceliği |
+
+HTTPS'i sunucudaki web sunucusu sağlar ve `127.0.0.1:8787` adresine yönlendirir. Ziyaretçinin gönderdiği `X-Forwarded-For` başlığını kendi değeriyle değiştirmeli. Yedek: `docker compose exec db pg_dump -U vm -Fc vm > vm.dump`.
+
+Ölçümler (433.281 CVE, 4 çekirdekli test makinesi):
+
+| Ölçüm | Sonuç |
+|---|---|
+| Veritabanı | 1,5 GB. Yükleme sırasında arşiv için geçici 1,5 GB daha |
+| Tam hızda yükleme | Yaklaşık 11 dakika, yükleyicinin belleği 118 MB |
+| Sunucu sınırlarıyla yükleme | Saniyede yaklaşık 45 kayıt, tamamı yaklaşık 3 saat. İlk 10.000 kayıtta ölçüldü |
+| Bellek, bu yükleme sırasında | Veritabanı 105 MB, API 51 MB, arka plan işleri 76 MB |
+| Günlük EPSS güncellemesi | 40.000 değişen değerde 2 saniye ve 27-44 MB disk yazımı. Önceki tasarım 6 GB yazıyordu |

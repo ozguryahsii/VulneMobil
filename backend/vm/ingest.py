@@ -11,7 +11,7 @@ import json
 import logging
 import re
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
@@ -20,7 +20,7 @@ from psycopg.types.json import Jsonb
 
 from . import db
 from .config import secret, settings
-from .engine import queue_change
+from .engine import absorb, queue_change
 from .rules import COMPARABLE, OPAQUE, fold
 
 log = logging.getLogger("vm.ingest")
@@ -39,6 +39,7 @@ SOURCES = {
     "epss": ("FIRST EPSS", "https://www.first.org/epss/", timedelta(hours=50)),
     "nvd": ("NVD", "https://nvd.nist.gov/", timedelta(hours=26)),
 }
+GAP = "Delta log does not reach the last sync. Run a backfill."
 FRESH = timedelta(days=7)
 OVERLAP = timedelta(hours=1)
 ANY_PLATFORM = {"", "all", "any", "n/a", "na", "unknown", "unspecified", "multiple"}
@@ -269,7 +270,9 @@ def store(conn, item: dict, live: bool = True) -> str:
     live=False is used for the first import, which must not notify anybody.
     """
     at, cve_id = db.now(conn), item["cve_id"]
-    conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 1))", (cve_id,))
+    # One writer at a time. The history import stores many records in one transaction, and
+    # two writers adding the same vendors in another order would block each other.
+    conn.execute("SELECT pg_advisory_xact_lock(726402)")
     old = conn.execute("SELECT * FROM cves WHERE cve_id = %s FOR UPDATE", (cve_id,)).fetchone()
     if old and item["modified_at"] < old["modified_at"]:
         return "skipped"
@@ -471,7 +474,8 @@ def run(source: str, work, *args) -> dict:
             return {"error": detail}
         with db.tx() as conn:
             conn.execute(
-                "UPDATE sources SET checked_at = %s, error = NULL, cursor = %s WHERE id = %s",
+                "UPDATE sources SET checked_at = %s, error = NULL,"
+                " cursor = coalesce(cursor, '{}') || %s WHERE id = %s",
                 (db.now(conn), Jsonb(cursor), source),
             )
         return result
@@ -500,7 +504,7 @@ def _delta_entries(http: httpx.Client, since: datetime) -> Iterator[dict]:
             while True:
                 buffer = buffer.lstrip(" \r\n\t,")
                 if buffer.startswith("]"):
-                    raise SourceError("Delta log does not reach the last sync. Run a backfill.")
+                    raise SourceError(GAP)
                 try:
                     entry, end = decoder.raw_decode(buffer)
                 except json.JSONDecodeError:
@@ -540,6 +544,7 @@ def sync_cve(state: dict, http: httpx.Client | None = None) -> tuple[dict, dict]
         ):
             wanted.setdefault(r["cve_id"], r["expected"])
     counts = import_records(http, wanted, live)
+    absorb(list(wanted))
     return counts, {"fetchTime": newest.isoformat()}
 
 
@@ -576,6 +581,32 @@ def import_records(http: httpx.Client, wanted: dict, live: bool) -> dict:
     return counts
 
 
+def parse(files: Iterable[bytes], counts: dict | None = None) -> list[dict]:
+    """Normalises archived records. A malformed one is skipped and leaves a note in the log."""
+    items = []
+    for raw in files:
+        try:
+            items.append(normalize(json.loads(raw)))
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            found = CVE_ID.search(raw[:2000].decode(errors="replace"))
+            log.warning("archive %s: %s", found and found[0], type(error).__name__)
+            if counts is not None:
+                counts["invalid"] = counts.get("invalid", 0) + 1
+    return items
+
+
+def newer(conn, items: list[dict]) -> list[dict]:
+    """Leaves out records that the regular sync already brought in the same or a later state."""
+    known = {
+        r["cve_id"]: r["modified_at"]
+        for r in conn.execute(
+            "SELECT cve_id, modified_at FROM cves WHERE cve_id = ANY(%s)",
+            ([i["cve_id"] for i in items],),
+        )
+    }
+    return [i for i in items if i["cve_id"] not in known or i["modified_at"] > known[i["cve_id"]]]
+
+
 def backfill(path: str, since_year: int = 1999) -> dict:
     """Full import or reconciliation from the official cvelistV5 release archive.
 
@@ -584,7 +615,8 @@ def backfill(path: str, since_year: int = 1999) -> dict:
     counts: dict[str, int] = {}
     with db.tx() as conn:
         seed_sources(conn)
-        live = conn.execute("SELECT cursor FROM sources WHERE id = 'cve'").fetchone()["cursor"]
+        cursor = conn.execute("SELECT cursor FROM sources WHERE id = 'cve'").fetchone()["cursor"]
+        live = cursor is not None
     with zipfile.ZipFile(path) as archive:
         inner = [n for n in archive.namelist() if n.endswith("cves.zip")]
         # The daily release wraps cves.zip in another archive.
@@ -593,14 +625,11 @@ def backfill(path: str, since_year: int = 1999) -> dict:
                 match = re.search(r"(CVE-(\d{4})-\d{4,})\.json$", name)
                 if not match or int(match[2]) < since_year:
                     continue
-                try:
-                    item = normalize(json.loads(records.read(name)))
+                for item in parse([records.read(name)], counts):
                     with db.tx() as conn:
-                        outcome = store(conn, item, live is not None)
-                except (ValueError, KeyError, TypeError) as error:
-                    log.warning("backfill %s: %s", match[1], type(error).__name__)
-                    outcome = "invalid"
-                counts[outcome] = counts.get(outcome, 0) + 1
+                        outcome = store(conn, item, live)
+                    counts[outcome] = counts.get(outcome, 0) + 1
+    absorb(None)
     return counts
 
 
@@ -682,9 +711,12 @@ def sync_epss(state: dict, http: httpx.Client | None = None) -> tuple[dict, dict
     scored = when(found[1]) if found else None
     if not scored:
         raise SourceError("EPSS date is missing")
+    last = when((state["cursor"] or {}).get("date"))
+    if last and scored <= last:
+        return {"updated": 0}, {}
     reader = csv.DictReader(io.StringIO(rest))
     with db.tx() as conn:
-        conn.execute("CREATE TEMP TABLE epss_in (cve_id text, epss float8) ON COMMIT DROP")
+        conn.execute("CREATE TEMP TABLE epss_in (cve_id text, score float8) ON COMMIT DROP")
         with conn.cursor().copy("COPY epss_in FROM STDIN") as copy:
             for row in reader:
                 value = float(row["epss"])
@@ -693,36 +725,24 @@ def sync_epss(state: dict, http: httpx.Client | None = None) -> tuple[dict, dict
                 copy.write_row((row["cve"], value))
         # Small daily moves only refresh the number. They never notify.
         done = conn.execute(
-            "UPDATE cves c SET epss = e.epss, epss_at = %s FROM epss_in e"
-            " WHERE e.cve_id = c.cve_id AND (c.epss_at IS NULL OR c.epss_at <= %s)",
-            (scored, scored),
+            "INSERT INTO epss SELECT * FROM epss_in ON CONFLICT (cve_id)"
+            " DO UPDATE SET score = excluded.score WHERE epss.score <> excluded.score"
         )
     return {"updated": done.rowcount}, {"date": scored.isoformat()}
 
 
-def sync_nvd(state: dict, http: httpx.Client | None = None) -> tuple[dict, dict]:
-    """Adds NVD base scores. Affected versions and fixes stay with the CVE record."""
-    http, headers = http or client(), {}
-    if settings().nvd_key_file:
-        headers["apiKey"] = secret(settings().nvd_key_file)
-    with db.tx() as conn:
-        end = db.now(conn)
-    start = when((state["cursor"] or {}).get("until")) or end - timedelta(days=1)
-    start = max(start - OVERLAP, end - timedelta(days=119))
-    index = changed = 0
-    while True:
-        page = fetch(
-            http,
-            NVD_URL,
-            headers=headers,
-            params={
-                "lastModStartDate": start.isoformat(timespec="milliseconds"),
-                "lastModEndDate": end.isoformat(timespec="milliseconds"),
-                "startIndex": index,
-            },
-        ).json()
-        for entry in page["vulnerabilities"]:
-            scores = [
+def nvd_page(http: httpx.Client, **params) -> dict:
+    key = settings().nvd_key_file
+    return fetch(
+        http, NVD_URL, headers={"apiKey": secret(key)} if key else {}, params=params
+    ).json()
+
+
+def nvd_scores(page: dict) -> Iterator[tuple[str, list[dict]]]:
+    for entry in page["vulnerabilities"]:
+        yield (
+            entry["cve"]["id"],
+            [
                 {
                     "score": round(float(m["cvssData"]["baseScore"]), 1),
                     "version": str(m["cvssData"]["version"]),
@@ -732,16 +752,35 @@ def sync_nvd(state: dict, http: httpx.Client | None = None) -> tuple[dict, dict]
                 if name.startswith("cvssMetric")
                 for m in items
                 if m.get("source") == "nvd@nist.gov"
-            ]
+            ],
+        )
+
+
+def sync_nvd(state: dict, http: httpx.Client | None = None) -> tuple[dict, dict]:
+    """Adds NVD base scores. Affected versions and fixes stay with the CVE record."""
+    http = http or client()
+    with db.tx() as conn:
+        end = db.now(conn)
+    start = when((state["cursor"] or {}).get("until")) or end - timedelta(days=1)
+    start = max(start - OVERLAP, end - timedelta(days=119))
+    index = changed = 0
+    while True:
+        page = nvd_page(
+            http,
+            lastModStartDate=start.isoformat(timespec="milliseconds"),
+            lastModEndDate=end.isoformat(timespec="milliseconds"),
+            startIndex=index,
+        )
+        for cve_id, scores in nvd_scores(page):
             with db.tx() as conn:
-                changed += add_scores(conn, entry["cve"]["id"], scores)
+                changed += add_scores(conn, cve_id, scores)
         index += page["resultsPerPage"]
         if index >= page["totalResults"] or not page["resultsPerPage"]:
             break
     return {"updated": changed}, {"until": end.isoformat()}
 
 
-def add_scores(conn, cve_id: str, scores: list[dict]) -> int:
+def add_scores(conn, cve_id: str, scores: list[dict], live: bool = True) -> int:
     old = conn.execute("SELECT * FROM cves WHERE cve_id = %s FOR UPDATE", (cve_id,)).fetchone()
     if not old or old["status"] == "withdrawn" or old["nvd_cvss"] == scores:
         return 0
@@ -755,7 +794,8 @@ def add_scores(conn, cve_id: str, scores: list[dict]) -> int:
     was = None if old["max_score"] is None else float(old["max_score"])
     if best != was:
         history(conn, cve_id, "scored" if first else "score_changed", at)
-        queue_change(conn, cve_id, "scored" if first else "updated", at)
+        if live:
+            queue_change(conn, cve_id, "scored" if first else "updated", at)
     return 1
 
 

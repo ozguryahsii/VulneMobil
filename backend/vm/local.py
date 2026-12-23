@@ -60,7 +60,9 @@ class Postgres:
             fresh.rename(self.data)
         elif self.tool("pg_ctl", "status", *cluster, check=False) == 0:
             self.stop()  # left behind by a crash
-        options = f"-c listen_addresses='' -k {self.run} -c max_connections=30"
+        options = (
+            f"-c listen_addresses='' -k {self.run} -c max_connections=30 -c max_wal_size=256MB"
+        )
         log = str(self.data.parent / "postgres.log")
         self.tool("pg_ctl", "start", "-w", "-t", "60", *cluster, "-l", log, "-o", options)
         base = f"host={self.run} user=vm"
@@ -155,6 +157,8 @@ def main() -> None:
                 pairing_code=pairing(args.data / "pairing"),
                 push="off",
                 bootstrap_hours=72,
+                history_dir=str(args.data / "history"),
+                history_seconds=10,
             ).check()
         )
         db.migrate()

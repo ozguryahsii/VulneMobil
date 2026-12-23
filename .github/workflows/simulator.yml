@@ -78,7 +78,7 @@ jobs:
           path: ${{ runner.temp }}/build/Build/Products/Release-iphonesimulator/VulneMobil.app
           key: ${{ steps.app.outputs.cache-primary-key }}
       - name: Verify simulator readiness
-        timeout-minutes: 6
+        timeout-minutes: 15
         run: |
           open -a Simulator --args -CurrentDeviceUDID "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
