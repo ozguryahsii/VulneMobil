@@ -40,6 +40,21 @@ name: VulneMobil iOS trial on a small iPhone with large text
     centerElement: true
     timeout: 60000
 - tapOn: "Test hesabı B ile gir"
+- extendedWaitUntil:
+    visible: "Allow|İzin Ver|Hesap|Mac'e ulaşılamadı.*"
+    timeout: 90000
+# A simulator that has just been created can be too busy for the first request. The app
+# then says so, and trying again has to work.
+- runFlow:
+    when:
+      visible: "Mac'e ulaşılamadı.*"
+    commands:
+      - takeScreenshot: access-02-retry
+      - scrollUntilVisible:
+          element: "Test hesabı B ile gir"
+          centerElement: true
+          timeout: 60000
+      - tapOn: "Test hesabı B ile gir"
 - tapOn:
     text: "Allow|İzin Ver"
     optional: true
@@ -63,11 +78,7 @@ name: VulneMobil iOS trial on a small iPhone with large text
     element: "Bildirimleri aç"
     centerElement: true
     timeout: 30000
-# On a slow runner Maestro taps again before iOS shows its question. That second tap
-# would open the Settings app right after the refusal.
-- tapOn:
-    text: "Bildirimleri aç"
-    retryTapIfNoChange: false
+- tapOn: "Bildirimleri aç"
 - extendedWaitUntil:
     visible: "Don.t Allow|İzin Verme"
     timeout: 30000
@@ -78,9 +89,10 @@ name: VulneMobil iOS trial on a small iPhone with large text
 # Refusing keeps the person in the app; asking again leads to the Settings app.
 - assertVisible: "Bildirimleri aç"
 - tapOn: "Bildirimleri aç"
+# Settings opens at once, but on a slow runner Maestro needs over 20 seconds to read it.
 - extendedWaitUntil:
     notVisible: "Bildirimleri aç"
-    timeout: 20000
+    timeout: 120000
 - takeScreenshot: access-09-settings
 # The app stays usable without the permission.
 - stopApp

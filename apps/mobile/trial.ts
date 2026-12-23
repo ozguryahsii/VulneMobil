@@ -20,10 +20,13 @@ export interface TrialServer {
 }
 /** The person closed Apple's or Google's sheet, which is not a failure. */
 export const canceled = "Cancelled";
-/** iOS waits a minute for a wrong address, which looks like a frozen screen. */
+/**
+ * iOS waits a minute for a wrong address, which looks like a frozen screen. The first
+ * request also waits while the person reads the local network question, so not too short.
+ */
 export async function reach(origin: string) {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), 8000);
+  const timer = setTimeout(() => abort.abort(), 20000);
   try {
     const r = await fetch(origin + "/healthz", { signal: abort.signal });
     if (!r.ok) throw Error(String(r.status));

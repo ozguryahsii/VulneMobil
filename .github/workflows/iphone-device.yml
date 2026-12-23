@@ -6,7 +6,9 @@ on:
       - 'apps/mobile/**'
       - 'backend/vm/legal.json'
       - 'contracts/**'
+      - 'scripts/ios-xcode.sh'
       - 'scripts/iphone.sh'
+      - 'scripts/setup.sh'
       - '.github/workflows/iphone-device.yml'
 permissions:
   contents: read
@@ -24,6 +26,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Find the signing team as on a user's Mac
+        # A certificate and an account list made up here. The real ones need an Apple account.
+        run: |
+          find() { /bin/bash -c '. scripts/setup.sh; find_team; echo "$team $team_kind"'; }
+          test "$(find)" = " unknown"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout /dev/null -out "$RUNNER_TEMP/ci.pem" \
+            -subj "/UID=X/CN=Apple Development: CI (AAAAAAAAAA)/OU=CITEAM0001/O=CI/C=US"
+          security create-keychain -p ci ci.keychain
+          security list-keychains -d user -s ci.keychain $(security list-keychains -d user | tr -d '"')
+          security add-certificates -k ci.keychain "$RUNNER_TEMP/ci.pem"
+          test "$(find)" = "CITEAM0001 unknown"
+          defaults write com.apple.dt.Xcode IDEProvisioningTeamByIdentifier -dict account '(
+            {isFreeProvisioningTeam = 1; teamID = CITEAM0001; teamName = Free;},
+            {isFreeProvisioningTeam = 0; teamID = CITEAM0002; teamName = Paid;})'
+          test "$(find)" = "CITEAM0002 paid"
+          defaults delete com.apple.dt.Xcode IDEProvisioningTeamByIdentifier
+          security delete-keychain ci.keychain
       - name: Prepare the Xcode project as a user would
         # Made-up IDs, as a user would keep them in .env.
         run: |

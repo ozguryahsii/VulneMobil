@@ -1,0 +1,41 @@
+#!/bin/bash
+# One command for the whole trial: installs the Mac app, which holds the server, then
+# builds the iPhone app and puts it on the phone on the cable. Run on a Mac.
+#   scripts/ios-xcode.sh           both
+#   scripts/ios-xcode.sh --phone   only the iPhone app
+set -euo pipefail
+. "$(dirname "$0")/setup.sh"
+mac=1
+for arg in "$@"; do
+  case "$arg" in
+    --phone) mac= ;;
+    *) stop "Bilinmeyen seçenek: $arg" ;;
+  esac
+done
+[ "$(uname)" = Darwin ] || stop "Bu komut yalnız Mac'te çalışır."
+echo "==> Hazırlık"
+find_tools node pod
+find_xcode
+find_team
+[ -n "$team" ] || stop "Apple hesabı bulunamadı. Xcode > Settings > Accounts içinde + ile Apple hesabını ekle, sonra bu betiği yeniden çalıştır."
+find_phone
+echo "Telefon: $phone_name. Apple ekibi: $team"
+if [ -n "$mac" ]; then
+  echo
+  echo "==> Mac uygulaması"
+  # Packaging takes minutes, so an unchanged version is only opened.
+  app="$HOME/Applications/VulneMobil Deneme.app"
+  mark="$HOME/Library/Caches/VulneMobil/mac-version"
+  version="$(git -C "$root" rev-parse HEAD) $team $(setting EXPO_PUBLIC_GOOGLE_IOS_ID) $(setting VM_BUNDLE_ID)"
+  if [ -d "$app" ] && [ "$(cat "$mark" 2>/dev/null)" = "$version" ] && [ -z "$(git -C "$root" status --porcelain)" ]; then
+    echo "Güncel, yeniden kurulmadı."
+    open "$app"
+  else
+    "$root/scripts/mac.sh"
+    mkdir -p "$(dirname "$mark")"
+    printf %s "$version" >"$mark"
+  fi
+fi
+echo
+echo "==> iPhone uygulaması"
+exec "$root/scripts/iphone.sh"
