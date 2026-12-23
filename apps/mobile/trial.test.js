@@ -1,6 +1,7 @@
 // Drives the iPhone trial screens against a running local server:
 //   EXPO_PUBLIC_TRIAL=1 EXPO_PUBLIC_MODE=api VM_TRIAL_ORIGIN=... VM_TRIAL_CODE=... npm run test:trial
 import React from "react";
+import { Alert } from "react-native";
 import {
   render,
   screen,
@@ -47,7 +48,16 @@ global.fetch = (url, opts = {}) =>
   new Promise((resolve, reject) => {
     const req = http.request(
       url,
-      { method: opts.method, headers: opts.headers },
+      {
+        method: opts.method,
+        // Node leaves the length out of a DELETE; iOS sends it.
+        headers: {
+          ...opts.headers,
+          ...(opts.body
+            ? { "Content-Length": Buffer.byteLength(opts.body) }
+            : {}),
+        },
+      },
       (res) => {
         let text = "";
         res.on("data", (part) => (text += part));
@@ -132,4 +142,18 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   await tap("Test hesabı B ile gir");
   await tap("Uyarılar");
   await screen.findByText("Uyarı yok", {}, slow);
+
+  // Deleting an account asks for a fresh identity check and ends the session.
+  await tap("Hesap");
+  await screen.findByText("✓ Bildirimler açık", {}, slow);
+  const ask = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  await tap("Hesabımı sil");
+  ask.mock.calls
+    .at(-1)[2]
+    .find((b) => b.style === "destructive")
+    .onPress();
+  await screen.findByText("Test hesabı A ile gir", {}, slow);
+  expect(mockStore.has("vm-session")).toBe(false);
+  expect(Notifications.dismissAllNotificationsAsync).toHaveBeenCalledTimes(2);
+  expect(ask).toHaveBeenCalledTimes(1);
 });

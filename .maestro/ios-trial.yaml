@@ -72,7 +72,7 @@ name: VulneMobil iOS trial with the local server
 - pressKey: Enter
 - tapOn: "Kaydet"
 - extendedWaitUntil:
-    visible: "demo · 4.2.1"
+    visible: "DEMO.*4\\.2\\.1"
     timeout: 30000
 - takeScreenshot: trial-02-inventory
 - evalScript: "${output.step = http.post(CONTROL + '/trial/step', {headers: {'Content-Type': 'application/json'}, body: JSON.stringify({step: 'publish', code: CODE})}).ok}"
@@ -110,5 +110,5 @@ name: VulneMobil iOS trial with the local server
     timeout: 30000
 - tapOn: "Envanter"
 - extendedWaitUntil:
-    visible: "demo · 4.2.1"
+    visible: "DEMO.*4\\.2\\.1"
     timeout: 30000

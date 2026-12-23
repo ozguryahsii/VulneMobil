@@ -9,7 +9,7 @@ import { Api } from "../api";
 import { googleIdentity } from "../google";
 import SignInButtons from "../SignInButtons";
 import TrialEntry, { type Target } from "../TrialEntry";
-import { trialIdentity, type TrialServer } from "../trial";
+import { canceled, trialIdentity, type TrialServer } from "../trial";
 import { theme } from "../ui";
 import { clear } from "../push";
 const mock =
@@ -19,7 +19,6 @@ const trial = process.env.EXPO_PUBLIC_TRIAL === "1" && !mock;
 const session = "vm-session";
 const trialKey = "vm-trial";
 let server: Target | null = null;
-const canceled = "Giriş iptal edildi";
 const api = () =>
   new Api(
     (trial ? server?.origin : process.env.EXPO_PUBLIC_API_URL) || "",

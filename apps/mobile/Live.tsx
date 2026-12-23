@@ -4,7 +4,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { Alert, View, Linking } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { Api } from "./api";
-import { observe, register, unregister } from "./push";
+import { observe, permission, register, unregister } from "./push";
+import { canceled } from "./trial";
+import Storage from "@react-native-async-storage/async-storage";
 import type { components } from "./generated";
 import { localTime, theme } from "./ui";
 type S = components["schemas"];
@@ -39,6 +41,7 @@ export default function Live({
     [catalog, results] = useState<S["Product"][]>([]),
     [edit, editing] = useState<S["Inventory"]>(),
     [light, toggle] = useState(false),
+    [notify, allow] = useState(false),
     [busy, wait] = useState(false);
   const [filters, select] = useState<string[]>([]);
   const [panel, expand] = useState(false);
@@ -107,7 +110,18 @@ export default function Live({
       }
     } catch (e) {
       if (!alive.current) return;
-      if (/^Error: 401/.test(String(e))) await exit();
+      if (String(e).includes(canceled)) return;
+      // A refused identity check does not end the session.
+      if (/^Error: 401(?! (invalid_identity|nonce_missing))/.test(String(e)))
+        await exit();
+      else if (/^Error: (401|403)/.test(String(e)))
+        Alert.alert(
+          l("Kimlik doğrulanamadı", "Identity not confirmed"),
+          l(
+            "Giriş yaptığın hesapla yeniden dene.",
+            "Try again with the account you signed in with.",
+          ),
+        );
       else
         Alert.alert(
           l("İşlem tamamlanamadı", "Request failed"),
@@ -123,6 +137,12 @@ export default function Live({
   }
   useEffect(() => {
     alive.current = true;
+    Storage.getItem("vm-light")
+      .then((saved) => alive.current && toggle(saved === "1"))
+      .catch(() => {});
+    permission()
+      .then((now) => alive.current && allow(now === "on"))
+      .catch(() => {});
     run(async () => {
       api.language = (await api.call<S["Me"]>("me")).language;
       // Not worth an error message: the next start tries again.
@@ -190,6 +210,7 @@ export default function Live({
               go(i);
               search("");
             },
+            i === tab,
             i === tab,
           )}
         </View>
@@ -489,6 +510,7 @@ export default function Live({
                             : [...filters, key],
                         ),
                       filters.includes(key),
+                      filters.includes(key),
                     )}
                   </View>
                 ))}
@@ -655,11 +677,23 @@ export default function Live({
               ).language;
             }),
           )}
-          {b(l("Görünüm", "Appearance"), () => toggle(!light))}
-          {b(l("Bildirimleri aç", "Enable notifications"), () =>
-            run(async () => {
-              if (!(await register(api, true))) await Linking.openSettings();
-            }, false),
+          {b(l("Görünüm", "Appearance"), () => {
+            toggle(!light);
+            Storage.setItem("vm-light", light ? "0" : "1").catch(() => {});
+          })}
+          {b(
+            notify
+              ? l("✓ Bildirimler açık", "✓ Notifications are on")
+              : l("Bildirimleri aç", "Enable notifications"),
+            () =>
+              run(async () => {
+                // iOS asks only once; after a refusal the switch is in Settings.
+                const before = await permission();
+                const on = await register(api, true);
+                allow(on);
+                if (on ? before === "on" : before === "settings")
+                  await Linking.openSettings();
+              }, false),
           )}
           <AlertSettings
             light={light}
@@ -681,7 +715,7 @@ export default function Live({
             }),
           )}
           {b(
-            (prefs.solutions ? "✓ " : "") +
+            (prefs.solutions ? "✓ " : "○ ") +
               l("Takip ettiğim çözümler", "Tracked solutions"),
             () => update({ solutions: !prefs.solutions }),
           )}
@@ -699,7 +733,7 @@ export default function Live({
             }),
           )}
           {b(
-            (prefs.bypass ? "✓ " : "") +
+            (prefs.bypass ? "✓ " : "○ ") +
               l("Acil uyarılara izin ver", "Allow urgent"),
             () => update({ bypass: !prefs.bypass }),
           )}

@@ -18,6 +18,8 @@ export interface TrialServer {
   code: string;
   account: "a" | "b";
 }
+/** The person closed Apple's or Google's sheet, which is not a failure. */
+export const canceled = "Cancelled";
 /** iOS waits a minute for a wrong address, which looks like a frozen screen. */
 export async function reach(origin: string) {
   const abort = new AbortController();

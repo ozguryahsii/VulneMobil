@@ -43,7 +43,7 @@ name: VulneMobil iOS trial on a small iPhone with large text
 - tapOn: "Envanter"
 - takeScreenshot: access-04-inventory
 # Account A's product must not be here.
-- assertNotVisible: "demo · 4.2.1"
+- assertNotVisible: "DEMO.*4\\.2\\.1"
 - tapOn: "Uyarılar"
 - assertVisible: "Uyarı yok"
 - takeScreenshot: access-05-alerts
@@ -58,6 +58,13 @@ name: VulneMobil iOS trial on a small iPhone with large text
 - tapOn:
     text: "Don.t Allow|İzin Verme"
 - takeScreenshot: access-08-denied
+# Refusing keeps the person in the app; asking again leads to the Settings app.
+- assertVisible: "Bildirimleri aç"
+- tapOn: "Bildirimleri aç"
+- extendedWaitUntil:
+    notVisible: "Bildirimleri aç"
+    timeout: 20000
+- takeScreenshot: access-09-settings
 # The app stays usable without the permission.
 - stopApp
 - launchApp:
@@ -71,3 +78,15 @@ name: VulneMobil iOS trial on a small iPhone with large text
     timeout: 60000
 - tapOn: "Uyarılar"
 - assertVisible: "Uyarı yok"
+# Deleting account B ends its session and leads back to the entry screen.
+- tapOn: "Hesap"
+- scrollUntilVisible:
+    element: "Hesabımı sil"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Hesabımı sil"
+- takeScreenshot: access-10-delete
+- tapOn: "Kalıcı olarak sil"
+- scrollUntilVisible:
+    element: "Test hesabı B ile gir"
+    timeout: 60000

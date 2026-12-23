@@ -35,7 +35,7 @@ EXPO_PUBLIC_GOOGLE_IOS_ID=123-abc.apps.googleusercontent.com
 ```
 
 - **Apple ekip kimliği:** [developer.apple.com/account](https://developer.apple.com/account) sayfasındaki **Membership details** bölümünde, 10 karakter. Aynı hesapla **Xcode > Settings > Accounts** içinde giriş yapmış olmalısın. İmzalama sırasında macOS anahtar için sorarsa **Her Zaman İzin Ver**'i seç.
-- **Google kimliği:** [Google Cloud Console](https://console.cloud.google.com/auth/clients) içinde **Create client**, tür **iOS**, bundle ID `com.vulnemobil.deneme`. Mac ve iPhone aynı kimliği kullanır. Uygulama test durumundaysa Google hesabını **Audience > Test users** listesine ekle.
+- **Google kimliği:** [Google Cloud Console](https://console.cloud.google.com/auth/clients) içinde **Create client**, tür **iOS**, bundle ID `com.vulnemobil.deneme`. İlk açılışta **Get started** çıkarsa uygulama adını ve e-postanı gir, **External** seç. Mac ve iPhone aynı kimliği kullanır.
 
 Aynı Apple veya Google hesabıyla Mac'te ve iPhone'da girince aynı envanteri görürsün. Kimlik doğrulaması ve veriler Mac'indeki sunucuda kalır.
 

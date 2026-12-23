@@ -20,6 +20,13 @@ export async function requestPermissionsAsync() {
   await Notification.requestPermission();
   return getPermissionsAsync();
 }
+export async function permission() {
+  return Notification.permission === "denied"
+    ? "settings"
+    : Notification.permission === "granted" && localStorage.notify
+      ? "on"
+      : "ask";
+}
 export async function register(api, ask = false) {
   if (ask && Notification.permission === "default")
     await Notification.requestPermission();

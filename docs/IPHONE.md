@@ -32,25 +32,9 @@ Kendi Apple veya Google hesabınla girmek için yalnız adresi yaz, kod gerekmez
 
 Deneme sürümünde bildirimler yalnız iPhone uygulaması açıkken görünür.
 
-## Apple ile giriş
+## Apple ve Google ile giriş
 
-Ek ayar gerekmez. Ücretli takımı seçince Xcode uygulama kimliğini ve yetkiyi kendisi kaydeder.
-
-## Google ile giriş
-
-Bir kez Google'dan istemci kimliği almak gerekir. Bu kimlik gizli değildir ve istemci parolası yoktur.
-
-1. [Google Auth Platform](https://console.developers.google.com/auth/clients)'u aç, bir proje seç veya oluştur. İlk kez açıyorsan **Get started** ile uygulama adını (`VulneMobil`), e-postanı ve **External** seçeneğini gir.
-2. **Clients > Create client** de. Application type: **iOS**. Bundle ID: `com.vulnemobil.deneme`. Diğer alanları boş bırak, **Create**'e bas.
-3. Verilen **Client ID**'yi kopyala. Proje klasöründe `BURAYA` yerine yazarak çalıştır:
-
-   ```sh
-   echo 'EXPO_PUBLIC_GOOGLE_IOS_ID=BURAYA' >> .env
-   ```
-
-4. `scripts/mac.sh` ve `scripts/iphone.sh` komutlarını yeniden çalıştır. Google düğmesi görünür.
-
-`VM_BUNDLE_ID` kullanıyorsan 2. adımda o kimliği yaz.
+iPhone'da Apple düğmesi ek ayar istemez, Xcode'da ücretli takımı seçmek yeterlidir. Google düğmesi için `.env` dosyasında Google kimliği gerekir. Adımlar [Mac belgesinde](MAC.md#apple-ve-google-ile-giriş), iki uygulama aynı dosyayı okur. `.env` değişince iki komutu da yeniden çalıştır.
 
 ## Seçenekler
 
