@@ -3366,10 +3366,12 @@ export interface paths {
                     severity?: string;
                     priority?: string;
                     kev?: boolean;
+                    /** @description true: exploitation is confirmed by CISA KEV or by the vendor. false: no confirmation is known, which does not mean that the vulnerability cannot be exploited. Added in 1.8.0. */
+                    exploited?: boolean;
                     fixStatus?: string;
                     bookmarked?: boolean;
                     since?: string;
-                    /** @description personal orders open affected, possible and general records before pagination. Within each group use priority, then publication date and CVE ID. */
+                    /** @description personal orders open affected, possible and general records before pagination. Within each group use priority, then publication date and CVE ID. published, modified, cve and score put the newest, highest number or highest score first. cve and score were added in 1.8.0. */
                     sort?: string;
                     cursor?: string;
                     limit?: number;
@@ -8315,6 +8317,10 @@ export interface components {
             id: string;
             name: string;
             vendorId: string;
+            /** @description Tells apart products that share a name. Added in 1.8.0. */
+            vendorName?: string;
+            /** @description Known records for this product. Only in search results for three or more characters. Added in 1.8.0. */
+            cveCount?: number;
         };
         Installation: {
             productId: string;
