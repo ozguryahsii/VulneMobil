@@ -4,15 +4,16 @@ import logging
 import time
 from datetime import timedelta
 
-from . import auth, db, engine, history, ingest, push
+from . import auth, db, engine, history, ingest, push, releases
 from .config import settings
 
 log = logging.getLogger("vm.jobs")
 _sender = None
+JOBS = ingest.JOBS | {"releases": releases.sync}
 
 
 def sync(source: str) -> dict:
-    result = ingest.run(source, ingest.JOBS[source])
+    result = ingest.run(source, JOBS[source])
     process()
     return result
 
@@ -72,6 +73,8 @@ SCHEDULE = {
     "sync-kev": (lambda: sync("kev"), 3600),
     "sync-epss": (lambda: sync("epss"), 6 * 3600),
     "sync-nvd": (lambda: sync("nvd"), 2 * 3600),
+    # Asks hourly and downloads once a day, so that a failed attempt is repeated soon.
+    "sync-releases": (lambda: sync("releases"), 3600),
     "sync-history": (history.step, 10),
     "cleanup": (cleanup, 900),
 }

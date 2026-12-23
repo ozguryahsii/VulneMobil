@@ -38,6 +38,7 @@ SOURCES = {
     ),
     "epss": ("FIRST EPSS", "https://www.first.org/epss/", timedelta(hours=50)),
     "nvd": ("NVD", "https://nvd.nist.gov/", timedelta(hours=26)),
+    "releases": ("endoflife.date", "https://endoflife.date/", timedelta(days=7)),
 }
 GAP = "Delta log does not reach the last sync. Run a backfill."
 FRESH = timedelta(days=7)

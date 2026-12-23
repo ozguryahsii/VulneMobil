@@ -104,6 +104,9 @@ try {
   await page.getByLabel("Ürün").fill("Örnek");
   await click("Katalogda ara");
   await click("Kullanıyorum");
+  await click("Sürüm seç ▾");
+  await shot("out/trial-versions.png");
+  await click("Sürümüm listede yok, elle gireyim");
   await page.getByLabel("Kullandığın sürüm").fill("4.2.1");
   await click("Envantere ekle");
   await page
@@ -159,7 +162,8 @@ try {
   await page.getByText("0 / 8 ortamda giderildi").waitFor();
   await shot("out/trial-plan.png");
   await click("Hepsi giderildi");
-  await page.getByLabel("Yeni sürüm", { exact: true }).fill("4.2.4");
+  await click("Sürüm seç ▾");
+  await click("4.2.4");
   await shot("out/trial-plan-version.png");
   await click("Planı tamamla");
   // The new version settles the second plan as well.

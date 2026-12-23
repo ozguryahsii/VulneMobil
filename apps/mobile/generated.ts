@@ -1854,6 +1854,195 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Versions to choose from when a product is added, newest first. A version that is not listed can still be entered by hand. Added in 1.9.0. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "source": "releases",
+                         *       "versions": [
+                         *         "8.3.2",
+                         *         "8.3.1"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ProductVersions"];
+                    };
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vendors": {
         parameters: {
             query?: never;
@@ -8321,6 +8510,14 @@ export interface components {
             vendorName?: string;
             /** @description Known records for this product. Only in search results for three or more characters. Added in 1.8.0. */
             cveCount?: number;
+        };
+        ProductVersions: {
+            /**
+             * @description releases: the published releases of the product. records: only versions that vulnerability records name, so some are missing.
+             * @enum {string}
+             */
+            source: "releases" | "records";
+            versions: string[];
         };
         Installation: {
             productId: string;

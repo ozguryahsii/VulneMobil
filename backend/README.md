@@ -1,6 +1,6 @@
 # VulneMobil sunucusu
 
-FastAPI, PostgreSQL 14+, isteğe bağlı Celery ve Redis. Sözleşme [contracts/openapi.yaml](../contracts/openapi.yaml), API 1.8.0.
+FastAPI, PostgreSQL 14+, isteğe bağlı Celery ve Redis. Sözleşme [contracts/openapi.yaml](../contracts/openapi.yaml), API 1.9.0.
 
 Mac'te denemek için bu dizinde bir şey kurman gerekmez. `scripts/mac.sh` sunucuyu PostgreSQL ile birlikte uygulamanın içine koyar.
 
@@ -28,7 +28,7 @@ uv run python -m vm.cli worker          # Redis olmadan bütün zamanlanmış i�
 | Komut (`python -m vm.cli …`) | İş |
 |---|---|
 | `migrate`, `migrate --to 0` | Şemayı kurar, geri alır. Geri alma bütün veriyi siler |
-| `sync cve`, `kev`, `epss`, `nvd` | Bir kaynağı hemen eşitler |
+| `sync cve`, `kev`, `epss`, `nvd`, `releases` | Bir kaynağı hemen eşitler |
 | `backfill ARŞİV` | Elle indirilmiş cvelistV5 arşivini tek seferde yükler. `VM_HISTORY_DIR` verilmişse gerekmez |
 | `status` | Kaynak gecikmesi, bekleyen ve başarısız işler |
 | `retry-failed` | Denemesi biten işleri yeniden kuyruğa alır |

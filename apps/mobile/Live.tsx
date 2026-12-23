@@ -2,6 +2,7 @@ import Guest from "./Guest";
 import AlertSettings from "./AlertSettings";
 import Plans, { PlanForm } from "./Plans";
 import AddForm from "./AddForm";
+import VersionPicker from "./VersionPicker";
 import CveCard, { fixLabels } from "./CveCard";
 import {
   everything,
@@ -418,7 +419,7 @@ export default function Live({
         />
       ) : adding ? (
         <AddForm
-          light={light}
+          {...{ light, api }}
           en={api.language === "en"}
           product={adding}
           close={() => begin(undefined)}
@@ -648,9 +649,14 @@ export default function Live({
       ) : edit ? (
         <>
           {t(edit.productName ?? edit.productId)}
-          {field(l("Sürüm", "Version"), edit.version ?? "", (v) =>
-            editing({ ...edit, version: v || null }),
-          )}
+          <VersionPicker
+            {...{ light, api }}
+            en={api.language === "en"}
+            productId={edit.productId}
+            label={l("Sürüm", "Version")}
+            value={edit.version ?? ""}
+            change={(v) => editing({ ...edit, version: v || null })}
+          />
           {field(l("Platform", "Platform"), edit.platform ?? "", (v) =>
             editing({ ...edit, platform: v || null }),
           )}

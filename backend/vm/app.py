@@ -1,4 +1,4 @@
-"""HTTP surface for contracts/openapi.yaml, API 1.8.0."""
+"""HTTP surface for contracts/openapi.yaml, API 1.9.0."""
 
 import hashlib
 import hmac
@@ -22,7 +22,7 @@ from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 
-from . import auth, db, demo, desktop, engine, feed, history, jobs, plans
+from . import auth, db, demo, desktop, engine, feed, history, jobs, plans, releases
 from .config import loopback, settings
 from .errors import ApiError
 from .rules import fold
@@ -549,6 +549,15 @@ def get_product(id: str, user: User):
     if not row:
         raise ApiError("not_found")
     return product(row)
+
+
+@app.get("/v1/products/{id}/versions")
+def product_versions(id: str, user: User):
+    with db.tx() as conn:
+        row = conn.execute(CATALOG + " WHERE p.id = %s", (id,)).fetchone()
+        if not row:
+            raise ApiError("not_found")
+        return releases.offered(conn, row)
 
 
 @app.get("/v1/vendors")

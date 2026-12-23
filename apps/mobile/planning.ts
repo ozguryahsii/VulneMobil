@@ -76,3 +76,14 @@ export function upgraded(done: Plan[]) {
     return true;
   });
 }
+/** Versions that begin with the typed text, or contain it when none does. */
+export function matching(versions: string[], typed: string) {
+  const wanted = typed
+    .trim()
+    .toLowerCase()
+    .replace(/^v(?=\d)/, "");
+  const by = (test: (version: string) => boolean) =>
+    versions.filter((v) => test(v.toLowerCase().replace(/^v/, "")));
+  const first = by((v) => v.startsWith(wanted));
+  return first.length ? first : by((v) => v.includes(wanted));
+}

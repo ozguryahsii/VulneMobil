@@ -4,7 +4,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Başlık | Sonuç ve kanıt |
 |---|---|
-| Kod ve API sürümü | `backend/`, API 1.8.0, 44 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
+| Kod ve API sürümü | `backend/`, API 1.9.0, 45 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
 | Kurulum, geçiş, geri alma | [backend/README.md](../backend/README.md). `migrate` ve `migrate --to 0`. Geri alma bütün veriyi siler |
 | Test adresi | Yerel: `http://127.0.0.1:8787`. Mac uygulaması sunucuyu kendisi açar. Değişken adları backend/README.md içinde |
 | Misafir ve iki hesapla izolasyon | Geçti. Bir hesabın diğerine ait kayıtları okuması, değiştirmesi ve silmesi reddedildi. Misafir yanıtında kişisel eşleşme yok. Aynı ayrım iki uygulamanın ekranlarından da denendi |
@@ -85,6 +85,16 @@ Veritabanı geçişi `002_plans`. Örnek verili demo sürümünde plan ekranı y
 - **Ürün ekleme:** Önce sürüm sorulur. Katalog `vendorName` ve `cveCount` döndürür, çünkü aynı adı taşıyan ürünler var. Örneğin gerçek kayıtlarda beş ayrı "PHP" çıkıyor.
 
 Uygulamadan önce sunucu güncellenmeli. Eski sunucu yeni iki sıralamayı reddeder ve istismar filtresini yok sayar.
+
+## API 1.9.0 · Sürüm listesi
+
+- **Uygulama:** Sürüm sorulan her yerde (ürün ekleme, envanter düzenleme, plan) açılır liste çıkar. Yazdıkça daralır. Altındaki **Sürümüm listede yok, elle gireyim** her zaman durur. Liste alınamazsa alan doğrudan açılır.
+- **Uç nokta:** `GET /v1/products/{id}/versions`, en yeni sürüm üstte. `source` listenin nereden geldiğini söyler.
+- **`releases`:** 372 yaygın ürünün yayımlanmış sürümleri (gerçek CVE arşivinde 248'i bir ürün adıyla eşleşti), [endoflife.date](https://endoflife.date) verisinden (MIT lisansı). Sunucu iki arşivi (toplam 1,8 MB) günde bir GitHub'dan bütün olarak indirir. Hangi ürünün seçildiği hiçbir istekte yer almaz. Ürün, üretici ve ad birlikte uyuşursa eşleşir.
+- **`records`:** Diğer ürünlerde CVE kayıtlarında geçen sürümler. Bu liste eksik olabilir, uygulama bunu yazar. Kayıtlarında sürüm geçmeyen ürünlerde liste boştur, sürüm elle yazılır.
+- **NVD ürün kataloğu** seçilmedi: istek sınırı var ve her ürün için ayrı sorgu gerekir.
+
+Eski sunucuda uygulama elle girişle çalışır.
 
 ## Açık noktalar
 
