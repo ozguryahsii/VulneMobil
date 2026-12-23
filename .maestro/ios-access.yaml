@@ -7,6 +7,16 @@ name: VulneMobil iOS trial on a small iPhone with large text
       notifications: unset
 - takeScreenshot: access-01-entry
 - scrollUntilVisible:
+    element: "Gizlilik ve kullanım koşulları"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Gizlilik ve kullanım koşulları"
+- extendedWaitUntil:
+    visible: "TASLAK.*"
+    timeout: 20000
+- takeScreenshot: access-01-legal
+- tapOn: "‹ Geri"
+- scrollUntilVisible:
     element: "Mac adresi"
     centerElement: true
     timeout: 60000

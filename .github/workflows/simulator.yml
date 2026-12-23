@@ -51,7 +51,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/build/Build/Products/Release-iphonesimulator/VulneMobil.app
-          key: iphone-${{ matrix.flavor }}-${{ hashFiles('apps/mobile/**', 'contracts/**', 'assets/**') }}
+          key: iphone-${{ matrix.flavor }}-${{ hashFiles('apps/mobile/**', 'backend/vm/legal.json', 'contracts/**', 'assets/**') }}
       - name: Build isolated unsigned simulator demo
         if: steps.app.outputs.cache-hit != 'true'
         run: |
