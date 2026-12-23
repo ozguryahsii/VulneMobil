@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import React from "react";
 import {
   render,
@@ -11,6 +11,7 @@ import * as Notifications from "expo-notifications";
 import Demo from "./DemoScreen";
 import Guest from "./Guest";
 import Legal from "./Legal";
+import { Chase, Laptop } from "./scenes";
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
@@ -123,4 +124,23 @@ test("Privacy and terms open in both languages", () => {
   expect(screen.getByText("Limits of the results")).toBeTruthy();
   tap("‹ Back");
   expect(back).toHaveBeenCalled();
+});
+// iOS reads only whole points in a text origin: "48.7px" became 7 and moved the feet off
+// the screen as soon as they turned.
+test("Every part turns around a point iOS can read", () => {
+  render(
+    <>
+      <Chase />
+      <Laptop size={190} />
+    </>,
+  );
+  const layout = { nativeEvent: { layout: { width: 366.3, height: 330.4 } } };
+  for (const view of screen.UNSAFE_getAllByType(View))
+    if (view.props.onLayout) fireEvent(view, "layout", layout);
+  const origins = screen
+    .UNSAFE_getAllByType(View)
+    .map((view) => StyleSheet.flatten(view.props.style)?.transformOrigin)
+    .filter(Boolean);
+  expect(origins.filter((o) => o.includes("px"))).toHaveLength(6);
+  for (const origin of origins) expect(origin).toMatch(/^\d+(px|%) \d+(px|%)$/);
 });
