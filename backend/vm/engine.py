@@ -143,13 +143,47 @@ def unit_changed(conn, unit: dict, at: datetime, created: bool, moved: bool = Fa
     evaluate_unit(conn, unit, cves, at, moved)
     ids = [c["cve_id"] for c in cves]
     alerted(conn, unit["user_id"], ids, at, set() if created else {"edit"})
+    acknowledge(conn, unit["user_id"], ids)
+
+
+def acknowledge(conn, user_id, cve_ids: list[str]) -> None:
+    """What is already known counts as seen. Only a later rise in risk is news."""
     conn.execute(
         "INSERT INTO exposure (user_id, cve_id, peak)"
         " SELECT user_id, cve_id, max(priority) FROM findings"
         " WHERE user_id = %s AND cve_id = ANY(%s) AND priority > 0 GROUP BY user_id, cve_id"
         " ON CONFLICT (user_id, cve_id) DO UPDATE SET peak = greatest(exposure.peak, excluded.peak)",
-        (unit["user_id"], ids),
+        (user_id, cve_ids),
     )
+
+
+def absorb(cve_ids: list[str] | None) -> None:
+    """Silent findings for older records that arrived after the installation. None means all.
+
+    CVEs with a waiting change are left to process_changes(), which decides about alerts.
+    """
+    if cve_ids is not None and not cve_ids:
+        return
+    with db.tx() as conn:
+        rows = conn.execute(
+            "SELECT i.id, i.user_id, array_agg(DISTINCT v.cve_id) AS cves FROM inventory i"
+            " JOIN coverage v USING (product_id)"
+            " WHERE (%(ids)s::text[] IS NULL OR v.cve_id = ANY(%(ids)s)) AND NOT EXISTS"
+            " (SELECT FROM cve_changes h WHERE h.cve_id = v.cve_id AND h.processed_at IS NULL)"
+            " GROUP BY i.id",
+            {"ids": cve_ids},
+        ).fetchall()
+    for r in rows:
+        with db.tx() as conn:
+            at = lock_user(conn, r["user_id"])
+            unit = conn.execute("SELECT * FROM inventory WHERE id = %s", (r["id"],)).fetchone()
+            if at is None or not unit:
+                continue
+            cves = conn.execute(
+                f"SELECT {CVE_FIELDS} FROM cves WHERE cve_id = ANY(%s)", (r["cves"],)
+            ).fetchall()
+            evaluate_unit(conn, unit, cves, at)
+            acknowledge(conn, r["user_id"], r["cves"])
 
 
 def alerted(conn, user_id, cve_ids: list[str], at: datetime, kinds: set[str]) -> None:

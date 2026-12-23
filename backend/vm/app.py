@@ -20,7 +20,7 @@ from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 
-from . import auth, db, demo, desktop, engine, feed, jobs
+from . import auth, db, demo, desktop, engine, feed, history, jobs
 from .config import loopback, settings
 from .errors import ApiError
 from .rules import fold
@@ -299,7 +299,9 @@ def listing(conn, sql: str, args: dict, cursor, limit: int, scope: str, columns,
                     feed.moment(last[i])
                     if name.endswith("_at")
                     else uuid.UUID(last[i])
-                    if name == "id" and scope not in ("products", "vendors")
+                    if name == "id" and scope not in ("products", "vendors", "matches")
+                    else int(last[i])
+                    if name in ("other", "rare")
                     else last[i]
                 )
         except (ValueError, AttributeError, TypeError) as error:
@@ -476,6 +478,21 @@ def product(row: dict) -> dict:
 @app.get("/v1/products")
 def products(user: User, q: Search = "", cursor: Cursor = None, limit: Limit = 30):
     with db.tx() as conn:
+        if len(fold(q)) > 2:
+            # Among some 100,000 names the exact one comes first, then those with most CVEs.
+            return listing(
+                conn,
+                "SELECT * FROM (SELECT p.*, (p.search <> v.search || ' ' || %(name)s)::int AS other,"
+                " -(SELECT count(*) FROM coverage c WHERE c.product_id = p.id) AS rare"
+                " FROM products p JOIN vendors v ON v.id = p.vendor_id"
+                " WHERE p.search LIKE %(q)s) AS found WHERE true",
+                {"q": feed.like(q), "name": fold(q)},
+                cursor,
+                limit,
+                "matches",
+                [("other", "other"), ("rare", "rare"), ("id", "id")],
+                product,
+            )
         return listing(
             conn,
             "SELECT * FROM products WHERE search LIKE %(q)s",
@@ -1104,6 +1121,20 @@ def trial_identity(body: Trial):
     from . import fake
 
     return {"idToken": fake.issue("apple", f"demo-{body.account}", body.nonce)}
+
+
+class TrialStatus(Body):
+    code: Annotated[str, Field(max_length=40)]
+
+
+@app.post("/trial/status")
+def trial_status(body: TrialStatus):
+    """How far the older CVEs are loaded. Shown in the menu of the Mac trial app."""
+    paired(body.code)
+    state = history.progress()
+    done = state.get("phase") in ("scores", "done")
+    share = state["index"] / max(state["total"], 1) if state.get("total") else 0
+    return {"started": bool(state), "percent": 100 if done else int(share * 100)}
 
 
 class TrialStep(Body):

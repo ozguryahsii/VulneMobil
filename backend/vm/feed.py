@@ -133,6 +133,11 @@ def _remediation(c: dict, lang: str) -> dict:
 def render(conn, rows: list[dict], lang: str, at: datetime, user_id=None) -> list[dict]:
     """user_id=None renders the guest view, where matches stay empty by construction."""
     ids = [c["cve_id"] for c in rows]
+    likely = {
+        r["cve_id"]: r["score"]
+        for r in conn.execute("SELECT * FROM epss WHERE cve_id = ANY(%s)", (ids,))
+    }
+    rows = [c | {"epss": likely.get(c["cve_id"])} for c in rows]
     coverage: dict[str, list] = {}
     for r in conn.execute(
         "SELECT v.*, p.name FROM coverage v JOIN products p ON p.id = v.product_id"
@@ -177,7 +182,7 @@ def render(conn, rows: list[dict], lang: str, at: datetime, user_id=None) -> lis
                 # Clients show the first entry, so the deciding score leads.
                 "cvss": sorted(c["cvss"] + c["nvd_cvss"], key=lambda s: -s["score"]),
                 "epss": c["epss"],
-                "epssAt": c["epss_at"],
+                "epssAt": state["epss"]["cursor"]["date"] if c["epss"] is not None else None,
                 "kev": c["kev"],
                 "sources": _sources(c, state),
                 "remediation": _remediation(c, lang),
@@ -212,13 +217,13 @@ def _sources(c: dict, state: dict) -> list[dict]:
                 "available": state["kev"]["available"] if kev else True,
             }
         )
-    if c["epss"] is not None and "epss" in state:
+    if c["epss"] is not None:
         out.append(
             {
                 "id": "epss",
                 "title": "FIRST EPSS",
                 "url": state["epss"]["url"],
-                "checkedAt": c["epss_at"],
+                "checkedAt": state["epss"]["cursor"]["date"],
                 "available": state["epss"]["available"],
             }
         )

@@ -10,7 +10,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 | Misafir ve iki hesapla izolasyon | Geçti. Bir hesabın diğerine ait kayıtları okuması, değiştirmesi ve silmesi reddedildi. Misafir yanıtında kişisel eşleşme yok. Aynı ayrım iki uygulamanın ekranlarından da denendi |
 | Apple, Google, masaüstü, oturum yenileme | İmza, issuer, audience, süre, nonce ve tek kullanım denetimleri taklit sağlayıcıyla geçti. Kullanılmış yenileme anahtarı oturumu kapatır. Gerçek sağlayıcı denenmedi |
 | Çıkış, cihaz iptali, silme | Geçti. Silme için yeni kimlik kanıtı şart. Telefon hesap değiştirince eski hesabın cihaz kaydı kalkar |
-| CVE kaynakları | cvelistV5 ve CISA KEV gerçek veriyle çalıştı: 3.949 CVE, 1.863 KEV kaydı. EPSS ve NVD yalnız örnek dosyayla sınandı. İlk eşitleme ve eski kayıtlar uyarı üretmez. Kesinti, bozuk kayıt, eski kopya ve geri çekilme testleri geçti |
+| CVE kaynakları | cvelistV5 ve CISA KEV gerçek veriyle çalıştı: 1999'dan bugüne 433.281 CVE, 1.863 KEV kaydı. Geçmiş arka planda, kesilirse kaldığı yerden yüklenir. EPSS ve NVD yalnız örnek dosyayla sınandı. İlk eşitleme ve eski kayıtlar uyarı üretmez. Kesinti, bozuk kayıt, eski kopya ve geri çekilme testleri geçti |
 | Eşik, istismar, doğrulama, tekilleştirme | Geçti. Eşzamanlı işleme, yeniden teslim, birden çok kurulum ve kural aynı olayda tek uyarı verir. Kapalı, özet, sessiz saat ve erteleme sınandı |
 | APNs ve Mac bildirimleri | APNs isteği, hata yanıtları ve yeniden denemeler taklit sunucuyla geçti, gerçek gönderim yok. Mac uygulaması uyarıları sunucudan alıyor, bildirimin ekranda görünmesi elle denenmedi |
 | Yedekten dönüş, başarısız işler | Geçti. Döküm alma, geri yükleme, şemayı geri alma ve başarısız işi yeniden deneme |
@@ -19,7 +19,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Kontrol | Sonuç |
 |---|---|
-| `backend`: `uv run pytest`, `ruff` | 111 test geçti. Önceki 109 test [GitHub üzerinde de geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
+| `backend`: `uv run pytest`, `ruff` | 117 test geçti. Önceki 109 test [GitHub üzerinde de geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
 | `backend/tests/celery_check.py` | Celery ve Redis zamanlaması bir değişikliği işledi |
 | `scripts/check-trial.sh` | Sözleşmenin 14 okuma denetimi ve iPhone ekranları, paketlenen gerçek sunucuya karşı geçti. Ekranlar Jest ile çalıştı, telefonda değil |
 | `scripts/iphone.sh` ve gerçek iPhone derlemesi | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51193386076). iOS cihaz SDK'sı ile arm64 olarak, imzasız derlendi. İmzalama ve fiziksel telefona kurulum denenmedi |
@@ -27,6 +27,13 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 | iPhone simülatörü, örnek veriyle | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51180396278). `.maestro/ios-demo.yaml` baştan sona çalıştı |
 | `apps/macos/trial.mjs` | [Intel ve Apple Silicon üzerinde macOS 15 ile geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104864). `scripts/mac.sh` ile derlenen uygulama kendi sunucusuyla açıldı. Misafir akışı, ürün ekleme, yeni CVE, istismar, tek yama uyarısı, iki hesap ayrımı ve yeniden açılışta kalıcılık denendi. Kapanınca sunucu da durdu. Dış kaynaklar bu testte kapalıydı |
 | `npm run format`, `check`, `test:ios`, masaüstü arayüz testleri | 38, 3 ve 3 test geçti |
+
+## Tam geçmişle ölçülenler
+
+- Apache HTTP Server 2.4.49 eklenince 87 etkileyen, 54 olası kayıt 0,05 saniyede geldi. Akış ve arama sorguları 0,07 saniyenin altında kaldı.
+- Ürün araması tam adı öne alır, sonra en çok kaydı olanları sıralar.
+- 433.281 kaydın 176.083'ünde kaynak puanı yok, çoğu 2023 ve öncesi. NVD tamamlayacak. Bu adım yalnız örnek veriyle sınandı, NVD'ye buradan erişilemiyor.
+- [Paylaşılan sunucu ayarları ve ölçümler](../backend/README.md#başka-uygulamalarla-paylaşılan-sunucu). Docker ile burada açıldı, süreçler zorla kapatılıp yeniden başlatıldı. Hiçbir sunucuya kurulmadı.
 
 ## İstemcilerde değişenler
 

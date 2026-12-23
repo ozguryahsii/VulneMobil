@@ -19,6 +19,7 @@ def test_every_contract_operation_exists():
         ("get", "/healthz"),
         ("post", "/trial/identity"),
         ("post", "/trial/step"),
+        ("post", "/trial/status"),
     }
 
 
@@ -127,6 +128,16 @@ def test_catalog(ann, seeded):
     assert ann("GET", "products?q=bulut")["items"][0]["id"] == "demo"
     assert ann("GET", "vendors?q=ornek")["items"][0]["id"] == vendor(ann)
     assert ann("GET", "products?q=nothing")["items"] == []
+    with db.tx() as conn:
+        names = ["Acme Gate Plugin", "Gate", "Gateway"]
+        item = {"source_id": "t", "platform": None, "default_status": None, "versions": []}
+        record = demo.record(demo.FIRST, db.now(conn))
+        record["coverage"] = [item | {"vendor": "Acme", "product": n} for n in names]
+        ingest.store(conn, record)
+    first = ann("GET", "products?q=gate&limit=1")
+    assert first["items"][0]["name"] == "Gate"  # the exact name leads
+    rest = ann("GET", "products?q=gate&cursor=" + first["nextCursor"])["items"]
+    assert [p["name"] for p in rest] == ["Acme Gate Plugin", "Gateway"]
     ann("GET", "products/none", expect=404)
     assert ann("GET", "sources/status")["items"][0]["available"] is True
 

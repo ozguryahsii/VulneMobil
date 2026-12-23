@@ -45,6 +45,9 @@ class Settings:
         default_factory=lambda: _list("VM_PUSH_TEST_DEVICES")
     )
     bootstrap_hours: int = field(default_factory=lambda: int(_get("VM_BOOTSTRAP_HOURS", "24")))
+    # The full CVE history is loaded only when a working directory is given.
+    history_dir: str = field(default_factory=lambda: _get("VM_HISTORY_DIR"))
+    history_seconds: float = field(default_factory=lambda: float(_get("VM_HISTORY_SECONDS", "2")))
     nvd_key_file: str = field(default_factory=lambda: _get("VM_NVD_API_KEY_FILE"))
 
     def check(self) -> "Settings":

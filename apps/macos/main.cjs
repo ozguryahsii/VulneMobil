@@ -79,6 +79,24 @@ async function begin(lan) {
     },
   });
   endpoint = local.origin;
+  watchHistory(local);
+}
+/** The menu tells how much of the older vulnerabilities is loaded. */
+async function watchHistory(own) {
+  while (local === own) {
+    const { started, percent } = await trialPost("status", {}).catch(
+      () => ({}),
+    );
+    const show = (id, visible) => {
+      const item = Menu.getApplicationMenu()?.getMenuItemById(id);
+      if (item) item.visible = visible;
+    };
+    // A label cannot change after the menu is built, so one entry stands for each tenth.
+    const tenth = Math.floor((percent ?? 0) / 10);
+    for (let i = 0; i <= 10; i++) show("history" + i, !!started && i === tenth);
+    if (percent === 100) return;
+    await delay(15000);
+  }
 }
 async function trialPost(path, body) {
   if (!local) throw Error("Trial server is not running");
@@ -159,6 +177,16 @@ function menu() {
             },
           },
           { label: "Adresi ve kodu göster", click: access },
+          { type: "separator" },
+          ...Array.from({ length: 11 }, (_, i) => ({
+            id: "history" + i,
+            label:
+              i === 10
+                ? "Eski güvenlik açıkları yüklendi"
+                : `Eski güvenlik açıkları yükleniyor: %${i * 10}`,
+            enabled: false,
+            visible: false,
+          })),
           { type: "separator" },
           {
             label: "Sunucu kayıtlarını aç",

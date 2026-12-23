@@ -10,7 +10,7 @@ scripts/mac.sh
 
 Uygulama derlenir, `~/Applications/VulneMobil Deneme.app` olarak kurulur ve açılır. Sunucu ve veritabanı uygulamanın içindedir, uygulamayla birlikte açılır ve kapanır. İnternete açılmaz, başka bir yere kurulum yapmaz.
 
-1. İlk açılışta son üç günün CVE kayıtları ile CISA'nın aktif istismar listesi iner. Yaklaşık bir dakika sonra **Ara** veya **Yenile** ile akış dolar.
+1. İlk açılışta son üç günün CVE kayıtları ile CISA'nın aktif istismar listesi iner. Yaklaşık bir dakika sonra **Ara** veya **Yenile** ile akış dolar. Ardından 1999'dan bugüne bütün eski kayıtlar arka planda yüklenir. Bu bir kez olur, 710 MB indirir ve uygulama açıkken yaklaşık yarım saat sürer. Uygulamayı kapatırsan sonraki açılışta kaldığı yerden devam eder. İlerlemeyi **Deneme** menüsünde görürsün. Bitmeden eklediğin ürünün eski açıkları sonradan kendiliğinden gelir, bunlar için bildirim gelmez. Yükleme sırasında 5 GB boş alan gerekir, bitince yaklaşık 1,5 GB kalır.
 2. **Test hesabı A** ve **B** ile gir. İkisinin envanteri, uyarıları ve tercihleri ayrıdır. Apple ve Google ile giriş için aşağıdaki ayarı bir kez yap.
 3. Hesap sekmesinden **Bildirimleri aç**'ı seç.
 4. Envanter'de **Örnek** ürününü arayıp ekle, sürümünü `4.2.1` yap. Üst menüdeki **Deneme** ile olayları sırayla dene:
