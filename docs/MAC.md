@@ -2,7 +2,7 @@
 
 ## Deneme sürümü: gerçek CVE kayıtları, kendi Mac'inde çalışan sunucu
 
-Gereken tek araç Node 22 veya üstü. Proje klasöründe çalıştır:
+iPhone'la birlikte kurmak için [tek komut](IPHONE.md#kurulum-ve-güncelleme) yeter. Yalnız Mac uygulaması için Homebrew veya Node 22 gerekir. Proje klasöründe çalıştır:
 
 ```sh
 scripts/mac.sh
@@ -27,11 +27,11 @@ Olaydan sonra açık ekranı **Yenile** ile güncelle.
 
 ### Apple ve Google ile giriş
 
-Proje klasöründeki `.env` dosyasına aşağıdaki satırları yaz, sonra `scripts/mac.sh` ve `scripts/iphone.sh` komutlarını yeniden çalıştır. Hangisi eksikse yalnız onun düğmesi görünmez. Bu iki değer gizli değildir, yine de `.env` GitHub'a gönderilmez.
+Apple ekibi Xcode'daki hesabından kendiliğinden bulunur. Google için proje klasöründeki `.env` dosyasına ilk satırı yaz, sonra `scripts/ios-xcode.sh` komutunu yeniden çalıştır. İkinci satır yalnız başka bir Apple ekibi kullanmak istersen gerekir. Bu iki değer gizli değildir, yine de `.env` GitHub'a gönderilmez.
 
 ```sh
-VM_APPLE_TEAM_ID=ABCDE12345
 EXPO_PUBLIC_GOOGLE_IOS_ID=123-abc.apps.googleusercontent.com
+VM_APPLE_TEAM_ID=ABCDE12345
 ```
 
 - **Apple ekip kimliği:** [developer.apple.com/account](https://developer.apple.com/account) sayfasındaki **Membership details** bölümünde, 10 karakter. Aynı hesapla **Xcode > Settings > Accounts** içinde giriş yapmış olmalısın. İmzalama sırasında macOS anahtar için sorarsa **Her Zaman İzin Ver**'i seç.

@@ -7,7 +7,7 @@ Kullandığın ürünlerin güvenlik açıklarını, önceliklerini ve doğrulan
 | Cihaz | Komut | Ayrıntı |
 |---|---|---|
 | Mac | `scripts/mac.sh` | [Mac belgesi](docs/MAC.md). Sunucu uygulamanın içinde çalışır, gerçek CVE kayıtlarını indirir |
-| iPhone | `scripts/iphone.sh` | [iPhone belgesi](docs/IPHONE.md). Mac'teki sunucuya bağlanır |
+| iPhone ve Mac birlikte | `scripts/ios-xcode.sh` | [iPhone belgesi](docs/IPHONE.md). Kabloyla bağlı telefona kurar, telefon Mac'teki sunucuya bağlanır |
 
 **Deneme sürümü.** Seçilmiş bir sunucu yok, Apple ve Google girişi ile APNs gerçek hesaplarla denenmedi. Demo kipi kurgusal verilerle çalışır. Gerçek envanter veya gizli anahtar girmeyin.
 

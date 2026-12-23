@@ -1,57 +1,63 @@
 #!/bin/bash
-# Prepares the trial iPhone app and opens it in Xcode. Run on a Mac.
+# Builds the trial iPhone app and installs it on the phone on the cable. Run on a Mac.
+# scripts/ios-xcode.sh does this and installs the Mac app too.
 #   scripts/iphone.sh             connects to the VulneMobil server on your Mac
 #   scripts/iphone.sh --demo      sample data only, no server needed
+#   scripts/iphone.sh --xcode     opens the project in Xcode instead of installing
+#   scripts/iphone.sh --no-open   only prepares the project
 #   VM_PAID_TEAM=0                for a free Apple ID: no Sign in with Apple, no push
 # Reads EXPO_PUBLIC_GOOGLE_IOS_ID, VM_APPLE_TEAM_ID and VM_BUNDLE_ID from the
 # environment or from .env in the project folder (see .env.example).
 set -euo pipefail
+. "$(dirname "$0")/setup.sh"
 mode=api
-open_xcode=1
+action=install
 for arg in "$@"; do
   case "$arg" in
     --demo) mode=mock ;;
-    --no-open) open_xcode= ;;
-    *) echo "Bilinmeyen seçenek: $arg" >&2; exit 2 ;;
+    --xcode) action=open ;;
+    --no-open) action=prepare ;;
+    *) stop "Bilinmeyen seçenek: $arg" ;;
   esac
 done
-stop() { echo "✗ $1" >&2; exit 1; }
 [ "$(uname)" = Darwin ] || stop "Bu komut yalnız Mac'te çalışır."
-xcodebuild -version >/dev/null 2>&1 || stop "Xcode hazır değil. Xcode'u bir kez aç, sonra şunu çalıştır: sudo xcode-select -s /Applications/Xcode.app"
-xcrun --sdk iphoneos --show-sdk-version >/dev/null 2>&1 || stop "iOS bileşeni eksik. Xcode > Settings > Components bölümünden iOS'u indir."
-command -v node >/dev/null || stop "Node bulunamadı. Şunu çalıştır: brew install node@24"
-[ "$(node -p 'process.versions.node.split(".")[0]')" -ge 20 ] || stop "Node 20 veya üstü gerekli. Şu an: $(node -v)"
-command -v pod >/dev/null || stop "CocoaPods bulunamadı. Şunu çalıştır: brew install cocoapods"
+find_tools node pod
+find_xcode
+find_team
+if [ "$action" = install ]; then
+  [ -n "$team" ] || stop "Apple hesabı bulunamadı. Xcode > Settings > Accounts içinde + ile Apple hesabını ekle, sonra bu betiği yeniden çalıştır."
+  find_phone
+fi
 
 export LANG=en_US.UTF-8
 export EXPO_PUBLIC_TRIAL=1 EXPO_PUBLIC_MODE=$mode EXPO_NO_TELEMETRY=1
-cd "$(dirname "$0")/../apps/mobile"
-for key in EXPO_PUBLIC_GOOGLE_IOS_ID VM_APPLE_TEAM_ID VM_BUNDLE_ID; do
-  value=${!key:-}
-  if [ -z "$value" ] && [ -f ../../.env ]; then
-    value=$(/usr/bin/sed -n "s/^[[:space:]]*$key[[:space:]]*=[[:space:]]*//p" ../../.env | tail -1 | tr -d "\"' \t\r")
-  fi
-  export "$key=$value"
-done
+cd "$root/apps/mobile"
+EXPO_PUBLIC_GOOGLE_IOS_ID=$(setting EXPO_PUBLIC_GOOGLE_IOS_ID)
+VM_BUNDLE_ID=$(setting VM_BUNDLE_ID)
+VM_BUNDLE_ID=${VM_BUNDLE_ID:-com.vulnemobil.deneme}
+VM_APPLE_TEAM_ID=$team
 [[ -z "$EXPO_PUBLIC_GOOGLE_IOS_ID" || "$EXPO_PUBLIC_GOOGLE_IOS_ID" =~ ^[0-9A-Za-z-]+\.apps\.googleusercontent\.com$ ]] || stop "EXPO_PUBLIC_GOOGLE_IOS_ID .apps.googleusercontent.com ile bitmeli."
-[[ -z "$VM_APPLE_TEAM_ID" || "$VM_APPLE_TEAM_ID" =~ ^[0-9A-Z]{10}$ ]] || stop "VM_APPLE_TEAM_ID 10 harf ve rakamdan oluşmalı."
-[[ -z "$VM_BUNDLE_ID" || "$VM_BUNDLE_ID" =~ ^[0-9A-Za-z.-]+$ ]] || stop "VM_BUNDLE_ID geçersiz."
+[[ "$VM_BUNDLE_ID" =~ ^[0-9A-Za-z.-]+$ ]] || stop "VM_BUNDLE_ID geçersiz."
+# A free Apple ID cannot sign Sign in with Apple.
+[ "$team_kind" != free ] || VM_PAID_TEAM=0
+VM_PAID_TEAM=${VM_PAID_TEAM:-1}
 apple=1
-[ "${VM_PAID_TEAM:-1}" != 0 ] || apple=
-export EXPO_PUBLIC_APPLE_SIGNIN=$apple
-echo "1/3 Bağımlılıklar kuruluyor"
+[ "$VM_PAID_TEAM" != 0 ] || apple=
+export EXPO_PUBLIC_GOOGLE_IOS_ID VM_APPLE_TEAM_ID VM_BUNDLE_ID VM_PAID_TEAM EXPO_PUBLIC_APPLE_SIGNIN=$apple
+echo "1/4 Bağımlılıklar kuruluyor"
 npm ci --no-audit --no-fund
-echo "2/3 Xcode projesi oluşturuluyor"
+echo "2/4 Xcode projesi oluşturuluyor"
 # --clean regenerates ios/, which is generated and git-ignored. Prebuild also
 # adds run scripts to package.json, so that file is put back afterwards.
 saved=$(mktemp)
 cp package.json "$saved"
 trap 'cp "$saved" package.json' EXIT
 npx expo prebuild --clean --platform ios --no-install
+cp "$saved" package.json
 # Release embeds the JavaScript, so the app also works without the cable.
 scheme=ios/VulneMobil.xcodeproj/xcshareddata/xcschemes/VulneMobil.xcscheme
 /usr/bin/sed -i '' '/<LaunchAction/,/>/s/"Debug"/"Release"/' "$scheme"
-echo "3/3 iOS kitaplıkları indiriliyor"
+echo "3/4 iOS kitaplıkları indiriliyor"
 (cd ios && pod install)
 # Xcode does not see this shell's environment, so the bundle step reads it here.
 cat > ios/.xcode.env.local <<ENV
@@ -65,5 +71,59 @@ export EXTRA_PACKAGER_ARGS=--reset-cache
 ENV
 echo
 echo "Apple ile giriş: $([ -n "$apple" ] && echo açık || echo kapalı). Google ile giriş: $([ -n "$EXPO_PUBLIC_GOOGLE_IOS_ID" ] && echo açık || echo "kapalı, istemci kimliği girilmedi")."
-echo "✓ Hazır. Xcode'da: Signing & Capabilities > Team seç, üstten iPhone'unu seç, ▶ düğmesine bas."
-[ -z "$open_xcode" ] || open ios/VulneMobil.xcworkspace
+if [ "$action" != install ]; then
+  echo "✓ Hazır. Xcode'da: Signing & Capabilities > Team seç, üstten iPhone'unu seç, ▶ düğmesine bas."
+  [ "$action" != open ] || open ios/VulneMobil.xcworkspace
+  exit
+fi
+
+echo "4/4 Derleniyor ve telefona yükleniyor. İlk sefer uzun sürer. macOS anahtar için sorarsa Her Zaman İzin Ver'i seç."
+# Kept outside ios/, which is regenerated, so that later builds are faster.
+build="$HOME/Library/Caches/VulneMobil/iphone"
+log="$HOME/Library/Caches/VulneMobil/iphone.log"
+mkdir -p "$build"
+(while sleep 20; do printf .; done) &
+dots=$!
+built=1
+xcodebuild -workspace ios/VulneMobil.xcworkspace -scheme VulneMobil -configuration Release \
+  -destination "id=$phone" -destination-timeout 120 -derivedDataPath "$build" -quiet \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration build >"$log" 2>&1 || built=
+kill "$dots" 2>/dev/null || true
+wait "$dots" 2>/dev/null || true
+echo
+if [ -z "$built" ]; then
+  if [ -n "$apple" ] && grep -qi "personal development team" "$log"; then
+    if [ -n "$team_next" ]; then
+      echo "Bu Apple ekibi ücretsiz. Diğer ekip deneniyor: $team_next"
+      VM_APPLE_TEAM_ID=$team_next exec "$root/scripts/iphone.sh" "$@"
+    fi
+    echo "Bu Apple ekibi ücretsiz. Apple ile giriş düğmesi olmadan yeniden deneniyor."
+    VM_PAID_TEAM=0 exec "$root/scripts/iphone.sh" "$@"
+  fi
+  grep -E "error:|errSec" "$log" | sort -u | head -15 >&2 || true
+  hint="Yukarıdaki satırları Claude'a gönder."
+  if grep -qiE "No Accounts?|Unable to log in|session has expired" "$log"; then
+    hint="Xcode > Settings > Accounts içinde Apple hesabınla yeniden giriş yap, sonra betiği çalıştır."
+  elif grep -qiE "agreement" "$log"; then
+    hint="https://developer.apple.com/account adresinde bekleyen sözleşmeyi onayla, sonra betiği çalıştır."
+  elif grep -qiE "errSecInternalComponent|User interaction is not allowed" "$log"; then
+    hint="macOS imza anahtarına izin vermedi. Betiği yeniden çalıştır, sorulunca Mac parolanı yazıp Her Zaman İzin Ver'i seç."
+  elif grep -qiE "is not installed" "$log"; then
+    hint="Xcode > Settings > Components bölümünden iOS'u indir, sonra betiği çalıştır."
+  elif grep -qiE "cannot be registered" "$log"; then
+    hint="Uygulama kimliği bu ekipte kullanılamıyor. Şunu çalıştır: echo 'VM_BUNDLE_ID=com.adin.vulnemobil' >> \"$root/.env\" sonra betiği yeniden çalıştır."
+  fi
+  stop "Derleme tamamlanmadı. $hint
+Tam kayıt: $log"
+fi
+app="$build/Build/Products/Release-iphoneos/VulneMobil.app"
+xcrun devicectl device install app --device "$phone" "$app" >"$log" 2>&1 || {
+  tail -15 "$log" >&2
+  stop "Uygulama telefona yüklenemedi. Telefonun kilidini aç, kabloyu kontrol et ve betiği yeniden çalıştır."
+}
+echo "✓ VulneMobil telefona kuruldu: $phone_name"
+xcrun devicectl device process launch --terminate-existing --device "$phone" "$VM_BUNDLE_ID" >/dev/null 2>&1 ||
+  echo "Uygulamayı telefondan aç. Güvenilmeyen Geliştirici derse: Ayarlar > Genel > VPN ve Aygıt Yönetimi, Apple hesabına dokun ve güven."
+if [ "$mode" = api ]; then
+  echo "Bağlanmak için Mac'te VulneMobil menüsünden Deneme > iPhone erişimi'ni aç. Görünen adresi ve kodu telefona yaz. İki cihaz aynı Wi-Fi ağında olsun."
+fi
