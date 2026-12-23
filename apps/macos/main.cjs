@@ -12,7 +12,12 @@ const { join } = require("node:path");
 const { pathToFileURL } = require("node:url");
 const fs = require("node:fs/promises");
 const { setTimeout: delay } = require("node:timers/promises");
-const { endpoint: fixed, trial } = require("./package.json");
+const {
+  endpoint: fixed,
+  trial,
+  google: googleId,
+  bundleId,
+} = require("./package.json");
 let endpoint = fixed;
 const entry = pathToFileURL(join(__dirname, "index.html")).href;
 let win;
@@ -52,6 +57,8 @@ async function post(path, body) {
   return r.status === 204 ? null : r.json();
 }
 const server = trial && require("./server.cjs");
+const google = trial && googleId && require("./google.cjs");
+const apple = trial && require("./apple.cjs");
 let local, account;
 const tell = (message, detail, type = "info") =>
   dialog.showMessageBox({ type, message, detail, buttons: ["Tamam"] });
@@ -60,6 +67,8 @@ async function begin(lan) {
   await server.stop();
   local = await server.start({
     lan,
+    apple: [...new Set([bundleId, "com.vulnemobil.app"])],
+    google: googleId ? [googleId] : [],
     crashed: (detail) => {
       local = null;
       tell(
@@ -217,13 +226,29 @@ app.whenReady().then(async () => {
   });
   handle("endpoint", () => endpoint);
   handle("account", (id) => {
-    if (!["a", "b"].includes(id)) throw Error("Invalid account");
+    if (id !== null && !["a", "b"].includes(id)) throw Error("Invalid account");
     account = id;
   });
+  handle("providers", () => ({
+    apple: trial ? apple.available() : true,
+    google: trial ? !!google : true,
+  }));
   handle("identity", async (provider, nonce) => {
-    if (trial) return (await trialPost("identity", { account, nonce })).idToken;
     if (!["apple", "google"].includes(provider))
       throw Error("Invalid provider");
+    if (trial) {
+      if (account)
+        return (await trialPost("identity", { account, nonce })).idToken;
+      try {
+        if (provider === "apple") return await apple.identity(nonce);
+        if (google) return await google.identity(win, googleId, nonce);
+        throw Error("Google is not configured");
+      } catch (e) {
+        if (e.message !== "Cancelled")
+          tell("Giriş tamamlanamadı", e.message, "error");
+        throw e;
+      }
+    }
     const { verificationUrl, deviceCode, userCode } = await post("start", {
       provider,
       nonce,

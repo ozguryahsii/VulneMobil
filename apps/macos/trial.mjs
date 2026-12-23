@@ -43,6 +43,55 @@ try {
   const click = (name) => page.getByText(name, { exact: true }).first().click();
   await page.getByText("Test hesabı A ile gir").waitFor();
   await page.screenshot({ path: "out/trial-welcome.png" });
+  // Google's page opens in the browser with our challenge; a stray answer is ignored.
+  if (process.env.VM_GOOGLE_CHECK) {
+    await app.evaluate(({ dialog, shell }) => {
+      const show = dialog.showMessageBox;
+      // Error notes would wait for a click; the sheet with a signal closes itself.
+      dialog.showMessageBox = (...args) =>
+        args[1]?.signal ? show(...args) : Promise.resolve({ response: 0 });
+      shell.openExternal = async (url) => void (globalThis.opened = url);
+    });
+    await click("Google ile devam et");
+    let url;
+    while (!url) {
+      await page.waitForTimeout(200);
+      url = await app.evaluate(() => globalThis.opened);
+    }
+    const sent = new URL(url),
+      back = sent.searchParams.get("redirect_uri");
+    assert.equal(sent.origin, "https://accounts.google.com");
+    assert.equal(back, "com.googleusercontent.apps.1-test:/oauth2redirect");
+    assert.ok(sent.searchParams.get("nonce").length > 30);
+    const answer = (query) =>
+      app.evaluate(
+        ({ app }, link) => app.emit("open-url", { preventDefault() {} }, link),
+        back + "?" + query,
+      );
+    await answer("state=wrong&code=stolen");
+    await page.waitForTimeout(500);
+    assert.ok(await page.locator(".entry[inert]").count());
+    await answer("error=access_denied&state=" + sent.searchParams.get("state"));
+    await page.locator(".entry:not([inert])").waitFor();
+    // The server can reach the real key lists and refuses a token nobody signed.
+    const origin = await page.evaluate(() => window.vm.endpoint());
+    const part = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
+    for (const provider of process.platform === "darwin"
+      ? ["google", "apple"]
+      : ["google"]) {
+      const r = await fetch(origin + "/v1/auth/" + provider, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          idToken: [part({ alg: "RS256", kid: "x" }), part({}), "AAAA"].join(
+            ".",
+          ),
+          nonce: "x".repeat(43),
+        }),
+      });
+      assert.equal(r.status, 401, provider);
+    }
+  }
   await click("Misafir olarak göz at");
   await page.getByText("CVE-2099-1001").waitFor();
   await click("Kişiselleştirmek için giriş yap");

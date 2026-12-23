@@ -10,13 +10,15 @@ const data = join(app.getPath("userData"), "server");
 let child;
 
 /** Resolves with { origin, addresses, code } once the API answers. */
-function start({ lan, crashed }) {
+function start({ lan, apple, google, crashed }) {
   const own = spawn(
     join(root, "python/bin/python3.13"),
     [
       ...["-m", "vm.local", "--data", data],
       ...["--postgres", join(root, "postgres/native")],
       ...(lan ? ["--lan"] : []),
+      ...apple.flatMap((id) => ["--apple", id]),
+      ...google.flatMap((id) => ["--google", id]),
       ...(process.env.VM_TRIAL_OFFLINE === "1" ? ["--offline"] : []),
     ],
     {

@@ -123,6 +123,8 @@ def main() -> None:
     parser.add_argument("--postgres", type=Path, required=True, help="directory with bin/")
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--lan", action="store_true", help="allow phones on the same network")
+    parser.add_argument("--apple", action="append", default=[], metavar="BUNDLE_ID")
+    parser.add_argument("--google", action="append", default=[], metavar="CLIENT_ID")
     parser.add_argument("--offline", action="store_true", help="do not contact the CVE sources")
     args = parser.parse_args()
     args.data = args.data.resolve()
@@ -148,6 +150,8 @@ def main() -> None:
                 database_url=url,
                 origin=f"http://{hosts[0]}:{port}",
                 fake_identity=True,
+                apple_audiences=tuple(args.apple),
+                google_audiences=tuple(args.google),
                 pairing_code=pairing(args.data / "pairing"),
                 push="off",
                 bootstrap_hours=72,

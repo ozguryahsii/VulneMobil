@@ -48,10 +48,21 @@ def audiences(provider: str) -> list[str]:
     return [*s.google_audiences, *filter(None, [s.google_web_id])]
 
 
+def synthetic(provider: str, token: str) -> bool:
+    """Only picks which key and audience the token must pass. It proves nothing by itself."""
+    from . import fake
+
+    try:
+        claims = jwt.decode(token, options={"verify_signature": False})
+    except jwt.PyJWTError as error:
+        raise ApiError("invalid_identity") from error
+    return claims.get("aud") == fake.audience(provider)
+
+
 def verify_identity(provider: str, token: str, nonce: str) -> str:
     """Returns the stable subject. Checks signature, issuer, audience, age and nonce."""
     rules = PROVIDERS[provider]
-    if settings().fake_identity:
+    if settings().fake_identity and (not audiences(provider) or synthetic(provider, token)):
         from . import fake
 
         key, allowed, algorithms = fake.public_key(), [fake.audience(provider)], ["RS256"]
@@ -60,7 +71,15 @@ def verify_identity(provider: str, token: str, nonce: str) -> str:
         if not allowed:
             raise ApiError("provider_not_configured")
         client = _keys.setdefault(
-            provider, jwt.PyJWKClient(rules["keys"], cache_keys=True, lifespan=3600, timeout=10)
+            provider,
+            jwt.PyJWKClient(
+                rules["keys"],
+                cache_keys=True,
+                lifespan=3600,
+                timeout=10,
+                # Python inside the Mac app has no certificate list of its own.
+                ssl_context=httpx.create_ssl_context(),
+            ),
         )
         try:
             key = client.get_signing_key_from_jwt(token).key
