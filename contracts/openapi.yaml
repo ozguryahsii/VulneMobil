@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VulneMobil",
-    "version": "1.5.0"
+    "version": "1.6.0"
   },
   "paths": {
     "/v1/auth/challenge": {
@@ -7202,6 +7202,783 @@
         },
         "description": "Only authorized, unread, currently deliverable alert IDs since the given exclusive watermark. Apply preferences, deferral, quiet hours, cancellations and deduplication. Return a consistent server watermark."
       }
+    },
+    "/v1/plans": {
+      "get": {
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "header"
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "demo",
+                      "cveId": "CVE-2099-1002",
+                      "title": "DEMO",
+                      "cveStatus": "published",
+                      "inventoryId": "demo",
+                      "productId": "demo",
+                      "productName": "DEMO",
+                      "version": "4.2.1",
+                      "newVersion": null,
+                      "environments": 8,
+                      "fixed": 3,
+                      "status": "open",
+                      "impact": "affected",
+                      "priority": "high",
+                      "fixedVersions": [
+                        "4.2.4"
+                      ],
+                      "newVersionCveIds": [],
+                      "newVersionCveCount": 0,
+                      "createdAt": "2026-01-01T12:00:00Z",
+                      "completedAt": null,
+                      "revision": 1
+                    }
+                  ],
+                  "nextCursor": null,
+                  "asOf": "2026-01-01T12:00:00Z"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "header"
+          },
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                },
+                "example": {
+                  "id": "demo",
+                  "cveId": "CVE-2099-1002",
+                  "title": "DEMO",
+                  "cveStatus": "published",
+                  "inventoryId": "demo",
+                  "productId": "demo",
+                  "productName": "DEMO",
+                  "version": "4.2.1",
+                  "newVersion": null,
+                  "environments": 8,
+                  "fixed": 3,
+                  "status": "open",
+                  "impact": "affected",
+                  "priority": "high",
+                  "fixedVersions": [
+                    "4.2.4"
+                  ],
+                  "newVersionCveIds": [],
+                  "newVersionCveCount": 0,
+                  "createdAt": "2026-01-01T12:00:00Z",
+                  "completedAt": null,
+                  "revision": 1
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanStart"
+              },
+              "example": {
+                "cveId": "CVE-2099-1002",
+                "productId": "demo",
+                "inventoryId": null,
+                "version": "4.2.1",
+                "environments": 8
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/plans/{id}": {
+      "patch": {
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "header"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                },
+                "example": {
+                  "id": "demo",
+                  "cveId": "CVE-2099-1002",
+                  "title": "DEMO",
+                  "cveStatus": "published",
+                  "inventoryId": "demo",
+                  "productId": "demo",
+                  "productName": "DEMO",
+                  "version": "4.2.1",
+                  "newVersion": null,
+                  "environments": 8,
+                  "fixed": 3,
+                  "status": "open",
+                  "impact": "affected",
+                  "priority": "high",
+                  "fixedVersions": [
+                    "4.2.4"
+                  ],
+                  "newVersionCveIds": [],
+                  "newVersionCveCount": 0,
+                  "createdAt": "2026-01-01T12:00:00Z",
+                  "completedAt": null,
+                  "revision": 2
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanEdit"
+              },
+              "example": {
+                "environments": 8,
+                "fixed": 3,
+                "revision": 1
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "header"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Done"
+          }
+        }
+      }
     }
   },
   "security": [
@@ -7442,6 +8219,19 @@
           },
           "muted": {
             "type": "boolean"
+          },
+          "environments": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Environments running this installation. null when not stated. Added in 1.6.0."
           }
         },
         "required": [
@@ -8054,7 +8844,8 @@
             ]
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "description": "Free text. \"not_affected\" with status resolved means that the user says it does not apply."
           },
           "until": {
             "anyOf": [
@@ -8129,6 +8920,19 @@
           "productName": {
             "type": "string",
             "description": "Display name. Added in 1.5.0."
+          },
+          "environments": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Environments running this installation. null when not stated. Added in 1.6.0."
           }
         },
         "required": [
@@ -8264,6 +9068,19 @@
           "productName": {
             "type": "string",
             "description": "Accepted so that a client can send back an Inventory. Ignored."
+          },
+          "environments": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Environments running this installation. null when not stated. Added in 1.6.0."
           }
         },
         "required": [
@@ -8814,6 +9631,277 @@
             "uniqueItems": true
           }
         }
+      },
+      "Plan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "cveId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "cveStatus": {
+            "type": "string",
+            "enum": [
+              "published",
+              "withdrawn"
+            ]
+          },
+          "inventoryId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Version being replaced."
+          },
+          "newVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set on completion. null when the version did not change."
+          },
+          "environments": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "fixed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Environments already fixed. Equal to environments while the new version is still to be entered."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "done"
+            ]
+          },
+          "impact": {
+            "type": "string",
+            "enum": [
+              "affected",
+              "possible",
+              "excluded",
+              "none"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "urgent",
+              "high",
+              "check",
+              "review",
+              "info"
+            ]
+          },
+          "fixedVersions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "newVersionCveIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "description": "Open vulnerabilities affecting the version moved to, without those already planned."
+          },
+          "newVersionCveCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "cveId",
+          "title",
+          "cveStatus",
+          "inventoryId",
+          "productId",
+          "productName",
+          "version",
+          "newVersion",
+          "environments",
+          "fixed",
+          "status",
+          "impact",
+          "priority",
+          "fixedVersions",
+          "newVersionCveIds",
+          "newVersionCveCount",
+          "createdAt",
+          "completedAt",
+          "revision"
+        ]
+      },
+      "PlanStart": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cveId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "inventoryId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null adds a new installation."
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "environments": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "accept": {
+            "type": "boolean",
+            "description": "Keep a version the sources exclude. Without it the answer is 409 not_affected."
+          }
+        },
+        "required": [
+          "cveId",
+          "productId",
+          "inventoryId",
+          "version",
+          "environments"
+        ]
+      },
+      "PlanEdit": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "environments": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "fixed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "Requires fixed to equal environments."
+          },
+          "newVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Used with complete. null means fixed without a version change."
+          },
+          "accept": {
+            "type": "boolean",
+            "description": "Keep a new version that is affected too. The plan then starts over for it. Without it the answer is 409 still_affected."
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "environments",
+          "fixed",
+          "revision"
+        ]
+      },
+      "PlanPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Plan"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "asOf"
+        ]
       }
     },
     "securitySchemes": {

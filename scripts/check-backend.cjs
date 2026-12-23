@@ -20,6 +20,7 @@ const list = [
   "subscriptions",
   "cves",
   "findings",
+  "plans",
   "bookmarks",
   "alerts",
   "preferences",

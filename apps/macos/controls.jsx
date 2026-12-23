@@ -51,12 +51,15 @@ export function theme(light = false) {
       </button>
     ),
     field: (placeholder, value, change) => (
-      <input
-        aria-label={placeholder}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => change(e.target.value)}
-      />
+      <div className="field">
+        {/* Stays visible while the field is filled, like on the iPhone. */}
+        <span aria-hidden="true">{placeholder}</span>
+        <input
+          aria-label={placeholder}
+          value={value}
+          onChange={(e) => change(e.target.value)}
+        />
+      </div>
     ),
     card: (children, key) => <article key={key}>{children}</article>,
     screen: (children, footer, key) => (

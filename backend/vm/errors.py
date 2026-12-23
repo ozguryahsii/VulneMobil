@@ -8,6 +8,8 @@ class ApiError(Exception):
         "method_not_allowed": 405,
         "conflict": 409,
         "idempotency_conflict": 409,
+        "still_affected": 409,
+        "not_affected": 409,
         "validation": 422,
         "rate_limited": 429,
         "provider_unavailable": 503,

@@ -134,6 +134,37 @@ try {
   await fixed.first().waitFor();
   assert.equal(await fixed.count(), 1);
 
+  // The plan: version and environments, progress, then the new version.
+  await click("Aç");
+  await click("Planladım");
+  await page.getByLabel("Ortam sayısı").fill("8");
+  await page.screenshot({ path: "out/trial-plan-form.png" });
+  await click("Plana ekle");
+  await page.getByText("0 / 8 ortamda giderildi").waitFor();
+  await click("1 ortam daha giderildi");
+  await page.getByText("1 / 8 ortamda giderildi").waitFor();
+  await click("Sayıları düzenle");
+  await page.getByLabel("Giderilen ortam").fill("5");
+  await click("Sayıları kaydet");
+  await page.getByText("5 / 8 ortamda giderildi").waitFor();
+  await click("Akış");
+  await page
+    .locator("article", { hasText: "CVE-2099-1001" })
+    .getByText("Ayrıntılar")
+    .click();
+  await click("Planladım");
+  await click("Plana ekle");
+  await page.getByText("0 / 8 ortamda giderildi").waitFor();
+  await page.screenshot({ path: "out/trial-plan.png" });
+  await click("Hepsi giderildi");
+  await page.getByLabel("Yeni sürüm", { exact: true }).fill("4.2.4");
+  await page.screenshot({ path: "out/trial-plan-version.png" });
+  await click("Planı tamamla");
+  // The new version settles the second plan as well.
+  await click("Tamamlananlar · 2");
+  assert.equal(await page.getByText(/4\.2\.1 → 4\.2\.4/).count(), 2);
+  await page.screenshot({ path: "out/trial-plan-done.png" });
+
   // A second account sees none of it.
   await click("Hesap");
   await click("Çıkış yap");
@@ -146,7 +177,7 @@ try {
   await click("Test hesabı A ile gir");
   await click("Envanter");
   await page
-    .getByText(/Geçidi · 4\.2\.1/)
+    .getByText(/Geçidi · 4\.2\.4/)
     .first()
     .waitFor();
 
@@ -160,7 +191,7 @@ try {
   page.setDefaultTimeout(15000);
   await click("Envanter");
   await page
-    .getByText(/Geçidi · 4\.2\.1/)
+    .getByText(/Geçidi · 4\.2\.4/)
     .first()
     .waitFor();
   console.log("Trial app passed");

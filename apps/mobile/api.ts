@@ -115,6 +115,9 @@ export class Api implements Feed {
       key,
     );
   }
+  startPlan(data: S["PlanStart"], key: string) {
+    return this.call<S["Plan"]>("plans", "POST", data, true, true, key);
+  }
   preferences(data?: S["Preferences"]) {
     return this.call<S["Preferences"]>(
       "preferences",

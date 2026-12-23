@@ -25,6 +25,14 @@ ERRORS = {
         "Bu istek anahtarı farklı bir içerikle kullanıldı.",
         "This request key was used with different content.",
     ),
+    "still_affected": (
+        "Girdiğin yeni sürüm de bu açıktan etkileniyor.",
+        "The new version you entered is affected by this vulnerability too.",
+    ),
+    "not_affected": (
+        "Girdiğin sürüm bu açığın etkilediği aralıkta değil.",
+        "The version you entered is outside the affected range.",
+    ),
     "validation": ("İstek alanlarını kontrol et.", "Check the request fields."),
     "rate_limited": ("Çok fazla deneme. Biraz bekle.", "Too many attempts. Wait a moment."),
     "method_not_allowed": ("Bu yöntem desteklenmiyor.", "Method not allowed."),

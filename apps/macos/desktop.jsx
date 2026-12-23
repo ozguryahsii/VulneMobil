@@ -44,7 +44,7 @@ function Desktop() {
         e.preventDefault();
         document.querySelector("main input")?.focus();
       }
-      if (/^[1-4]$/.test(e.key)) {
+      if (/^[1-5]$/.test(e.key)) {
         document.querySelectorAll("nav button")[Number(e.key) - 1]?.click();
       }
     }

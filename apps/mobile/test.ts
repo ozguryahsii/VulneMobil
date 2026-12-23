@@ -96,7 +96,7 @@ test("Every JSON request and response example matches OpenAPI", () => {
         assert.ok(check(media.example), key + JSON.stringify(check.errors));
       }
     }
-  assert.equal(count, 40);
+  assert.equal(count, 44);
 });
 const unit = { id: 1, version: "4.2.1", muted: false };
 test("rank, muted units, per-installation findings and reminder", () => {
@@ -387,4 +387,45 @@ test("reject personalized or damaged cached pages", () => {
     null,
   );
   assert.equal(restorePublic("{"), null);
+});
+import { ordered, parseCount, percent, totals, upgraded } from "./planning";
+test("plan progress", () => {
+  const base =
+    read("openapi.yaml").paths["/v1/plans"].post.responses[200].content[
+      "application/json"
+    ].example;
+  const plans = [
+    { ...base, id: "a", priority: "high" },
+    { ...base, id: "b", priority: "urgent", fixed: 8, productId: "other" },
+    ...["2026-01-02T00:00:00Z", "2026-01-03T00:00:00Z"].map((at, i) => ({
+      ...base,
+      id: "d" + i,
+      status: "done",
+      fixed: 8,
+      completedAt: at,
+      newVersion: "4.2.4",
+      newVersionCveCount: 1,
+    })),
+  ];
+  const { todo, done } = ordered(plans);
+  assert.deepEqual(
+    [...todo, ...done].map((p) => p.id),
+    ["b", "a", "d1", "d0"],
+  );
+  assert.deepEqual(
+    upgraded(done).map((p) => p.id),
+    ["d1"],
+  );
+  const sum = totals(plans);
+  assert.deepEqual(
+    [sum.fixed, sum.all, sum.waiting, sum.urgent],
+    [27, 32, 1, 1],
+  );
+  assert.equal(sum.products.length, 2);
+  assert.equal(percent(199, 200), 99);
+  assert.equal(percent(0, 0), 0);
+  assert.deepEqual(
+    ["8", " 8 ", "0", "-1", "1.5", "100001", "", "x"].map(parseCount),
+    [8, 8, null, null, null, null, null, null],
+  );
 });

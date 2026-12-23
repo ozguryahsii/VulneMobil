@@ -1,4 +1,4 @@
-"""HTTP surface for contracts/openapi.yaml, API 1.5.0."""
+"""HTTP surface for contracts/openapi.yaml, API 1.6.0."""
 
 import hashlib
 import hmac
@@ -20,7 +20,7 @@ from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 
-from . import auth, db, demo, desktop, engine, feed, history, jobs
+from . import auth, db, demo, desktop, engine, feed, history, jobs, plans
 from .config import loopback, settings
 from .errors import ApiError
 from .rules import fold
@@ -154,6 +154,7 @@ def _step(value: float | None) -> float | None:
 
 
 Short = Annotated[str, Field(min_length=1, max_length=200)]
+Count = Annotated[int, Field(ge=1, le=100000)]
 Token = Annotated[str, Field(min_length=1, max_length=8000)]
 Clock = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 # JSON carries dates as text, which strict mode would otherwise refuse.
@@ -185,6 +186,7 @@ class Installation(Body):
     internet: bool | None
     critical: bool | None
     muted: bool
+    environments: Count | None = None
 
 
 class Edit(Installation):
@@ -201,6 +203,24 @@ class FindingEdit(Body):
     status: Literal["open", "resolved", "deferred"]
     reason: Annotated[str, Field(max_length=2000)]
     until: Moment | None
+    revision: int
+
+
+class PlanStart(Body):
+    cveId: Short
+    productId: Short
+    inventoryId: Short | None  # None adds an installation
+    version: Annotated[str, Field(max_length=100)] | None
+    environments: Count
+    accept: bool = False
+
+
+class PlanEdit(Body):
+    environments: Count
+    fixed: Annotated[int, Field(ge=0, le=100000)]
+    complete: bool = False
+    newVersion: Annotated[str, Field(max_length=100)] | None = None
+    accept: bool = False
     revision: int
 
 
@@ -546,6 +566,7 @@ def unit(row: dict) -> dict:
         "internet": row["internet"],
         "critical": row["critical"],
         "muted": row["muted"],
+        "environments": row["environments"],
     }
 
 
@@ -582,7 +603,8 @@ def add_inventory(body: Installation, user: User, idempotency_key: Annotated[str
             known_product(conn, body.productId)
             row = conn.execute(
                 "INSERT INTO inventory (id, user_id, product_id, version, platform, internet,"
-                " critical, muted, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
+                " critical, muted, environments, created_at)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
                 f" RETURNING {UNIT}",
                 (
                     uuid.uuid4(),
@@ -593,6 +615,7 @@ def add_inventory(body: Installation, user: User, idempotency_key: Annotated[str
                     body.internet,
                     body.critical,
                     body.muted,
+                    body.environments,
                     at,
                 ),
             ).fetchone()
@@ -625,8 +648,17 @@ def edit_inventory(id: str, body: Edit, user: User):
         ).fetchone()
         if row["product_id"] != old["product_id"]:
             drop_findings(conn, user, old, at)
+            conn.execute("DELETE FROM plans WHERE inventory_id = %s", (old["id"],))
         moved = any(row[k] != old[k] for k in ("product_id", "version", "platform"))
         engine.unit_changed(conn, row, at, created=False, moved=moved)
+        if moved:
+            plans.follow(conn, row["id"], at, upgraded=False)
+        # Apps from before 1.6.0 do not send the field. That must not erase it.
+        if body.environments and body.environments != old["environments"]:
+            plans.share(conn, row["id"], body.environments)
+        elif "environments" in body.model_fields_set and body.environments is None:
+            conn.execute("UPDATE inventory SET environments = NULL WHERE id = %s", (row["id"],))
+        row = conn.execute(f"SELECT {UNIT} FROM inventory WHERE id = %s", (row["id"],)).fetchone()
         return unit(row)
 
 
@@ -896,7 +928,82 @@ def edit_finding(id: str, body: FindingEdit, user: User):
             (body.status, body.reason, body.until, row["id"]),
         ).fetchone()
         engine.alerted(conn, user["user_id"], [row["cve_id"]], at, set())
+        if row["status"] == "resolved":
+            open_plan = conn.execute(
+                "SELECT id FROM plans WHERE inventory_id = %s AND cve_id = %s"
+                " AND completed_at IS NULL",
+                (row["inventory_id"], row["cve_id"]),
+            ).fetchone()
+            if open_plan:
+                plans.close(conn, open_plan["id"], None, at)
         return finding(row)
+
+
+# Fix plans
+
+
+@app.get("/v1/plans")
+def list_plans(user: User, lang: Lang, cursor: Cursor = None, limit: Limit = 30):
+    with db.tx() as conn:
+        at = db.now(conn)
+        return listing(
+            conn,
+            plans.SQL,
+            {"user": user["user_id"]},
+            cursor,
+            limit,
+            "plans",
+            [("p.created_at", "created_at"), ("p.id", "id")],
+            lambda row: plans.view(conn, row, lang, at),
+        )
+
+
+@app.post("/v1/plans")
+def start_plan(body: PlanStart, user: User, lang: Lang, idempotency_key: Annotated[str, Header()]):
+    with db.tx() as conn:
+        at = locked(conn, user)
+
+        def create() -> dict:
+            unit = owned(conn, "inventory", user, body.inventoryId) if body.inventoryId else None
+            if unit and unit["product_id"] != body.productId:
+                raise ApiError("validation", ["body.productId"])
+            new = {
+                "product_id": body.productId,
+                "version": clean(body.version),
+                "environments": body.environments,
+            }
+            plan = plans.start(conn, user["user_id"], unit, new, body.cveId, body.accept, at)
+            view = plans.view(conn, plans.load(conn, user["user_id"], plan), lang, at)
+            return view | {"createdAt": view["createdAt"].isoformat()}
+
+        return once(conn, user, "plans", idempotency_key, body, at, create)
+
+
+@app.patch("/v1/plans/{id}")
+def edit_plan(id: str, body: PlanEdit, user: User, lang: Lang):
+    with db.tx() as conn:
+        at = locked(conn, user)
+        plan = owned(conn, "plans", user, id)
+        revised(plan, body.revision)
+        if plan["completed_at"]:
+            raise ApiError("conflict")
+        if body.fixed > body.environments:
+            raise ApiError("validation", ["body.fixed"])
+        if body.complete and body.fixed != body.environments:
+            raise ApiError("validation", ["body.complete"])
+        plans.progress(conn, plan, body.environments, body.fixed)
+        if body.complete:
+            plans.complete(conn, plan, clean(body.newVersion), body.accept, at)
+        return plans.view(conn, plans.load(conn, user["user_id"], plan["id"]), lang, at)
+
+
+@app.delete("/v1/plans/{id}", status_code=204)
+def remove_plan(id: str, user: User):
+    """Leaves the list only. The installation and its findings stay."""
+    with db.tx() as conn:
+        locked(conn, user)
+        plan = owned(conn, "plans", user, id)
+        conn.execute("DELETE FROM plans WHERE id = %s", (plan["id"],))
 
 
 # Alerts

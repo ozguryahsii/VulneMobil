@@ -93,7 +93,7 @@ class Client:
         raise AssertionError(f"{method} {path} is not in the contract")
 
     def __call__(self, method: str, path: str, body=None, expect: int = 200, key=None):
-        if method == "POST" and path in ("inventory", "subscriptions"):
+        if method == "POST" and path in ("inventory", "subscriptions", "plans"):
             key = key or str(uuid.uuid4())
         r = self.raw(method, path, body, key)
         assert r.status_code == expect, r.text

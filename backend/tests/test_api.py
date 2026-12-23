@@ -12,7 +12,7 @@ from vm.app import app
 def test_every_contract_operation_exists():
     routes = {(m.lower(), r.path) for r in app.routes for m in r.methods - {"HEAD"}}
     contract = {(m, p) for p, ops in SPEC["paths"].items() for m in ops}
-    assert len(contract) == 40 and contract <= routes
+    assert len(contract) == 44 and contract <= routes
     assert routes - contract == {
         ("post", "/v1/auth/desktop/verify"),
         ("get", "/v1/auth/desktop/callback"),

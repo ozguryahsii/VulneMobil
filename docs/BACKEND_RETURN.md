@@ -4,7 +4,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Başlık | Sonuç ve kanıt |
 |---|---|
-| Kod ve API sürümü | `backend/`, API 1.5.0, 40 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
+| Kod ve API sürümü | `backend/`, API 1.6.0, 44 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
 | Kurulum, geçiş, geri alma | [backend/README.md](../backend/README.md). `migrate` ve `migrate --to 0`. Geri alma bütün veriyi siler |
 | Test adresi | Yerel: `http://127.0.0.1:8787`. Mac uygulaması sunucuyu kendisi açar. Değişken adları backend/README.md içinde |
 | Misafir ve iki hesapla izolasyon | Geçti. Bir hesabın diğerine ait kayıtları okuması, değiştirmesi ve silmesi reddedildi. Misafir yanıtında kişisel eşleşme yok. Aynı ayrım iki uygulamanın ekranlarından da denendi |
@@ -19,14 +19,14 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Kontrol | Sonuç |
 |---|---|
-| `backend`: `uv run pytest`, `ruff` | 117 test geçti. Önceki 109 test [GitHub üzerinde de geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
+| `backend`: `uv run pytest`, `ruff` | 129 test geçti. Önceki 109 test [GitHub üzerinde de geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
 | `backend/tests/celery_check.py` | Celery ve Redis zamanlaması bir değişikliği işledi |
-| `scripts/check-trial.sh` | Sözleşmenin 14 okuma denetimi ve iPhone ekranları, paketlenen gerçek sunucuya karşı geçti. Ekranlar Jest ile çalıştı, telefonda değil |
+| `scripts/check-trial.sh` | Sözleşmenin 15 okuma denetimi ve iPhone ekranları, paketlenen gerçek sunucuya karşı geçti. Ekranlar Jest ile çalıştı, telefonda değil |
 | `scripts/iphone.sh` ve gerçek iPhone derlemesi | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51193386076). iOS cihaz SDK'sı ile arm64 olarak, imzasız derlendi. İmzalama ve fiziksel telefona kurulum denenmedi |
-| iPhone simülatörü, yerel sunucuyla | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51201828691). Uygulama Mac'in ağ adresine HTTP ile bağlandı. Eşleştirme kodu, hesap A, ürün ekleme, sürüm girme, yeni CVE uyarısı, ayrıntı ve yeniden açılışta oturum denendi. [Sonraki çalışmada](https://github.com/ozguryahsii/VulneMobil/actions/runs/51210163480) iOS kaydı, yerel bildirimin ekran şeridine gönderildiğini gösterdi. Şeridin görüntüsü alınamadı |
+| iPhone simülatörü, yerel sunucuyla | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51201828691). Uygulama Mac'in ağ adresine HTTP ile bağlandı. Eşleştirme kodu, hesap A, ürün ekleme, sürüm girme, yeni CVE uyarısı, ayrıntı ve yeniden açılışta oturum denendi. [Sonraki çalışmada](https://github.com/ozguryahsii/VulneMobil/actions/runs/51210163480) iOS kaydı, yerel bildirimin ekran şeridine gönderildiğini gösterdi. Şeridin görüntüsü alınamadı. [Son çalışmada](https://github.com/ozguryahsii/VulneMobil/actions/runs/51236960812) **Etkileniyorum** formu ve plan ekranı, ayrıca küçük ekranda büyük yazıyla beş sekme de denendi |
 | iPhone simülatörü, örnek veriyle | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51180396278). `.maestro/ios-demo.yaml` baştan sona çalıştı |
 | `apps/macos/trial.mjs` | [Intel ve Apple Silicon üzerinde macOS 15 ile geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104864). `scripts/mac.sh` ile derlenen uygulama kendi sunucusuyla açıldı. Misafir akışı, ürün ekleme, yeni CVE, istismar, tek yama uyarısı, iki hesap ayrımı ve yeniden açılışta kalıcılık denendi. Kapanınca sunucu da durdu. Dış kaynaklar bu testte kapalıydı |
-| `npm run format`, `check`, `test:ios`, masaüstü arayüz testleri | 38, 3 ve 3 test geçti |
+| `npm run format`, `check`, `test:ios`, masaüstü arayüz testleri | 39, 3 ve 3 test geçti |
 
 ## Tam geçmişle ölçülenler
 
@@ -53,6 +53,20 @@ Eklenen alanlar isteğe bağlıdır, eski istemciler çalışmaya devam eder.
 | Kurulum durumu | `Match.status` açık, giderildi veya ertelendi bilgisini taşır |
 | Saat dilimi | İstemci cihazın saat dilimini gönderir. Sessiz saatler ve 09.00 özeti ona uyar |
 | Apple ve Google girişi | Deneme sunucusu gerçek belirteçlerin imzasını, issuer, audience, süre ve nonce değerini denetler. Mac'te Google tarayıcıdan, Apple imzalı küçük bir yardımcı programla çalışır |
+
+## API 1.6.0 · Açık giderme planı
+
+Envanterdeki üründe **Planladım**, henüz ekli olmayan üründe **Etkileniyorum** sürümü ve ortam sayısını sorar, açığı **Plan** sekmesine ekler. Kullanıcı kaç ortamda giderdiğini işaretler. Hepsi bitince uygulama yeni sürümü sorar.
+
+- **Sürüm değişimi:** Envanter, bütün ortamlar bitip yeni sürüm girilene kadar eski sürümde kalır. Sonra yeni CVE'ler yeni sürüme göre değerlendirilir. Uyarı metni sürümü de yazar.
+- **Yeni sürümün bilinen açıkları:** Plan ekranında ayrı bir kartta listelenir, ayrıca bildirim göndermez.
+- **Yeni sürüm de aynı açıktan etkileniyorsa:** Sunucu `still_affected` ile uyarır. Kullanıcı yine de kaydederse plan yeni sürüm için sıfırdan başlar.
+- **Aynı kurulumdaki diğer planlar:** Yeni sürüm onları da kapsam dışında bırakıyorsa kendiliğinden tamamlanır.
+- **Sürüm değişmeden giderme:** **Sürüm değişmedi** ile plan kapanır. Kaynakların doğrulayamadığı bir sürüm girilirse kullanıcının beyanı esas alınır.
+- **Açığın düğmeleri:** Etkilenmiyorum, Giderdim, Planladım. Erteleme düğmesi kalktı, yalnız Uyarılar listesinde duruyor. Etkilenmiyorum, `resolved` durumunu `not_affected` gerekçesiyle saklar.
+- **İlerleme panosu:** Toplam yüzde, süren, sürüm bekleyen, tamamlanan ve acil planlar, birden çok üründe ürün başına ilerleme.
+
+Veritabanı geçişi `002_plans`. Örnek verili demo sürümünde plan ekranı yok.
 
 ## Açık noktalar
 

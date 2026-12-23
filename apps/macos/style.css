@@ -161,10 +161,15 @@ input {
   background: var(--panel);
   padding: 13px 16px;
 }
-input::placeholder {
+.field {
+  display: grid;
+  gap: 5px;
+}
+.field span {
+  font-size: 13px;
   color: #92a4c0;
 }
-.light input::placeholder {
+.light .field span {
   color: #566882;
 }
 .landing {
