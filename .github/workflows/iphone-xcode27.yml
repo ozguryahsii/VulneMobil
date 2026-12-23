@@ -48,17 +48,19 @@ jobs:
           xcrun simctl list runtimes
           device=$(xcrun simctl list devices available -j | node -e '
             const all = JSON.parse(require("fs").readFileSync(0)).devices;
-            const key = Object.keys(all).filter((k) => /iOS-27/.test(k) && all[k].some((d) => /^iPhone/.test(d.name))).sort().at(-1);
-            console.log(all[key].find((d) => /^iPhone/.test(d.name)).udid);')
-          xcrun simctl bootstatus "$device" -b
+            const key = Object.keys(all).filter((k) => /iOS-27/.test(k) && all[k].some((d) => /^iPhone \d+( Pro)?$/.test(d.name))).sort().at(-1);
+            console.log(all[key].find((d) => /^iPhone \d+( Pro)?$/.test(d.name)).udid);')
+          xcrun simctl bootstatus "$device" -b >/dev/null
           xcrun simctl install "$device" "$app"
           pid=$(xcrun simctl launch "$device" com.vulnemobil.deneme | awk '{print $2}')
           sleep 25
-          xcrun simctl io "$device" screenshot shot.png
-          sips -Z 640 -s format jpeg -s formatOptions 35 shot.png --out shot.jpg >/dev/null
+          alive=1; kill -0 "$pid" || alive=
+          echo "Process $pid is $([ -n "$alive" ] && echo running || echo gone)"
+          xcrun simctl io "$device" screenshot shot.png || true
+          sips -Z 640 -s format jpeg -s formatOptions 35 shot.png --out shot.jpg >/dev/null || true
           echo "SHOT xcode27.png $(base64 -i shot.jpg)"
-          rm shot.png shot.jpg
-          kill -0 "$pid" || {
+          rm -f shot.png shot.jpg
+          [ -n "$alive" ] || {
             xcrun simctl spawn "$device" log show --last 2m --style compact --predicate 'eventMessage CONTAINS "UIScene" OR (process == "VulneMobil" AND messageType == error)' | cut -c1-300 | tail -30
             exit 1
           }
