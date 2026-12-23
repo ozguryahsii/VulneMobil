@@ -118,6 +118,12 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   fireEvent.changeText(screen.getByLabelText("Ürün"), "Örnek");
   await tap("Katalogda ara");
   await tap("Kullanıyorum");
+  // The product now counts as added; a second installation needs its own button.
+  await screen.findByText("✓ Envanterinde", {}, slow);
+  await screen.findByText("Başka kurulum ekle", {}, slow);
+  expect(screen.queryByText("Kullanıyorum")).toBeNull();
+  await tap("Üreticiyi takip et");
+  await screen.findByText("✓ Üretici takip ediliyor", {}, slow);
   await tap("Düzenle");
   fireEvent.changeText(await screen.findByLabelText("Sürüm"), "4.2.1");
   await tap("Kaydet");
@@ -136,6 +142,17 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   await screen.findByText(/CVE-2099-1002/, {}, slow);
   await tap("Aç");
   await screen.findByText(/4\.2\.1 · Etkileniyor/, {}, slow);
+  expect(screen.queryByText("Yeniden aç")).toBeNull();
+  await tap("Giderdim");
+  await screen.findByText(/4\.2\.1 · Giderildi/, {}, slow);
+  expect(screen.queryByText("1 saat ertele")).toBeNull();
+  await tap("Yeniden aç");
+  await screen.findByText(/4\.2\.1 · Açık/, {}, slow);
+  await tap("Akış");
+  await tap(/Filtreler/);
+  await tap("Takip ettiklerim");
+  await tap("Ara");
+  await screen.findByText("CVE-2099-1002", {}, slow);
 
   await tap("Hesap");
   await tap("Çıkış yap");

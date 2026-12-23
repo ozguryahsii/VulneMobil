@@ -55,6 +55,7 @@ export default function Live({
   const l = (tr: string, en: string) => (api.language === "en" ? en : tr);
   const when = (at: string) => localTime(at, api.language === "en");
   const choices = [
+    ["scope=following", l("Takip ettiklerim", "Following")],
     ["kev=true", l("Aktif istismar", "Known exploitation")],
     ["fixStatus=fixed", l("Yama var", "Patched")],
     ["bookmarked=true", l("Kaydettiklerim", "Bookmarks")],
@@ -240,7 +241,9 @@ export default function Live({
     return [range, r.platform].filter(Boolean).join(" · ");
   }
   const label = (u: S["Inventory"]) =>
-    (u.productName ?? u.productId) + " · " + (u.version ?? "?");
+    (u.productName ?? u.productId) +
+    " · " +
+    (u.version ?? l("sürüm girilmedi", "no version"));
   const unitName = (id: string) => {
     const u = units.find((unit) => unit.id === id);
     return u ? label(u) : id;
@@ -251,11 +254,12 @@ export default function Live({
     kind: S["Interest"]["kind"],
     targetId: string,
     label: string,
+    active = label,
   ) {
     const sub = interests.find(
       (s) => s.kind === kind && s.targetId === targetId,
     );
-    return b((sub ? "✓ " : "") + label, () =>
+    return b(sub ? "✓ " + active : label, () =>
       run(() =>
         sub
           ? api.call("subscriptions/" + enc(sub.id), "DELETE")
@@ -263,8 +267,13 @@ export default function Live({
       ),
     );
   }
+  const owned = (productId: string) =>
+    units.some((u) => u.productId === productId);
   function add(productId: string) {
-    return b(l("Kullanıyorum", "I use this"), () =>
+    const title = owned(productId)
+      ? l("Başka kurulum ekle", "Add another installation")
+      : l("Kullanıyorum", "I use this");
+    return b(title, () =>
       run(() =>
         api.inventory(
           {
@@ -280,6 +289,21 @@ export default function Live({
       ),
     );
   }
+  const useHelp = l(
+    "Kullanıyorum: Ürün envanterine eklenir. Seni etkileyen yeni açıklarda uyarı alırsın.",
+    "I use this: Adds the product to your inventory. You get alerts for new vulnerabilities that affect you.",
+  );
+  const inInventory = l("✓ Envanterinde", "✓ In your inventory");
+  /** A snooze that has ended counts as open again. */
+  const current = (f: S["Finding"]) =>
+    f.status === "deferred" && f.until && new Date(f.until) <= new Date()
+      ? "open"
+      : f.status;
+  const actions = {
+    open: ["resolved", "deferred"],
+    deferred: ["open", "resolved"],
+    resolved: ["open"],
+  } as const;
   const list = [...feed.items].sort((a, b) => liveRank(a) - liveRank(b));
   const modes = ["important", "urgent", "digest", "off", "all"] as const;
   const labels = [
@@ -333,8 +357,15 @@ export default function Live({
             .map((f) =>
               card(
                 <>
-                  {t(unitName(f.inventoryId) + " · " + findingStatus[f.status])}
-                  {(["open", "resolved", "deferred"] as const).map((status) => (
+                  {t(
+                    unitName(f.inventoryId) +
+                      " · " +
+                      findingStatus[current(f)] +
+                      (current(f) === "deferred" && f.until
+                        ? " · " + when(f.until)
+                        : ""),
+                  )}
+                  {actions[current(f)].map((status) => (
                     <View key={status}>
                       {b(
                         {
@@ -370,8 +401,27 @@ export default function Live({
                   [...new Set(ranges.map(versions).filter(Boolean))].join("\n"),
                   14,
                 )}
-                {!units.some((u) => u.productId === id) && add(id)}
-                {follow("product", id, l("Sadece takip et", "Follow only"))}
+                {owned(id) ? (
+                  t(inInventory, 14, mint)
+                ) : (
+                  <>
+                    {t(useHelp, 14)}
+                    {add(id)}
+                    {t(
+                      l(
+                        "Sadece takip et: Kullanmadığın ürünün açıklarını Akış > Filtreler > Takip ettiklerim altında toplar. Bildirim göndermez.",
+                        "Follow only: Collects this product's vulnerabilities under Feed > Filters > Following, without using it. Sends no alerts.",
+                      ),
+                      14,
+                    )}
+                    {follow(
+                      "product",
+                      id,
+                      l("Sadece takip et", "Follow only"),
+                      l("Takip ediliyor", "Following"),
+                    )}
+                  </>
+                )}
               </>,
               id,
             );
@@ -597,15 +647,26 @@ export default function Live({
               false,
             ),
           )}
+          {!!catalog.length && t(useHelp, 14)}
+          {!!catalog.length &&
+            t(
+              l(
+                "Üreticiyi takip et: Bu firmanın tüm ürünlerindeki açıkları Akış > Filtreler > Takip ettiklerim altında toplar. Bildirim göndermez.",
+                "Follow vendor: Collects vulnerabilities in all of this company's products under Feed > Filters > Following. Sends no alerts.",
+              ),
+              14,
+            )}
           {catalog.map((p) =>
             card(
               <>
                 {t(p.name)}
+                {owned(p.id) && t(inInventory, 14, mint)}
                 {add(p.id)}
                 {follow(
                   "vendor",
                   p.vendorId,
                   l("Üreticiyi takip et", "Follow vendor"),
+                  l("Üretici takip ediliyor", "Following vendor"),
                 )}
               </>,
               p.id,
