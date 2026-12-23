@@ -1,7 +1,27 @@
 import type { components } from "./generated";
 type Plan = components["schemas"]["Plan"];
+type Cve = components["schemas"]["Cve"];
 const levels = ["urgent", "high", "check", "review", "info"];
 
+/** Products a record is about, each named once and the person's own first. */
+export function productNames(
+  cve: Pick<Cve, "products">,
+  owned: string[] = [],
+  most = 2,
+) {
+  const names = new Map(
+    cve.products.map((p) => [p.productId, p.productName ?? p.productId]),
+  );
+  const all = [
+    ...new Set(
+      [...names]
+        .sort(([a], [b]) => +owned.includes(b) - +owned.includes(a))
+        .map(([, name]) => name),
+    ),
+  ];
+  const rest = all.length - most;
+  return all.slice(0, most).join(", ") + (rest > 0 ? ` +${rest}` : "");
+}
 /** A number of environments the API accepts, or null. */
 export function parseCount(text: string) {
   const n = /^\d{1,6}$/.test(text.trim()) ? Number(text) : 0;

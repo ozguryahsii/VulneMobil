@@ -1,7 +1,7 @@
 import Guest from "./Guest";
 import AlertSettings from "./AlertSettings";
 import Plans, { PlanForm } from "./Plans";
-import { parseCount } from "./planning";
+import { parseCount, productNames } from "./planning";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, View, Linking } from "react-native";
 import { randomUUID } from "expo-crypto";
@@ -258,6 +258,11 @@ export default function Live({
     (u.productName ?? u.productId) +
     " · " +
     (u.version ?? l("sürüm girilmedi", "no version"));
+  const about = (c: S["Cve"]) =>
+    productNames(
+      c,
+      units.map((u) => u.productId),
+    );
   const unitName = (id: string) => {
     const u = units.find((unit) => unit.id === id);
     return u ? label(u) : id;
@@ -373,6 +378,7 @@ export default function Live({
       ) : detail ? (
         <>
           {b("‹ " + titles[tab], () => open(undefined))}
+          {!!about(detail) && t(about(detail), 18)}
           {t(detail.cveId, 16, mint)}
           {t(detail.title, 24)}
           {t(detail.summary)}
@@ -691,6 +697,7 @@ export default function Live({
                     ][liveRank(c)],
                     19,
                   )}
+                {!!about(c) && t(about(c), 18)}
                 {t(c.cveId, 14, mint)}
                 {t(c.title, 20)}
                 {t(c.summary)}

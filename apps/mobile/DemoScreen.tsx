@@ -394,6 +394,7 @@ export default function Demo({
       {detail ? (
         <>
           {b("‹  " + titles[tab], () => open(0))}
+          {t(product, 18)}
           {t(c.cveId, 16, mint)}
           {t(c.title, 27)}
           {card(
@@ -519,9 +520,9 @@ export default function Demo({
                   <>
                     {(!index || group(visible[index - 1]) !== group(row)) &&
                       t(sections[group(row)], 19)}
+                    {t(product, 18)}
                     {t(row.cveId, 14, mint)}
                     {t(row.title, 22)}
-                    {t(product)}
                     {t(score(id))}
                     <Severity score={row.cvss[0]?.score} light={a.light} />
                     {a.units.map((u) => (
