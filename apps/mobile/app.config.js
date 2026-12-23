@@ -44,7 +44,12 @@ module.exports = {
     ...(process.env.VM_APPLE_TEAM_ID
       ? { appleTeamId: process.env.VM_APPLE_TEAM_ID }
       : {}),
-    ...(trial ? { infoPlist: localNetwork } : {}),
+    infoPlist: {
+      // Lets Apple's and Google's buttons follow the phone's language.
+      CFBundleDevelopmentRegion: "tr",
+      CFBundleLocalizations: ["tr", "en"],
+      ...(trial ? localNetwork : {}),
+    },
   },
   plugins: [
     ...(free ? [withoutPaidCapabilities] : []),
