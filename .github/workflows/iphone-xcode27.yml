@@ -1,0 +1,64 @@
+name: iPhone with Xcode 27
+# In addition to the other iPhone checks, which run on an older Xcode. Xcode 27 refuses
+# settings that older versions accept, and closes apps without a scene at launch.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/mobile/package-lock.json'
+      - 'apps/mobile/app.config.js'
+      - 'apps/mobile/xcode27.js'
+      - 'scripts/iphone.sh'
+      - 'scripts/setup.sh'
+      - '.github/workflows/iphone-xcode27.yml'
+permissions:
+  contents: read
+concurrency:
+  group: iphone-xcode27-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [iphoneos, iphonesimulator]
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: xcodebuild -version && scripts/iphone.sh --no-open
+      - name: Compile without signing
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          platform=$([ ${{ matrix.sdk }} = iphoneos ] && echo iOS || echo 'iOS Simulator')
+          sign=$([ ${{ matrix.sdk }} = iphoneos ] && echo CODE_SIGNING_ALLOWED=NO || echo CODE_SIGN_IDENTITY=-)
+          xcodebuild -workspace VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk ${{ matrix.sdk }} -destination "generic/platform=$platform" -derivedDataPath "$RUNNER_TEMP/build" ARCHS=arm64 "$sign" -quiet build >"$RUNNER_TEMP/compile.log" 2>&1 || { grep -n 'error:' "$RUNNER_TEMP/compile.log" | head -40; exit 1; }
+      - name: Open the app and check that it stays open
+        if: matrix.sdk == 'iphonesimulator'
+        timeout-minutes: 15
+        run: |
+          app="$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app"
+          xcrun simctl list runtimes
+          device=$(xcrun simctl list devices available -j | node -e '
+            const all = JSON.parse(require("fs").readFileSync(0)).devices;
+            const key = Object.keys(all).filter((k) => /iOS-27/.test(k) && all[k].some((d) => /^iPhone/.test(d.name))).sort().at(-1);
+            console.log(all[key].find((d) => /^iPhone/.test(d.name)).udid);')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          pid=$(xcrun simctl launch "$device" com.vulnemobil.deneme | awk '{print $2}')
+          sleep 25
+          xcrun simctl io "$device" screenshot shot.png
+          sips -Z 640 -s format jpeg -s formatOptions 35 shot.png --out shot.jpg >/dev/null
+          echo "SHOT xcode27.png $(base64 -i shot.jpg)"
+          rm shot.png shot.jpg
+          kill -0 "$pid" || {
+            xcrun simctl spawn "$device" log show --last 2m --style compact --predicate 'eventMessage CONTAINS "UIScene" OR (process == "VulneMobil" AND messageType == error)' | cut -c1-300 | tail -30
+            exit 1
+          }

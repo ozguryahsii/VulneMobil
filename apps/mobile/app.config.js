@@ -65,6 +65,7 @@ module.exports = {
     "expo-apple-authentication",
     "expo-notifications",
     "expo-secure-store",
+    "./xcode27",
   ],
   icon: "../../assets/icon.png",
 };
