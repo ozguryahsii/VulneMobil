@@ -182,8 +182,8 @@ export default function Plans({
         {t(l("Planın boş", "Your plan is empty"), 20)}
         {t(
           l(
-            "Bir açığın ayrıntısında “Etkileniyorum”u seç. Sürümünü ve ortam sayını sorar, ilerlemeni buradan takip edersin.",
-            "Choose “I'm affected” on a vulnerability. It asks for your version and number of environments, and you track the progress here.",
+            "Bir açığın ayrıntısında “Planladım”ı veya “Etkileniyorum”u seç. Sürümünü ve ortam sayını sorar, ilerlemeni buradan takip edersin.",
+            "Choose “Planned” or “I'm affected” on a vulnerability. It asks for your version and number of environments, and you track the progress here.",
           ),
         )}
       </>,

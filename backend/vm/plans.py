@@ -114,7 +114,7 @@ def follow(conn, unit_id, at: datetime, upgraded: bool) -> None:
 def settle(conn, user_id, unit_id, cve_id: str, status: str, at: datetime) -> None:
     """The user's own statement about one CVE on one installation."""
     conn.execute(
-        "UPDATE findings SET status = %s, until = NULL, reminded = false, revision = revision + 1"
+        "UPDATE findings SET status = %s, reason = '', until = NULL, reminded = false, revision = revision + 1"
         " WHERE inventory_id = %s AND cve_id = %s AND status <> %s",
         (status, unit_id, cve_id, status),
     )

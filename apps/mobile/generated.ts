@@ -8459,6 +8459,7 @@ export interface components {
         FindingEdit: {
             /** @enum {string} */
             status: "open" | "resolved" | "deferred";
+            /** @description Free text. "not_affected" with status resolved means that the user says it does not apply. */
             reason: string;
             until: string | null;
             revision: number;

@@ -8844,7 +8844,8 @@
             ]
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "description": "Free text. \"not_affected\" with status resolved means that the user says it does not apply."
           },
           "until": {
             "anyOf": [

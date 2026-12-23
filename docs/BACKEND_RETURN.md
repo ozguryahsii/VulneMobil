@@ -19,7 +19,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Kontrol | Sonuç |
 |---|---|
-| `backend`: `uv run pytest`, `ruff` | 128 test geçti. Önceki 109 test [GitHub üzerinde de geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
+| `backend`: `uv run pytest`, `ruff` | 129 test geçti. Önceki 109 test [GitHub üzerinde de geçti, gerçek PostgreSQL 16 ve 17 üzerinde](https://github.com/ozguryahsii/VulneMobil/actions/runs/51173104856) |
 | `backend/tests/celery_check.py` | Celery ve Redis zamanlaması bir değişikliği işledi |
 | `scripts/check-trial.sh` | Sözleşmenin 15 okuma denetimi ve iPhone ekranları, paketlenen gerçek sunucuya karşı geçti. Ekranlar Jest ile çalıştı, telefonda değil |
 | `scripts/iphone.sh` ve gerçek iPhone derlemesi | [Geçti](https://github.com/ozguryahsii/VulneMobil/actions/runs/51193386076). iOS cihaz SDK'sı ile arm64 olarak, imzasız derlendi. İmzalama ve fiziksel telefona kurulum denenmedi |
@@ -56,13 +56,14 @@ Eklenen alanlar isteğe bağlıdır, eski istemciler çalışmaya devam eder.
 
 ## API 1.6.0 · Açık giderme planı
 
-**Etkileniyorum** sürümü ve ortam sayısını sorar, açığı **Plan** sekmesine ekler. Kullanıcı kaç ortamda giderdiğini işaretler. Hepsi bitince uygulama yeni sürümü sorar.
+Envanterdeki üründe **Planladım**, henüz ekli olmayan üründe **Etkileniyorum** sürümü ve ortam sayısını sorar, açığı **Plan** sekmesine ekler. Kullanıcı kaç ortamda giderdiğini işaretler. Hepsi bitince uygulama yeni sürümü sorar.
 
 - **Sürüm değişimi:** Envanter, bütün ortamlar bitip yeni sürüm girilene kadar eski sürümde kalır. Sonra yeni CVE'ler yeni sürüme göre değerlendirilir. Uyarı metni sürümü de yazar.
 - **Yeni sürümün bilinen açıkları:** Plan ekranında ayrı bir kartta listelenir, ayrıca bildirim göndermez.
 - **Yeni sürüm de aynı açıktan etkileniyorsa:** Sunucu `still_affected` ile uyarır. Kullanıcı yine de kaydederse plan yeni sürüm için sıfırdan başlar.
 - **Aynı kurulumdaki diğer planlar:** Yeni sürüm onları da kapsam dışında bırakıyorsa kendiliğinden tamamlanır.
 - **Sürüm değişmeden giderme:** **Sürüm değişmedi** ile plan kapanır. Kaynakların doğrulayamadığı bir sürüm girilirse kullanıcının beyanı esas alınır.
+- **Açığın düğmeleri:** Etkilenmiyorum, Giderdim, Planladım. Erteleme düğmesi kalktı, yalnız Uyarılar listesinde duruyor. Etkilenmiyorum, `resolved` durumunu `not_affected` gerekçesiyle saklar.
 - **İlerleme panosu:** Toplam yüzde, süren, sürüm bekleyen, tamamlanan ve acil planlar, birden çok üründe ürün başına ilerleme.
 
 Veritabanı geçişi `002_plans`. Örnek verili demo sürümünde plan ekranı yok.

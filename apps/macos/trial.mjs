@@ -136,7 +136,7 @@ try {
 
   // The plan: version and environments, progress, then the new version.
   await click("Aç");
-  await click("Etkileniyorum");
+  await click("Planladım");
   await page.getByLabel("Ortam sayısı").fill("8");
   await page.screenshot({ path: "out/trial-plan-form.png" });
   await click("Plana ekle");
@@ -152,7 +152,7 @@ try {
     .locator("article", { hasText: "CVE-2099-1001" })
     .getByText("Ayrıntılar")
     .click();
-  await click("Etkileniyorum");
+  await click("Planladım");
   await click("Plana ekle");
   await page.getByText("0 / 8 ortamda giderildi").waitFor();
   await page.screenshot({ path: "out/trial-plan.png" });

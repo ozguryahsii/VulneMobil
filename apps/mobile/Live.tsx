@@ -310,14 +310,10 @@ export default function Live({
     "I'm affected: Asks for your version and number of environments, then adds this vulnerability to your plan.",
   );
   const declareAffected = (
+    title: string,
     product: { id: string; name: string },
     unit?: S["Inventory"],
-  ) =>
-    b(
-      l("Etkileniyorum", "I'm affected"),
-      () => declare({ product, unit }),
-      true,
-    );
+  ) => b(title, () => declare({ product, unit }), true);
   const planOf = (f: S["Finding"]) =>
     plans.find(
       (p) =>
@@ -340,11 +336,18 @@ export default function Live({
     f.status === "deferred" && f.until && new Date(f.until) <= new Date()
       ? "open"
       : f.status;
-  const actions = {
-    open: ["resolved", "deferred"],
-    deferred: ["open", "resolved"],
-    resolved: ["open"],
-  } as const;
+  // The API has no status of its own for "not affected": it is resolved with this reason.
+  const notAffected = "not_affected";
+  const reopen = [l("Yeniden aç", "Reopen"), "open", ""];
+  const settle = [
+    [l("Etkilenmiyorum", "Not affected"), "resolved", notAffected],
+    [l("Giderdim", "Resolved"), "resolved", ""],
+  ];
+  const answers = {
+    open: settle,
+    deferred: [reopen, ...settle],
+    resolved: [reopen],
+  };
   const list = [...feed.items].sort((a, b) => liveRank(a) - liveRank(b));
   const modes = ["important", "urgent", "digest", "off", "all"] as const;
   const labels = [
@@ -409,7 +412,9 @@ export default function Live({
                   {t(
                     unitName(f.inventoryId) +
                       " · " +
-                      findingStatus[current(f)] +
+                      (current(f) === "resolved" && f.reason === notAffected
+                        ? l("Etkilenmiyorum", "Not affected")
+                        : findingStatus[current(f)]) +
                       (current(f) === "deferred" && f.until
                         ? " · " + when(f.until)
                         : ""),
@@ -425,49 +430,46 @@ export default function Live({
                       {b(l("Plana git", "Go to plan"), showPlan, true)}
                     </>
                   ) : (
-                    current(f) !== "resolved" &&
-                    units
-                      .filter((u) => u.id === f.inventoryId)
-                      .map((u) => (
-                        <View key={u.id} style={{ gap: 12 }}>
-                          {t(affectedHelp, 14)}
-                          {declareAffected(
-                            {
-                              id: u.productId,
-                              name: u.productName ?? u.productId,
-                            },
-                            u,
+                    <>
+                      {current(f) !== "resolved" &&
+                        t(
+                          l(
+                            "Planladım: Sürümünü ve ortam sayısını sorar, ilerlemeni Plan sekmesinde gösterir.",
+                            "Planned: Asks for your version and number of environments, then shows your progress in the Plan tab.",
+                          ),
+                          14,
+                        )}
+                      {answers[current(f)].map(([label, status, reason]) => (
+                        <View key={label}>
+                          {b(label, () =>
+                            run(() =>
+                              api.call("findings/" + enc(f.id), "PATCH", {
+                                status,
+                                until: null,
+                                reason,
+                                revision: f.revision,
+                              }),
+                            ),
                           )}
                         </View>
-                      ))
+                      ))}
+                      {current(f) !== "resolved" &&
+                        units
+                          .filter((u) => u.id === f.inventoryId)
+                          .map((u) => (
+                            <View key={u.id}>
+                              {declareAffected(
+                                l("Planladım", "Planned"),
+                                {
+                                  id: u.productId,
+                                  name: u.productName ?? u.productId,
+                                },
+                                u,
+                              )}
+                            </View>
+                          ))}
+                    </>
                   )}
-                  {(planOf(f)
-                    ? // The plan itself says when it is fixed.
-                      actions[current(f)].filter((s) => s !== "resolved")
-                    : actions[current(f)]
-                  ).map((status) => (
-                    <View key={status}>
-                      {b(
-                        {
-                          open: l("Yeniden aç", "Reopen"),
-                          resolved: l("Giderdim", "Resolved"),
-                          deferred: l("1 saat ertele", "Snooze 1h"),
-                        }[status],
-                        () =>
-                          run(() =>
-                            api.call("findings/" + enc(f.id), "PATCH", {
-                              status,
-                              until:
-                                status === "deferred"
-                                  ? new Date(Date.now() + 3600000).toISOString()
-                                  : null,
-                              reason: "",
-                              revision: f.revision,
-                            }),
-                          ),
-                      )}
-                    </View>
-                  ))}
                 </>,
                 f.id,
               ),
@@ -486,7 +488,7 @@ export default function Live({
                 ) : (
                   <>
                     {t(affectedHelp, 14)}
-                    {declareAffected({
+                    {declareAffected(l("Etkileniyorum", "I'm affected"), {
                       id,
                       name: ranges[0].productName ?? id,
                     })}

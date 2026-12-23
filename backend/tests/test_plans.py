@@ -151,6 +151,18 @@ def test_starting_twice_and_deleting(ann):
     assert plans(ann) == []
 
 
+def test_not_affected_is_a_reason_and_a_plan_replaces_it(ann):
+    ann.add("4.2.1")
+    [found] = [f for f in ann("GET", "findings")["items"] if f["cveId"] == CVE]
+    body = {"status": "resolved", "reason": "not_affected", "until": None, "revision": 1}
+    found = ann("PATCH", "findings/" + found["id"], body)
+    assert found["reason"] == "not_affected"
+    plan = start(ann, unit=unit_of(ann), environments=1)
+    edit(ann, plan, fixed=1, complete=True)
+    [found] = [f for f in ann("GET", "findings")["items"] if f["cveId"] == CVE]
+    assert (found["status"], found["reason"]) == ("resolved", "")
+
+
 def test_older_apps(ann):
     """They send no environments and mark the finding itself as resolved."""
     start(ann)

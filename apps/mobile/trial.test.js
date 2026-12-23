@@ -143,15 +143,19 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   await tap("Aç");
   await screen.findByText(/4\.2\.1 · Etkileniyor/, {}, slow);
   expect(screen.queryByText("Yeniden aç")).toBeNull();
+  expect(screen.queryByText("1 saat ertele")).toBeNull();
+  await tap("Etkilenmiyorum");
+  await screen.findByText(/4\.2\.1 · Etkilenmiyorum/, {}, slow);
+  expect(screen.queryByText("Planladım")).toBeNull();
+  await tap("Yeniden aç");
   await tap("Giderdim");
   await screen.findByText(/4\.2\.1 · Giderildi/, {}, slow);
-  expect(screen.queryByText("1 saat ertele")).toBeNull();
   await tap("Yeniden aç");
   await screen.findByText(/4\.2\.1 · Açık/, {}, slow);
 
   // The plan: version and environments, progress, then the new version.
   const say = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-  await tap("Etkileniyorum");
+  await tap("Planladım");
   expect(screen.getByLabelText("Kullandığın sürüm").props.value).toBe("4.2.1");
   fireEvent.changeText(screen.getByLabelText("Ortam sayısı"), "8");
   await tap("Plana ekle");

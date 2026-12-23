@@ -100,10 +100,10 @@ name: VulneMobil iOS trial with the local server
     timeout: 30000
 - takeScreenshot: trial-04-detail
 - scrollUntilVisible:
-    element: "Etkileniyorum"
+    element: "Planladım"
     centerElement: true
     timeout: 60000
-- tapOn: "Etkileniyorum"
+- tapOn: "Planladım"
 - extendedWaitUntil:
     visible: "Hangi sürümü, kaç ortamda kullanıyorsun?"
     timeout: 30000
