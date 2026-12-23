@@ -50,6 +50,8 @@ App Store Connect > VulneMobil > **TestFlight** > **Internal Testing** > **+** i
 | Destek URL | `https://SUNUCU/legal/support` | aynı |
 | Gizlilik URL | `https://SUNUCU/legal/privacy` | aynı |
 
+Ekran görüntüleri 1320 × 2868, App Store Connect'te **iPhone 6.9"** alanına yüklenir, küçük ekranlara Apple uyarlar. Yenisi GitHub Actions > iPhone demo > flavor `store` ile çekilir.
+
 Kategori: Utilities, ikinci Developer Tools. Fiyat: ücretsiz.
 
 **Açıklama**

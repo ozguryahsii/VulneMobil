@@ -2,6 +2,7 @@ appId: ${APP_ID}
 name: Screens in one language
 ---
 - tapOn: ${FEED}
+- tapOn: ${MINE}
 - extendedWaitUntil:
     notVisible: "…"
     timeout: 30000
