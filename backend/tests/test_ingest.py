@@ -354,6 +354,25 @@ def test_normalize_details():
     assert ingest.normalize(cve(tags=["unsupported-when-assigned"]))["fix_status"] == "wont_fix"
 
 
+def test_epss_redirect():
+    """The current file points at the dated one. Only that is followed."""
+    folder = ingest.EPSS_URL.rpartition("/")[0]
+
+    def answer(location):
+        def reply(request):
+            if str(request.url) == ingest.EPSS_URL:
+                return httpx.Response(302, headers={"Location": location})
+            return httpx.Response(200, text=str(request.url))
+
+        return ingest.fetch_epss(ingest.client(httpx.MockTransport(reply))).text
+
+    dated = "epss_scores-2026-12-22.csv.gz"
+    assert answer(dated) == answer(f"{folder}/{dated}") == f"{folder}/{dated}"
+    for bad in ("", "epss_scores-current.csv.gz", f"https://example.com/{dated}", f"/x/{dated}"):
+        with pytest.raises(ingest.SourceError):
+            answer(bad)
+
+
 def test_epss_and_nvd(web, ann):
     web.announce(cve(1), minutes=1)
     web.sync("cve")

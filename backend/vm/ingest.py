@@ -773,8 +773,22 @@ def sync_kev(state: dict, http: httpx.Client | None = None) -> tuple[dict, dict]
     )
 
 
+def fetch_epss(http: httpx.Client) -> httpx.Response:
+    """The current file is a redirect to the dated one beside it. Nothing else is followed."""
+    r = http.get(EPSS_URL)
+    if r.status_code == 302:
+        target = str(httpx.URL(EPSS_URL).join(r.headers.get("Location", "")))
+        folder = EPSS_URL.rpartition("/")[0]
+        if not re.fullmatch(re.escape(folder) + r"/epss_scores-\d{4}-\d\d-\d\d\.csv\.gz", target):
+            raise SourceError("Unexpected redirect")
+        return fetch(http, target)
+    if r.status_code != 200:
+        raise SourceError(f"HTTP {r.status_code}")
+    return r
+
+
 def sync_epss(state: dict, http: httpx.Client | None = None) -> tuple[dict, dict]:
-    raw = fetch(http or client(), EPSS_URL).content
+    raw = fetch_epss(http or client()).content
     text = gzip.decompress(raw).decode() if raw[:2] == b"\x1f\x8b" else raw.decode()
     header, _, rest = text.partition("\n")
     found = re.search(r"score_date:([^,\s]+)", header)

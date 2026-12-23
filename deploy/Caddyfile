@@ -1,0 +1,25 @@
+# HTTPS for the app, on port 443 only. The certificate check also runs over 443, so
+# port 80 stays closed. Caddy replaces an X-Forwarded-For header sent by the visitor.
+{
+	admin off
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$VM_HOST} {
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+	header {
+		Strict-Transport-Security max-age=31536000
+		-Server
+	}
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy api:8787
+}

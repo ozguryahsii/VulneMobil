@@ -1,9 +1,11 @@
 # VulneMobil on a server that it shares with other apps. Every service has a fixed ceiling:
-# together 1.75 GB of memory and at most 1.25 CPU cores. When the server is busy the other
+# together 1.9 GB of memory and at most 1.5 CPU cores. When the server is busy the other
 # apps go first, because containers get a CPU share of 1024 by default and these get less.
 #
+# install.sh checks the server and does this:
 #   cp server.env.example server.env      # then fill it in
-#   docker compose --env-file server.env up -d --build
+#   docker compose --env-file server.env build migrate   # one image for all three
+#   docker compose --env-file server.env up -d
 name: vulnemobil
 
 x-app: &app
@@ -81,6 +83,27 @@ services:
     cpu_shares: 128
     stop_grace_period: 30s
 
+  # HTTPS, only where no other web server runs: --profile https. install.sh decides.
+  web:
+    image: caddy:2
+    profiles: [https]
+    environment: { VM_HOST: "${VM_HOST:-localhost}" }
+    depends_on: [api]
+    ports: ["443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "web:/data"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/config, /tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    logging: *logs
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
+    cpu_shares: 512
+
 volumes:
   db:
   history:
+  web:

@@ -59,15 +59,24 @@ Günlük cvelistV5 arşivi (710 MB) parça parça iner, en yeni kayıttan eskiye
 
 ## Başka uygulamalarla paylaşılan sunucu
 
-[deploy/compose.yaml](../deploy/compose.yaml) veritabanı, API ve arka plan işlerini sabit sınırlarla çalıştırır. Hiçbir yere kurulmadı, sunucu ve alan adı seçilince kullanılacak.
+[deploy/compose.yaml](../deploy/compose.yaml) veritabanı, API ve arka plan işlerini sabit sınırlarla çalıştırır. Docker kurulu bir sunucuda `deploy/install.sh` önce bakar, `--install` verilirse kurar:
+
+```sh
+cd deploy
+./install.sh                              # yalnız bakar, hiçbir şey değiştirmez
+./install.sh --install api.example.com    # kurar veya günceller
+```
+
+Paket kurmaz, güvenlik duvarına ve başka uygulamalara dokunmaz. Veritabanı parolasını sunucuda üretir, `deploy/server.env` dosyasını yalnız root okur.
 
 | Servis | Bellek sınırı | İşlemci sınırı | Yoğunlukta payı (varsayılan 1024) |
 |---|---|---|---|
 | Veritabanı | 1 GB | 0,5 çekirdek | 256 |
 | API | 384 MB | 0,5 çekirdek | 512 |
 | Arka plan işleri | 384 MB | 0,25 çekirdek | 128, ayrıca en düşük işlem önceliği |
+| HTTPS (Caddy) | 128 MB | 0,25 çekirdek | 512 |
 
-HTTPS'i sunucudaki web sunucusu sağlar ve `127.0.0.1:8787` adresine yönlendirir. Ziyaretçinin gönderdiği `X-Forwarded-For` başlığını kendi değeriyle değiştirmeli. Yedek: `docker compose exec db pg_dump -U vm -Fc vm > vm.dump`.
+Dışarıya yalnız 443 açılır. Sertifikayı Caddy alır ve yeniler. Sunucuda 443'ü kullanan başka bir web sunucusu varsa Caddy başlamaz, o sunucu `127.0.0.1:8787` adresine yönlendirmeli. Ziyaretçinin gönderdiği `X-Forwarded-For` başlığını kendi değeriyle değiştirmeli. Yedek: `docker compose exec db pg_dump -U vm -Fc vm > vm.dump`.
 
 Ölçümler (433.281 CVE, 4 çekirdekli test makinesi):
 
