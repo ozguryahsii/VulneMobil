@@ -49,12 +49,19 @@ export const still = () => reduced;
 
 export function Box({
   style,
+  through,
   children,
 }: {
   style?: ViewStyle;
+  /** Lets touches pass to what lies under it. */
+  through?: boolean;
   children?: React.ReactNode;
 }) {
-  return <View style={style}>{children}</View>;
+  return (
+    <View pointerEvents={through ? "none" : "auto"} style={style}>
+      {children}
+    </View>
+  );
 }
 
 /** Lies over the whole screen without catching touches. */

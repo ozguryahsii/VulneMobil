@@ -9,8 +9,14 @@ const easings = {
 export const still = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 const box = { display: "flex", flexDirection: "column", position: "relative" };
-export function Box({ style, children }) {
-  return <div style={{ ...box, ...style }}>{children}</div>;
+export function Box({ style, through, children }) {
+  return (
+    <div
+      style={{ ...box, ...style, pointerEvents: through ? "none" : undefined }}
+    >
+      {children}
+    </div>
+  );
 }
 export function Overlay({ children }) {
   return (

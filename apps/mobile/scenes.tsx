@@ -351,7 +351,9 @@ export function Laptop({
           onTap={() => tap(taps + 1)}
           style={{ width: size, height: size * 1.13 }}
         >
+          {/* Wider than the laptop, so it must not cover the buttons around it. */}
           <Box
+            through
             style={{
               position: "absolute",
               left: -210 * unit,
