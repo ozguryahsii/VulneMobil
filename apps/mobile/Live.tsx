@@ -908,17 +908,23 @@ export default function Live({
             () => update({ solutions: !prefs.solutions }),
           )}
           {t(l("Sessiz saatler", "Quiet hours") + " · " + prefs.timezone)}
-          {b(prefs.quietStart ?? "—", () =>
-            update({
-              quietStart: hour(prefs.quietStart),
-              quietEnd: prefs.quietEnd ?? "07:00",
-            }),
+          {b(
+            l("Başlangıç", "Start") +
+              " · " +
+              (prefs.quietStart ?? l("Kapalı", "Off")),
+            () =>
+              update({
+                quietStart: hour(prefs.quietStart),
+                quietEnd: prefs.quietEnd ?? "07:00",
+              }),
           )}
-          {b(prefs.quietEnd ?? "—", () =>
-            update({
-              quietEnd: hour(prefs.quietEnd),
-              quietStart: prefs.quietStart ?? "22:00",
-            }),
+          {b(
+            l("Bitiş", "End") + " · " + (prefs.quietEnd ?? l("Kapalı", "Off")),
+            () =>
+              update({
+                quietEnd: hour(prefs.quietEnd),
+                quietStart: prefs.quietStart ?? "22:00",
+              }),
           )}
           {b(
             (prefs.bypass ? "✓ " : "○ ") +
