@@ -45,6 +45,23 @@ class Apns:
             self._token = (signed, issued)
         return self._token[0]
 
+    def check(self) -> str:
+        """Apple judges the key before the device, and no device has this address."""
+        try:
+            r = self.client.post(
+                f"{HOSTS['production']}/3/device/{'0' * 64}",
+                json={"aps": {}},
+                headers={
+                    "authorization": "bearer " + self.token(),
+                    "apns-topic": settings().apns_topic,
+                    "apns-push-type": "alert",
+                },
+            )
+        except httpx.TransportError as error:
+            return type(error).__name__
+        reason = str(r.json().get("reason", ""))
+        return "ok" if reason in GONE else f"{r.status_code} {reason}"
+
     def send(self, job: dict) -> tuple[str, str]:
         """Returns (sent | retry | gone | failed, detail)."""
         body = {

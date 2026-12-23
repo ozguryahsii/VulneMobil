@@ -458,3 +458,13 @@ def test_only_test_devices_and_permission(ann, phone):
     ann.add("4.2.1")
     run("publish")
     assert phone.deliver() == 0
+
+
+@pytest.mark.parametrize(
+    ("status", "reason", "verdict"),
+    [(400, "BadDeviceToken", "ok"), (403, "InvalidProviderToken", "403 InvalidProviderToken")],
+)
+def test_key_check_needs_no_phone(phone, status, reason, verdict):
+    phone.answers = [httpx.Response(status, json={"reason": reason})]
+    assert phone.sender.check() == verdict
+    assert phone.requests[-1].url.path == "/3/device/" + "0" * 64

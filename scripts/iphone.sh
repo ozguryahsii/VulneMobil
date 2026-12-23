@@ -5,21 +5,26 @@
 #   scripts/iphone.sh --demo      sample data only, no server needed
 #   scripts/iphone.sh --xcode     opens the project in Xcode instead of installing
 #   scripts/iphone.sh --no-open   only prepares the project
+#   scripts/iphone.sh --store     builds the App Store version and sends it to App Store Connect
 #   VM_PAID_TEAM=0                for a free Apple ID: no Sign in with Apple, no push
-# Reads VM_SERVER_URL, EXPO_PUBLIC_GOOGLE_IOS_ID, VM_APPLE_TEAM_ID and VM_BUNDLE_ID from the
-# environment or from .env in the project folder (see .env.example).
+# Reads VM_SERVER_URL, EXPO_PUBLIC_GOOGLE_IOS_ID, VM_APPLE_TEAM_ID, VM_BUNDLE_ID and, for the
+# store, VM_STORE_BUNDLE_ID from the environment or from .env in the project folder (see .env.example).
 set -euo pipefail
 . "$(dirname "$0")/setup.sh"
 mode=api
 action=install
+store=
 for arg in "$@"; do
   case "$arg" in
     --demo) mode=mock ;;
     --xcode) action=open ;;
     --no-open) action=prepare ;;
+    --store) store=1 ;;
     *) stop "Bilinmeyen seçenek: $arg" ;;
   esac
 done
+[ -z "$store" ] || [ "$mode" = api ] || stop "--store ile --demo birlikte kullanılamaz."
+[ -z "$store" ] || [ "$action" != install ] || action=upload
 [ "$(uname)" = Darwin ] || stop "Bu komut yalnız Mac'te çalışır."
 find_tools node pod
 find_xcode
@@ -28,9 +33,18 @@ if [ "$action" = install ]; then
   [ -n "$team" ] || stop "Apple hesabı bulunamadı. Xcode > Settings > Accounts içinde + ile Apple hesabını ekle, sonra bu betiği yeniden çalıştır."
   find_phone
 fi
+if [ "$action" = upload ]; then
+  [ -n "$team" ] || stop "Apple hesabı bulunamadı. Xcode > Settings > Accounts içinde + ile Apple hesabını ekle, sonra bu betiği yeniden çalıştır."
+  [ "$team_kind" != free ] || stop "Bu Apple ekibi ücretsiz. App Store için ücretli ekibi .env dosyasına VM_APPLE_TEAM_ID olarak yaz."
+  node -e 'process.exit(require(process.argv[1]).operator ? 0 : 1)' "$root/backend/vm/legal.json" ||
+    stop "Gizlilik metninde yayımlayanın adı ve iletişim adresi eksik (backend/vm/legal.json)."
+fi
 
 export LANG=en_US.UTF-8
-export EXPO_PUBLIC_TRIAL=1 EXPO_PUBLIC_MODE=$mode EXPO_NO_TELEMETRY=1
+# The trial has test accounts and may use a server on the Mac. The store version has neither.
+trial=1
+[ -z "$store" ] || trial=
+export EXPO_PUBLIC_TRIAL=$trial EXPO_PUBLIC_MODE=$mode EXPO_NO_TELEMETRY=1
 cd "$root/apps/mobile"
 EXPO_PUBLIC_GOOGLE_IOS_ID=$(setting EXPO_PUBLIC_GOOGLE_IOS_ID)
 VM_BUNDLE_ID=$(setting VM_BUNDLE_ID)
@@ -38,6 +52,16 @@ EXPO_PUBLIC_API_URL=$(setting VM_SERVER_URL)
 [ "$mode" = api ] || EXPO_PUBLIC_API_URL=
 [[ -z "$EXPO_PUBLIC_API_URL" || "$EXPO_PUBLIC_API_URL" =~ ^https://[0-9A-Za-z.-]+(:[0-9]+)?$ ]] || stop "VM_SERVER_URL https://ornek.com biçiminde olmalı."
 VM_BUNDLE_ID=${VM_BUNDLE_ID:-com.vulnemobil.deneme}
+if [ -n "$store" ]; then
+  [ -n "$EXPO_PUBLIC_API_URL" ] || stop "Mağaza sürümü bir sunucu ister. Şunu çalıştır, sonra yeniden dene: ./scripts/ios-xcode.sh --phone --server https://sunucu.adresin"
+  # Its own id, so that the trial app can stay on the phone. It cannot change after release.
+  VM_BUNDLE_ID=$(setting VM_STORE_BUNDLE_ID)
+  VM_BUNDLE_ID=${VM_BUNDLE_ID:-com.vulnemobil.app}
+  # A Google client belongs to one bundle id, and the one in .env belongs to the trial.
+  EXPO_PUBLIC_GOOGLE_IOS_ID=
+  VM_BUILD_NUMBER=$(date -u +%Y%m%d%H%M)
+  export VM_BUILD_NUMBER
+fi
 VM_APPLE_TEAM_ID=$team
 [[ -z "$EXPO_PUBLIC_GOOGLE_IOS_ID" || "$EXPO_PUBLIC_GOOGLE_IOS_ID" =~ ^[0-9A-Za-z-]+\.apps\.googleusercontent\.com$ ]] || stop "EXPO_PUBLIC_GOOGLE_IOS_ID .apps.googleusercontent.com ile bitmeli."
 [[ "$VM_BUNDLE_ID" =~ ^[0-9A-Za-z.-]+$ ]] || stop "VM_BUNDLE_ID geçersiz."
@@ -70,7 +94,7 @@ echo "3/4 iOS kitaplıkları indiriliyor"
 # Xcode does not see this shell's environment, so the bundle step reads it here.
 cat > ios/.xcode.env.local <<ENV
 export NODE_BINARY="$(command -v node)"
-export EXPO_PUBLIC_TRIAL=1
+export EXPO_PUBLIC_TRIAL=$trial
 export EXPO_PUBLIC_MODE=$mode
 export EXPO_PUBLIC_APPLE_SIGNIN=$apple
 export EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL
@@ -81,6 +105,10 @@ ENV
 echo
 echo "Uygulama kimliği: $VM_BUNDLE_ID. Apple ekibi: $VM_APPLE_TEAM_ID."
 echo "Apple ile giriş: $([ -n "$apple" ] && echo açık || echo kapalı). Google ile giriş: $([ -n "$EXPO_PUBLIC_GOOGLE_IOS_ID" ] && echo açık || echo "kapalı, istemci kimliği girilmedi")."
+if [ "$action" = upload ]; then
+  . "$root/scripts/store.sh"
+  exit
+fi
 if [ "$action" != install ]; then
   echo "✓ Hazır. Xcode'da: Signing & Capabilities > Team seç, üstten iPhone'unu seç, ▶ düğmesine bas."
   [ "$action" != open ] || open ios/VulneMobil.xcworkspace
