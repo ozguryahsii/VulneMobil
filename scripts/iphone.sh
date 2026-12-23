@@ -1,12 +1,12 @@
 #!/bin/bash
 # Builds the trial iPhone app and installs it on the phone on the cable. Run on a Mac.
 # scripts/ios-xcode.sh does this and installs the Mac app too.
-#   scripts/iphone.sh             connects to the VulneMobil server on your Mac
+#   scripts/iphone.sh             connects to VM_SERVER_URL, or without one to your Mac
 #   scripts/iphone.sh --demo      sample data only, no server needed
 #   scripts/iphone.sh --xcode     opens the project in Xcode instead of installing
 #   scripts/iphone.sh --no-open   only prepares the project
 #   VM_PAID_TEAM=0                for a free Apple ID: no Sign in with Apple, no push
-# Reads EXPO_PUBLIC_GOOGLE_IOS_ID, VM_APPLE_TEAM_ID and VM_BUNDLE_ID from the
+# Reads VM_SERVER_URL, EXPO_PUBLIC_GOOGLE_IOS_ID, VM_APPLE_TEAM_ID and VM_BUNDLE_ID from the
 # environment or from .env in the project folder (see .env.example).
 set -euo pipefail
 . "$(dirname "$0")/setup.sh"
@@ -34,6 +34,9 @@ export EXPO_PUBLIC_TRIAL=1 EXPO_PUBLIC_MODE=$mode EXPO_NO_TELEMETRY=1
 cd "$root/apps/mobile"
 EXPO_PUBLIC_GOOGLE_IOS_ID=$(setting EXPO_PUBLIC_GOOGLE_IOS_ID)
 VM_BUNDLE_ID=$(setting VM_BUNDLE_ID)
+EXPO_PUBLIC_API_URL=$(setting VM_SERVER_URL)
+[ "$mode" = api ] || EXPO_PUBLIC_API_URL=
+[[ -z "$EXPO_PUBLIC_API_URL" || "$EXPO_PUBLIC_API_URL" =~ ^https://[0-9A-Za-z.-]+(:[0-9]+)?$ ]] || stop "VM_SERVER_URL https://ornek.com biçiminde olmalı."
 VM_BUNDLE_ID=${VM_BUNDLE_ID:-com.vulnemobil.deneme}
 VM_APPLE_TEAM_ID=$team
 [[ -z "$EXPO_PUBLIC_GOOGLE_IOS_ID" || "$EXPO_PUBLIC_GOOGLE_IOS_ID" =~ ^[0-9A-Za-z-]+\.apps\.googleusercontent\.com$ ]] || stop "EXPO_PUBLIC_GOOGLE_IOS_ID .apps.googleusercontent.com ile bitmeli."
@@ -43,7 +46,12 @@ VM_APPLE_TEAM_ID=$team
 VM_PAID_TEAM=${VM_PAID_TEAM:-1}
 apple=1
 [ "$VM_PAID_TEAM" != 0 ] || apple=
-export EXPO_PUBLIC_GOOGLE_IOS_ID VM_APPLE_TEAM_ID VM_BUNDLE_ID VM_PAID_TEAM EXPO_PUBLIC_APPLE_SIGNIN=$apple
+export EXPO_PUBLIC_API_URL EXPO_PUBLIC_GOOGLE_IOS_ID VM_APPLE_TEAM_ID VM_BUNDLE_ID VM_PAID_TEAM EXPO_PUBLIC_APPLE_SIGNIN=$apple
+if [ -n "$EXPO_PUBLIC_API_URL" ]; then
+  echo "Sunucu: $EXPO_PUBLIC_API_URL"
+  curl -fsS -m 15 -o /dev/null "$EXPO_PUBLIC_API_URL/healthz" ||
+    echo "Uyarı: sunucu şu an yanıt vermiyor. Uygulama yine de kurulacak, sunucu açılınca çalışır."
+fi
 echo "1/4 Bağımlılıklar kuruluyor"
 npm ci --no-audit --no-fund
 echo "2/4 Xcode projesi oluşturuluyor"
@@ -65,11 +73,13 @@ export NODE_BINARY="$(command -v node)"
 export EXPO_PUBLIC_TRIAL=1
 export EXPO_PUBLIC_MODE=$mode
 export EXPO_PUBLIC_APPLE_SIGNIN=$apple
+export EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL
 export EXPO_PUBLIC_GOOGLE_IOS_ID=$EXPO_PUBLIC_GOOGLE_IOS_ID
 # Metro caches inlined EXPO_PUBLIC values, so switching modes needs a reset.
 export EXTRA_PACKAGER_ARGS=--reset-cache
 ENV
 echo
+echo "Uygulama kimliği: $VM_BUNDLE_ID. Apple ekibi: $VM_APPLE_TEAM_ID."
 echo "Apple ile giriş: $([ -n "$apple" ] && echo açık || echo kapalı). Google ile giriş: $([ -n "$EXPO_PUBLIC_GOOGLE_IOS_ID" ] && echo açık || echo "kapalı, istemci kimliği girilmedi")."
 if [ "$action" != install ]; then
   echo "✓ Hazır. Xcode'da: Signing & Capabilities > Team seç, üstten iPhone'unu seç, ▶ düğmesine bas."
@@ -124,6 +134,6 @@ xcrun devicectl device install app --device "$phone" "$app" >"$log" 2>&1 || {
 echo "✓ VulneMobil telefona kuruldu: $phone_name"
 xcrun devicectl device process launch --terminate-existing --device "$phone" "$VM_BUNDLE_ID" >/dev/null 2>&1 ||
   echo "Uygulamayı telefondan aç. Güvenilmeyen Geliştirici derse: Ayarlar > Genel > VPN ve Aygıt Yönetimi, Apple hesabına dokun ve güven."
-if [ "$mode" = api ]; then
+if [ "$mode" = api ] && [ -z "$EXPO_PUBLIC_API_URL" ]; then
   echo "Bağlanmak için Mac'te VulneMobil menüsünden Deneme > iPhone erişimi'ni aç. Görünen adresi ve kodu telefona yaz. İki cihaz aynı Wi-Fi ağında olsun."
 fi

@@ -9,7 +9,7 @@ const withoutPaidCapabilities = (config) =>
     delete c.modResults["com.apple.developer.applesignin"];
     return c;
   });
-// The trial server is the user's own Mac, reached over plain HTTP on the local
+// Without a server address the trial server is the user's own Mac, reached over plain HTTP on the local
 // network. NSAllowsLocalNetworking covers .local names; since iOS 17 private
 // addresses need their own entries.
 const localNetwork = {
@@ -48,7 +48,7 @@ module.exports = {
       // Lets Apple's and Google's buttons follow the phone's language.
       CFBundleDevelopmentRegion: "tr",
       CFBundleLocalizations: ["tr", "en"],
-      ...(trial ? localNetwork : {}),
+      ...(trial && !process.env.EXPO_PUBLIC_API_URL ? localNetwork : {}),
     },
   },
   plugins: [

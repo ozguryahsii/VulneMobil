@@ -2,7 +2,9 @@
 const suite = process.env.VM_TRIAL_ORIGIN
   ? "trial"
   : process.env.EXPO_PUBLIC_TRIAL
-    ? "signin"
+    ? process.env.EXPO_PUBLIC_API_URL
+      ? "server"
+      : "signin"
     : "ios";
 module.exports = {
   preset: "jest-expo/ios",

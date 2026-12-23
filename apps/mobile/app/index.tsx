@@ -17,13 +17,15 @@ import { clear } from "../push";
 const mock =
   (__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") &&
   process.env.EXPO_PUBLIC_MODE !== "api";
-const trial = process.env.EXPO_PUBLIC_TRIAL === "1" && !mock;
+// A trial build with a server address uses that server. Without one it asks for the Mac's.
+const address = process.env.EXPO_PUBLIC_API_URL;
+const trial = process.env.EXPO_PUBLIC_TRIAL === "1" && !mock && !address;
 const session = "vm-session";
 const trialKey = "vm-trial";
 let server: Target | null = null;
 const api = () =>
   new Api(
-    (trial ? server?.origin : process.env.EXPO_PUBLIC_API_URL) || "",
+    (trial ? server?.origin : address) || "",
     async () => JSON.parse((await Secure.getItemAsync(session)) || "null"),
     (s) =>
       s
@@ -72,6 +74,11 @@ export default function Home() {
     (async () => {
       if (trial)
         server = JSON.parse((await Secure.getItemAsync(trialKey)) || "null");
+      else if (!mock && (await Secure.getItemAsync(trialKey))) {
+        // This phone used the Mac's server before. Its session means nothing here.
+        await Secure.deleteItemAsync(session);
+        await Secure.deleteItemAsync(trialKey);
+      }
       if (mock) set((await AsyncStorage.getItem("active")) || "");
       else if ((!trial || server) && (await Secure.getItemAsync(session)))
         await feed();

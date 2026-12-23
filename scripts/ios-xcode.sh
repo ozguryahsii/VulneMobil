@@ -3,14 +3,18 @@
 # builds the iPhone app and puts it on the phone on the cable. Run on a Mac.
 #   scripts/ios-xcode.sh           both
 #   scripts/ios-xcode.sh --phone   only the iPhone app
+#   --server https://...           the iPhone app uses this server, now and in later runs
+#   --server mac                   back to the server in the Mac app
 set -euo pipefail
 . "$(dirname "$0")/setup.sh"
 mac=1
-for arg in "$@"; do
-  case "$arg" in
+while [ $# -gt 0 ]; do
+  case "$1" in
     --phone) mac= ;;
-    *) stop "Bilinmeyen seçenek: $arg" ;;
+    --server) save_server "${2:?--server için adres gerekli}"; shift ;;
+    *) stop "Bilinmeyen seçenek: $1" ;;
   esac
+  shift
 done
 [ "$(uname)" = Darwin ] || stop "Bu komut yalnız Mac'te çalışır."
 echo "==> Hazırlık"

@@ -48,41 +48,45 @@ export async function unregister(client: Api) {
     await Store.deleteItemAsync(name);
   }
 }
-/** Trial builds have no Apple push, so they ask the Mac while the app is open. */
+/** Trial builds have no Apple push, so they ask the server while the app is open. */
 function poll(client: Api) {
   let since = new Date().toISOString(),
     pending = false;
   const seen = new Set<string>();
-  const timer = setInterval(async () => {
-    if (pending) return;
-    pending = true;
-    try {
-      if (!(await N.getPermissionsAsync()).granted) return;
-      const page = await client.call<
-        components["schemas"]["DesktopNotifications"]
-      >("desktop/notifications?since=" + encodeURIComponent(since));
-      for (const alertId of page.alertIds) {
-        if (seen.has(alertId)) continue;
-        seen.add(alertId);
-        await N.scheduleNotificationAsync({
-          content: {
-            title: "VulneMobil",
-            body:
-              client.language === "en"
-                ? "A new alert needs your attention."
-                : "Kontrol etmen gereken yeni bir uyarı var.",
-            data: { alertId },
-          },
-          trigger: null,
-        });
+  const timer = setInterval(
+    async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        if (!(await N.getPermissionsAsync()).granted) return;
+        const page = await client.call<
+          components["schemas"]["DesktopNotifications"]
+        >("desktop/notifications?since=" + encodeURIComponent(since));
+        for (const alertId of page.alertIds) {
+          if (seen.has(alertId)) continue;
+          seen.add(alertId);
+          await N.scheduleNotificationAsync({
+            content: {
+              title: "VulneMobil",
+              body:
+                client.language === "en"
+                  ? "A new alert needs your attention."
+                  : "Kontrol etmen gereken yeni bir uyarı var.",
+              data: { alertId },
+            },
+            trigger: null,
+          });
+        }
+        since = page.asOf;
+      } catch {
+        /* The next round asks again. */
+      } finally {
+        pending = false;
       }
-      since = page.asOf;
-    } catch {
-      /* The next round asks again. */
-    } finally {
-      pending = false;
-    }
-  }, 5000);
+      // The Mac is on the same network. A server elsewhere is asked less often.
+    },
+    process.env.EXPO_PUBLIC_API_URL ? 30000 : 5000,
+  );
   return () => clearInterval(timer);
 }
 export function observe(

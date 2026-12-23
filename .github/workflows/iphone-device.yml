@@ -43,6 +43,16 @@ jobs:
           test "$(find)" = "CITEAM0002 paid"
           defaults delete com.apple.dt.Xcode IDEProvisioningTeamByIdentifier
           security delete-keychain ci.keychain
+      - name: Remember the server address
+        run: |
+          server() { /bin/bash -c '. scripts/setup.sh; save_server "$1"; setting VM_SERVER_URL' _ "$1"; }
+          echo 'VM_BUNDLE_ID=com.example.ci' > .env
+          test "$(server https://vm.example/)" = https://vm.example
+          test "$(server https://vm.example:8443)" = https://vm.example:8443
+          ! server http://vm.example
+          test -z "$(server mac)"
+          grep -qx VM_BUNDLE_ID=com.example.ci .env
+          rm .env
       - name: Prepare the Xcode project as a user would
         # Made-up IDs, as a user would keep them in .env.
         run: |

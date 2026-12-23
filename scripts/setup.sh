@@ -11,6 +11,16 @@ setting() {
   printf %s "$value"
 }
 
+# Remembers the server that the iPhone app uses, in .env. "mac" goes back to the Mac's own.
+save_server() {
+  local value="${1%/}" rest
+  [ "$value" != mac ] || value=
+  [[ -z "$value" || "$value" =~ ^https://[0-9A-Za-z.-]+(:[0-9]+)?$ ]] ||
+    stop "Sunucu adresi https://ornek.com biçiminde olmalı."
+  rest=$(grep -v '^[[:space:]]*VM_SERVER_URL[[:space:]]*=' "$root/.env" 2>/dev/null || true)
+  printf '%s\n' ${rest:+"$rest"} "VM_SERVER_URL=$value" >"$root/.env"
+}
+
 # Installs what is missing with Homebrew: find_tools node pod
 find_tools() {
   local tool b

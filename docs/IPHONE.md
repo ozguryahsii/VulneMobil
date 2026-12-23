@@ -23,6 +23,18 @@ Telefon hazır değilse ne yapacağını yazar ve beş dakika bekler. İlk kurul
 
 Kurulumdan sonra kabloyu çıkarabilirsin.
 
+## Kendi sunucuna bağlanma
+
+Sunucu adresini bir kez ver:
+
+```sh
+./scripts/ios-xcode.sh --phone --server https://sunucu.adresin
+```
+
+Betik adresi depoya girmeyen `.env` dosyasında saklar. Sonraki güncellemelerde `./scripts/ios-xcode.sh --phone` yeterli. Bu sürüm adres, eşleştirme kodu ve test hesabı sormaz. Apple hesabınla ya da misafir olarak girersin. Bildirimler uygulama açıkken görünür. Mac'teki sunucuya dönmek için `--server mac` kullan.
+
+Sunucudaki `VM_APPLE_AUDIENCES`, betiğin yazdığı uygulama kimliğiyle aynı olmalı. Varsayılan `com.vulnemobil.deneme`.
+
 ## Mac'teki sunucuya bağlanma
 
 1. Mac uygulaması açık kaldığı sürece sunucu çalışır. Menüsünde **Deneme > iPhone erişimi**'ni işaretle. Ekranda bir adres ve bir eşleştirme kodu görünür.
