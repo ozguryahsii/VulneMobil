@@ -29,10 +29,13 @@ export function theme(light = false) {
     selected: boolean | undefined = /^[✓○]/.test(label)
       ? label.startsWith("✓")
       : undefined,
+    hint?: string,
   ) => (
     <Pressable
       accessibilityRole="button"
       accessibilityState={selected === undefined ? undefined : { selected }}
+      // Tells apart buttons that repeat in a list, such as "Details".
+      accessibilityHint={hint}
       accessibilityLabel={label.replace(/^[✓○‹]\s*/, "")}
       onPress={onPress}
       style={({ pressed }) => ({
@@ -69,22 +72,30 @@ export function theme(light = false) {
     value: string,
     onChangeText: (s: string) => void,
   ) => (
-    <TextInput
-      accessibilityLabel={placeholder}
-      autoCapitalize="none"
-      autoCorrect={false}
-      style={{
-        color: ink,
-        borderColor: mint,
-        borderWidth: 1,
-        borderRadius: 14,
-        padding: 13,
-        minHeight: 48,
-        fontSize: 17,
-      }}
-      placeholderTextColor={light ? "#526180" : "#A9B9D6"}
-      {...{ placeholder, value, onChangeText }}
-    />
+    <View style={{ gap: 4 }}>
+      {/* Stays visible while the field is filled. VoiceOver reads the field's own label. */}
+      <Text
+        accessibilityElementsHidden
+        style={{ color: light ? "#526180" : "#A9B9D6", fontSize: 13 }}
+      >
+        {placeholder}
+      </Text>
+      <TextInput
+        accessibilityLabel={placeholder}
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={{
+          color: ink,
+          borderColor: mint,
+          borderWidth: 1,
+          borderRadius: 14,
+          padding: 13,
+          minHeight: 48,
+          fontSize: 17,
+        }}
+        {...{ value, onChangeText }}
+      />
+    </View>
   );
   const screen = (
     children: React.ReactNode,

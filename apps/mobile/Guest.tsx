@@ -161,7 +161,13 @@ export default function Guest({
                 {t(c.cveId, 15, mint)}
                 {t(c.title, 20)}
                 {t("CVSS " + (c.cvss[0]?.score ?? "—"))}
-                {b(l("Ayrıntılar", "Details"), () => open(c))}
+                {b(
+                  l("Ayrıntılar", "Details"),
+                  () => open(c),
+                  false,
+                  undefined,
+                  c.cveId,
+                )}
               </>,
               c.cveId,
             ),

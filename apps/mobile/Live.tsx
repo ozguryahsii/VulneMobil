@@ -557,7 +557,13 @@ export default function Live({
                     fixLabels[c.remediation.status],
                 )}
                 {t(when(c.modifiedAt), 13)}
-                {b(l("Ayrıntılar", "Details"), () => open(c))}
+                {b(
+                  l("Ayrıntılar", "Details"),
+                  () => open(c),
+                  false,
+                  undefined,
+                  c.cveId,
+                )}
               </>,
               c.cveId,
             ),
@@ -609,11 +615,17 @@ export default function Live({
             card(
               <>
                 {t(label(u))}
-                {b(l("Düzenle", "Edit"), () => editing(u))}
+                {b(
+                  l("Düzenle", "Edit"),
+                  () => editing(u),
+                  false,
+                  undefined,
+                  label(u),
+                )}
                 {b(l("Kaldır", "Remove"), () =>
                   Alert.alert(
                     l("Kurulum kaldırılsın mı?", "Remove installation?"),
-                    "",
+                    label(u),
                     [
                       { text: l("Vazgeç", "Cancel") },
                       {
@@ -677,10 +689,15 @@ export default function Live({
               ).language;
             }),
           )}
-          {b(l("Görünüm", "Appearance"), () => {
-            toggle(!light);
-            Storage.setItem("vm-light", light ? "0" : "1").catch(() => {});
-          })}
+          {b(
+            l("Görünüm", "Appearance") +
+              " · " +
+              (light ? l("Açık", "Light") : l("Koyu", "Dark")),
+            () => {
+              toggle(!light);
+              Storage.setItem("vm-light", light ? "0" : "1").catch(() => {});
+            },
+          )}
           {b(
             notify
               ? l("✓ Bildirimler açık", "✓ Notifications are on")
