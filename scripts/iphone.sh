@@ -36,8 +36,8 @@ fi
 if [ "$action" = upload ]; then
   [ -n "$team" ] || stop "Apple hesabı bulunamadı. Xcode > Settings > Accounts içinde + ile Apple hesabını ekle, sonra bu betiği yeniden çalıştır."
   [ "$team_kind" != free ] || stop "Bu Apple ekibi ücretsiz. App Store için ücretli ekibi .env dosyasına VM_APPLE_TEAM_ID olarak yaz."
-  node -e 'process.exit(require(process.argv[1]).operator ? 0 : 1)' "$root/backend/vm/legal.json" ||
-    stop "Gizlilik metninde yayımlayanın adı ve iletişim adresi eksik (backend/vm/legal.json)."
+  node -e 'const l = require(process.argv[1]); process.exit(l.operator && l.contact && l.country ? 0 : 1)' "$root/backend/vm/legal.json" ||
+    stop "Gizlilik metninde yayımlayanın adı, iletişim adresi veya sunucunun ülkesi eksik (backend/vm/legal.json)."
 fi
 
 export LANG=en_US.UTF-8

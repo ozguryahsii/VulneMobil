@@ -12,7 +12,7 @@ name: VulneMobil iOS trial on a small iPhone with large text
     timeout: 120000
 - tapOn: "Gizlilik ve kullanım koşulları"
 - extendedWaitUntil:
-    visible: "TASLAK.*"
+    visible: "Veri sorumlusu.*"
     timeout: 120000
 - takeScreenshot: access-01-legal
 - tapOn: "Geri" # the spoken name, without the arrow
