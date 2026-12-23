@@ -45,6 +45,7 @@ jest.mock("@react-native-google-signin/google-signin", () => {
   GoogleSigninButton.Size = {};
   return { GoogleSigninButton };
 });
+jest.mock("./push", () => ({ clear: jest.fn(async () => {}) }));
 jest.mock("./Live", () => {
   const { Text } = require("react-native");
   return () => require("react").createElement(Text, null, "SIGNED IN");

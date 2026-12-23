@@ -11,6 +11,7 @@ import SignInButtons from "../SignInButtons";
 import TrialEntry, { type Target } from "../TrialEntry";
 import { trialIdentity, type TrialServer } from "../trial";
 import { theme } from "../ui";
+import { clear } from "../push";
 const mock =
   (__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") &&
   process.env.EXPO_PUBLIC_MODE !== "api";
@@ -114,6 +115,7 @@ export default function Home() {
         api={client.current}
         exit={async () => {
           await Secure.deleteItemAsync(session);
+          await clear().catch(() => {});
           client.current = null;
           set("");
         }}

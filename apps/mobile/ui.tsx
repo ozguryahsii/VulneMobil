@@ -10,6 +10,7 @@ export function theme(light = false) {
   const text = (label: string, size = 16, color = ink) => (
     <Text
       selectable
+      accessibilityRole={size >= 18 ? "header" : undefined}
       style={{
         color,
         fontSize: size,
@@ -20,9 +21,19 @@ export function theme(light = false) {
       {label}
     </Text>
   );
-  const button = (label: string, onPress: () => void, primary = false) => (
+  // VoiceOver says whether a choice is on instead of reading its mark aloud.
+  const button = (
+    label: string,
+    onPress: () => void,
+    primary = false,
+    selected: boolean | undefined = /^[✓○]/.test(label)
+      ? label.startsWith("✓")
+      : undefined,
+  ) => (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityLabel={label.replace(/^[✓○‹]\s*/, "")}
       onPress={onPress}
       style={({ pressed }) => ({
         opacity: pressed ? 0.6 : 1,

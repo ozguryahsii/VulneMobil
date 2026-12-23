@@ -1,6 +1,7 @@
 import * as Crypto from "expo-crypto";
 import * as N from "expo-notifications";
 import * as Store from "expo-secure-store";
+import { AppState } from "react-native";
 import { Api } from "./api";
 import type { components } from "./generated";
 const name = "vm-device-id";
@@ -14,6 +15,13 @@ N.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
+/** "ask": iOS can still show its question. "settings": only the Settings app helps. */
+export async function permission(): Promise<"on" | "ask" | "settings"> {
+  const { granted, canAskAgain } = await N.getPermissionsAsync();
+  return granted ? "on" : canAskAgain ? "ask" : "settings";
+}
+/** Alerts of the account that signs out must not stay on the lock screen. */
+export const clear = () => N.dismissAllNotificationsAsync();
 export async function register(client: Api, ask = false) {
   let permission = await N.getPermissionsAsync();
   if (ask && permission.canAskAgain && !permission.granted)
@@ -101,10 +109,20 @@ export function observe(
   const token = N.addPushTokenListener(() => register(client).catch(fail));
   N.getLastNotificationResponseAsync().then(handle).catch(fail);
   register(client).catch(fail);
+  // The person may have changed the permission in Settings meanwhile.
+  let left = false;
+  const state = AppState.addEventListener("change", (next) => {
+    if (next === "background") left = true;
+    else if (next === "active" && left) {
+      left = false;
+      register(client).catch(() => {});
+    }
+  });
   const stop = trial ? poll(client) : undefined;
   return () => {
     active = false;
     stop?.();
+    state.remove();
     response.remove();
     token.remove();
   };

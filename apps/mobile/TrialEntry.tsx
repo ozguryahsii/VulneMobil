@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { AccessibilityInfo } from "react-native";
 import { theme } from "./ui";
 import SignInButtons, { providers } from "./SignInButtons";
 import { reach, trialOrigin, type TrialServer } from "./trial";
@@ -22,6 +23,9 @@ export default function TrialEntry({
     [code, setCode] = useState(saved?.code ?? ""),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
+  useEffect(() => {
+    if (error) AccessibilityInfo.announceForAccessibility(error);
+  }, [error]);
   const wrongAddress = l(
     "Adres Mac'te gösterildiği gibi olmalı. Örnek: 192.168.1.20:8787",
     "Enter the address shown on the Mac. Example: 192.168.1.20:8787",

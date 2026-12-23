@@ -36,6 +36,7 @@ jest.mock("expo-notifications", () => ({
   getLastNotificationResponseAsync: async () => null,
   getDevicePushTokenAsync: jest.fn(),
   scheduleNotificationAsync: jest.fn(async () => "id"),
+  dismissAllNotificationsAsync: jest.fn(async () => {}),
 }));
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: require("react-native").View,
