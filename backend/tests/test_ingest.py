@@ -111,6 +111,27 @@ def web():
     return w
 
 
+def test_range_limits_reach_the_client(web, ann):
+    versions = [
+        {"version": "1.0", "lessThan": "1.5", "status": "affected", "versionType": "semver"},
+        {"version": "2.0", "lessThanOrEqual": "2.4", "status": "affected", "versionType": "semver"},
+        {"version": "3.1", "status": "affected"},
+        {"version": "4.0", "lessThanOrEqual": "*", "status": "affected", "versionType": "semver"},
+    ]
+    affected = [{"vendor": "Acme", "product": "Gate", "versions": versions}]
+    web.announce(cve(3, affected=affected), minutes=1)
+    web.sync("cve")
+    ranges = ann("GET", "cves/CVE-2097-0003")["products"]
+    assert {r["productName"] for r in ranges} == {"Gate"}
+    limits = [(r["fromInclusive"], r["untilExclusive"], r.get("untilInclusive")) for r in ranges]
+    assert limits == [
+        ("1.0", "1.5", None),
+        ("2.0", "", "2.4"),
+        ("3.1", "", "3.1"),
+        ("4.0", "", None),
+    ]
+
+
 def test_new_record_to_fix(web, ann):
     web.announce(cve(1), minutes=1)
     assert web.sync("cve") == {"new": 1}

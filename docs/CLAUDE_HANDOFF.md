@@ -2,6 +2,8 @@
 
 [GitHub deposu](https://github.com/ozguryahsii/VulneMobil) · [API sözleşmesi](https://github.com/ozguryahsii/VulneMobil/blob/main/contracts/openapi.yaml) · [Test raporu](https://github.com/ozguryahsii/VulneMobil/blob/main/docs/TEST_REPORT.md)
 
+> **Güncel durum (23 Aralık 2026):** Proje Codex'e geri dönmeyecek, tamamını Claude yürütüyor. Bu belge ilk devir anını anlatır. Güncel durum ve açık noktalar [sunucu teslim raporunda](BACKEND_RETURN.md), API sürümü 1.5.0.
+
 ## Teslim kapsamı
 
 İki istemcinin geliştirme sürümleri aynı main dalında. Backend için yerel geliştirme başlayabilir. Bu belge bir görevi başlatmaz. Sunucu bağlantısı, canlı veri, Apple dağıtım imzası ve sağlayıcı kabulleri tamamlanmadan uygulamayı son kullanıcılara dağıtma.

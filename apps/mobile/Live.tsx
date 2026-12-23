@@ -125,6 +125,8 @@ export default function Live({
     alive.current = true;
     run(async () => {
       api.language = (await api.call<S["Me"]>("me")).language;
+      // Not worth an error message: the next start tries again.
+      await followTimezone(api).catch(() => {});
     });
     const stop = observe(api, open, () => {
       if (alive.current)
@@ -194,9 +196,33 @@ export default function Live({
       ))}
     </View>
   );
+  function versions(r: S["Range"]) {
+    const from = r.fromInclusive,
+      last = r.untilInclusive,
+      next = r.untilExclusive;
+    const range =
+      from && from === last
+        ? from
+        : last
+          ? l(
+              `${from && from + " – "}${last} (dahil)`,
+              `${from && from + " – "}${last} (inclusive)`,
+            )
+          : next
+            ? l(
+                `${from && from + " – "}${next} öncesi`,
+                `${from ? from + " up to, not including, " : "before "}${next}`,
+              )
+            : from
+              ? l(`${from} ve sonrası`, `${from} and later`)
+              : "";
+    return [range, r.platform].filter(Boolean).join(" · ");
+  }
+  const label = (u: S["Inventory"]) =>
+    (u.productName ?? u.productId) + " · " + (u.version ?? "?");
   const unitName = (id: string) => {
     const u = units.find((unit) => unit.id === id);
-    return u ? u.productId + " · " + (u.version ?? "?") : id;
+    return u ? label(u) : id;
   };
   const update = (p: Partial<S["Preferences"]>) =>
     run(() => api.preferences({ ...prefs, ...p }));
@@ -233,8 +259,7 @@ export default function Live({
       ),
     );
   }
-  const rank = (c: S["Cve"]) => liveRank(c, findings);
-  const list = [...feed.items].sort((a, b) => rank(a) - rank(b));
+  const list = [...feed.items].sort((a, b) => liveRank(a) - liveRank(b));
   const modes = ["important", "urgent", "digest", "off", "all"] as const;
   const labels = [
     l("Acil ve yüksek", "Urgent and high"),
@@ -315,16 +340,21 @@ export default function Live({
                 f.id,
               ),
             )}
-          {[...new Set(detail.products.map((p) => p.productId))].map((id) =>
-            card(
+          {[...new Set(detail.products.map((p) => p.productId))].map((id) => {
+            const ranges = detail.products.filter((p) => p.productId === id);
+            return card(
               <>
-                {t(id)}
+                {t(ranges[0].productName ?? id)}
+                {t(
+                  [...new Set(ranges.map(versions).filter(Boolean))].join("\n"),
+                  14,
+                )}
                 {!units.some((u) => u.productId === id) && add(id)}
                 {follow("product", id, l("Sadece takip et", "Follow only"))}
               </>,
               id,
-            ),
-          )}
+            );
+          })}
           {t(fixLabels[detail.remediation.status], 20)}
           {detail.sources.some((s) => !s.available) &&
             t(
@@ -372,7 +402,7 @@ export default function Live({
         </>
       ) : edit ? (
         <>
-          {t(edit.productId)}
+          {t(edit.productName ?? edit.productId)}
           {field(l("Sürüm", "Version"), edit.version ?? "", (v) =>
             editing({ ...edit, version: v || null }),
           )}
@@ -486,13 +516,13 @@ export default function Live({
           {list.map((c, i) =>
             card(
               <>
-                {(!i || rank(c) !== rank(list[i - 1])) &&
+                {(!i || liveRank(c) !== liveRank(list[i - 1])) &&
                   t(
                     [
                       l("Seni etkileyenler", "Affecting you"),
                       l("Doğrulama gerekiyor", "Check applicability"),
                       l("Genel akış", "General feed"),
-                    ][rank(c)],
+                    ][liveRank(c)],
                     19,
                   )}
                 {t(c.cveId, 14, mint)}
@@ -556,7 +586,7 @@ export default function Live({
           {units.map((u) =>
             card(
               <>
-                {t(u.productId + " · " + (u.version ?? "?"))}
+                {t(label(u))}
                 {b(l("Düzenle", "Edit"), () => editing(u))}
                 {b(l("Kaldır", "Remove"), () =>
                   Alert.alert(
@@ -709,18 +739,17 @@ export default function Live({
     detail?.cveId ?? edit?.id ?? String(tab),
   );
 }
+/** Quiet hours and the daily digest follow the device, also after travelling. */
+async function followTimezone(api: Api) {
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const prefs = await api.preferences();
+  if (timezone && timezone !== prefs.timezone)
+    await api.preferences({ ...prefs, timezone });
+}
 /** Installations already handled no longer pull a record to the top. */
-export function liveRank(c: S["Cve"], findings: S["Finding"][]) {
+export function liveRank(c: S["Cve"]) {
   if (c.status === "withdrawn") return 2;
-  const open = c.matches.filter(
-    (m) =>
-      !findings.some(
-        (f) =>
-          f.cveId === c.cveId &&
-          f.inventoryId === m.inventoryId &&
-          f.status !== "open",
-      ),
-  );
+  const open = c.matches.filter((m) => (m.status ?? "open") === "open");
   return open.some((m) => m.impact === "affected")
     ? 0
     : open.some((m) => m.impact === "possible")

@@ -7598,9 +7598,15 @@ export interface components {
         };
         Range: {
             productId: string;
+            /** @description Empty when the source gives no lower limit. */
             fromInclusive: string;
+            /** @description Empty when there is no such limit. See untilInclusive. */
             untilExclusive: string;
             platform: string | null;
+            /** @description Display name. Added in 1.5.0. */
+            productName?: string;
+            /** @description Last affected version, when the source names it instead of the first unaffected one. Absent otherwise. Added in 1.5.0. */
+            untilInclusive?: string;
         };
         CVSS: {
             score: number;
@@ -7616,6 +7622,11 @@ export interface components {
             /** @enum {string} */
             priority: "urgent" | "high" | "check" | "review" | "info";
             ruleVersion: string;
+            /**
+             * @description Finding status of this installation. A deferral that has ended is open. Added in 1.5.0.
+             * @enum {string}
+             */
+            status?: "open" | "resolved" | "deferred";
         };
         Fix: {
             /** @enum {string} */
@@ -7669,6 +7680,8 @@ export interface components {
             internet: boolean | null;
             critical: boolean | null;
             muted: boolean;
+            /** @description Display name. Added in 1.5.0. */
+            productName?: string;
         };
         Interest: {
             id: string;
@@ -7694,6 +7707,8 @@ export interface components {
             internet: boolean | null;
             critical: boolean | null;
             muted: boolean;
+            /** @description Accepted so that a client can send back an Inventory. Ignored. */
+            productName?: string;
         };
         ProductPage: {
             items: components["schemas"]["Product"][];

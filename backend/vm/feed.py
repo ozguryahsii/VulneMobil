@@ -79,8 +79,8 @@ def source_state(conn, at: datetime) -> dict:
 
 
 def _ranges(row: dict) -> list[dict]:
-    """The contract has one shape: from inclusive, until exclusive. An empty string means that
-    the source gives no such bound, or one this shape cannot express."""
+    """An empty limit means that the source gives none, or one this shape cannot express."""
+    product = {"productId": row["product_id"], "productName": row["name"]}
     out = []
     for v in row["versions"]:
         kind = v.get("type", "").casefold()
@@ -88,16 +88,18 @@ def _ranges(row: dict) -> list[dict]:
             continue
         plain = kind in COMPARABLE
         until = v.get("before", "") if plain else ""
+        last = v.get("through") or ("" if "before" in v else v["from"])
         out.append(
-            {
-                "productId": row["product_id"],
+            product
+            | ({"untilInclusive": last} if last not in ("", "0", "*", "unspecified") else {})
+            | {
                 "fromInclusive": "" if v["from"] in ("0", "*", "unspecified") else v["from"],
                 "untilExclusive": "" if until in ("*", "unspecified") else until,
                 "platform": row["platform"],
             }
         )
     empty = {"fromInclusive": "", "untilExclusive": "", "platform": row["platform"]}
-    return out or [{"productId": row["product_id"], **empty}]
+    return out or [product | empty]
 
 
 def _localized(texts: dict, lang: str):
@@ -133,7 +135,9 @@ def render(conn, rows: list[dict], lang: str, at: datetime, user_id=None) -> lis
     ids = [c["cve_id"] for c in rows]
     coverage: dict[str, list] = {}
     for r in conn.execute(
-        "SELECT * FROM coverage WHERE cve_id = ANY(%s) ORDER BY cve_id, id", (ids,)
+        "SELECT v.*, p.name FROM coverage v JOIN products p ON p.id = v.product_id"
+        " WHERE cve_id = ANY(%s) ORDER BY cve_id, v.id",
+        (ids,),
     ):
         items = coverage.setdefault(r["cve_id"], [])
         items += [x for x in _ranges(r) if x not in items]
@@ -152,6 +156,9 @@ def render(conn, rows: list[dict], lang: str, at: datetime, user_id=None) -> lis
                     "reasons": [pick(REASONS[r], lang) for r in f["reasons"]],
                     "priority": NAMES[f["priority"]],
                     "ruleVersion": RULE_VERSION,
+                    "status": "open"
+                    if f["status"] == "deferred" and f["until"] <= at
+                    else f["status"],
                 }
             )
     state = source_state(conn, at)

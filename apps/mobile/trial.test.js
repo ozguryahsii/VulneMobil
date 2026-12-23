@@ -110,7 +110,7 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   await tap("Düzenle");
   fireEvent.changeText(await screen.findByLabelText("Sürüm"), "4.2.1");
   await tap("Kaydet");
-  await screen.findByText("demo · 4.2.1", {}, slow);
+  await screen.findByText(/Geçidi · 4\.2\.1/, {}, slow);
   await step("publish");
   await waitFor(
     () => expect(Notifications.scheduleNotificationAsync).toHaveBeenCalled(),

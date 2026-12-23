@@ -1,4 +1,4 @@
-"""HTTP surface for contracts/openapi.yaml, API 1.4.0."""
+"""HTTP surface for contracts/openapi.yaml, API 1.5.0."""
 
 import hashlib
 import hmac
@@ -189,6 +189,7 @@ class Installation(Body):
 
 class Edit(Installation):
     revision: int
+    productName: Annotated[str, Field(max_length=500)] | None = None  # ignored
 
 
 class Subscription(Body):
@@ -514,11 +515,15 @@ def vendors(user: User, q: Search = "", cursor: Cursor = None, limit: Limit = 30
 # Inventory
 
 
+UNIT = "inventory.*, (SELECT name FROM products WHERE id = product_id) AS product_name"
+
+
 def unit(row: dict) -> dict:
     return {
         "id": str(row["id"]),
         "revision": row["revision"],
         "productId": row["product_id"],
+        "productName": row["product_name"],
         "version": row["version"],
         "platform": row["platform"],
         "internet": row["internet"],
@@ -541,7 +546,7 @@ def inventory(user: User, cursor: Cursor = None, limit: Limit = 30):
     with db.tx() as conn:
         return listing(
             conn,
-            "SELECT * FROM inventory WHERE user_id = %(user)s",
+            f"SELECT {UNIT} FROM inventory WHERE user_id = %(user)s",
             {"user": user["user_id"]},
             cursor,
             limit,
@@ -561,7 +566,7 @@ def add_inventory(body: Installation, user: User, idempotency_key: Annotated[str
             row = conn.execute(
                 "INSERT INTO inventory (id, user_id, product_id, version, platform, internet,"
                 " critical, muted, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
-                " RETURNING *",
+                f" RETURNING {UNIT}",
                 (
                     uuid.uuid4(),
                     user["user_id"],
@@ -589,7 +594,8 @@ def edit_inventory(id: str, body: Edit, user: User):
         known_product(conn, body.productId)
         row = conn.execute(
             "UPDATE inventory SET product_id = %s, version = %s, platform = %s, internet = %s,"
-            " critical = %s, muted = %s, revision = revision + 1 WHERE id = %s RETURNING *",
+            " critical = %s, muted = %s, revision = revision + 1 WHERE id = %s"
+            f" RETURNING {UNIT}",
             (
                 body.productId,
                 clean(body.version),

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VulneMobil",
-    "version": "1.4.0"
+    "version": "1.5.0"
   },
   "paths": {
     "/v1/auth/challenge": {
@@ -7714,10 +7714,12 @@
             "type": "string"
           },
           "fromInclusive": {
-            "type": "string"
+            "type": "string",
+            "description": "Empty when the source gives no lower limit."
           },
           "untilExclusive": {
-            "type": "string"
+            "type": "string",
+            "description": "Empty when there is no such limit. See untilInclusive."
           },
           "platform": {
             "anyOf": [
@@ -7728,6 +7730,14 @@
                 "type": "null"
               }
             ]
+          },
+          "productName": {
+            "type": "string",
+            "description": "Display name. Added in 1.5.0."
+          },
+          "untilInclusive": {
+            "type": "string",
+            "description": "Last affected version, when the source names it instead of the first unaffected one. Absent otherwise. Added in 1.5.0."
           }
         },
         "required": [
@@ -7799,6 +7809,15 @@
           },
           "ruleVersion": {
             "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved",
+              "deferred"
+            ],
+            "description": "Finding status of this installation. A deferral that has ended is open. Added in 1.5.0."
           }
         },
         "required": [
@@ -8106,6 +8125,10 @@
           },
           "muted": {
             "type": "boolean"
+          },
+          "productName": {
+            "type": "string",
+            "description": "Display name. Added in 1.5.0."
           }
         },
         "required": [
@@ -8237,6 +8260,10 @@
           },
           "muted": {
             "type": "boolean"
+          },
+          "productName": {
+            "type": "string",
+            "description": "Accepted so that a client can send back an Inventory. Ignored."
           }
         },
         "required": [
