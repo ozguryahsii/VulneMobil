@@ -53,7 +53,14 @@ name: VulneMobil iOS trial on a small iPhone with large text
     element: "Bildirimleri aç"
     centerElement: true
     timeout: 30000
-- tapOn: "Bildirimleri aç"
+# On a slow runner Maestro taps again before iOS shows its question. That second tap
+# would open the Settings app right after the refusal.
+- tapOn:
+    text: "Bildirimleri aç"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Don.t Allow|İzin Verme"
+    timeout: 30000
 - takeScreenshot: access-07-question
 - tapOn:
     text: "Don.t Allow|İzin Verme"
