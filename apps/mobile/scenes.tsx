@@ -260,7 +260,8 @@ function Part({
         width: w * unit,
         height: h * unit,
         ...(pivot && {
-          transformOrigin: `${(pivot[0] - x) * unit}px ${(pivot[1] - y) * unit}px`,
+          // Whole points: React Native reads "48.7px" as 7px.
+          transformOrigin: `${Math.round((pivot[0] - x) * unit)}px ${Math.round((pivot[1] - y) * unit)}px`,
         }),
       }}
     >
