@@ -7,20 +7,16 @@ import json
 import sys
 import urllib.request
 import uuid
+from pathlib import Path
 
 import psycopg
 
 from vm import config, db, ingest, jobs
 
 ORIGIN, CODE = sys.argv[1:]
-RECORDS = """CVE-2025-14847 CVE-2025-49844 CVE-2025-53770 CVE-2025-29927 CVE-2025-24813
-CVE-2025-1094 CVE-2025-23419 CVE-2024-4577 CVE-2024-38475 CVE-2021-41773""".split()
-KEV = "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json"
-
-
-def get(url):
-    with urllib.request.urlopen(url, timeout=60) as r:
-        return r.read()
+# Copied from cvelistV5 and the CISA KEV catalog on 2026-12-23. GitHub limits how often its
+# own machines may download single records.
+DATA = json.loads((Path(__file__).parent / "store-records.json").read_text())
 
 
 def call(method, path, body=None, token=None):
@@ -41,22 +37,14 @@ def call(method, path, body=None, token=None):
 (socket,) = glob.glob("/tmp/vm-*/.s.PGSQL.5432")
 url = f"host={socket.rsplit('/', 1)[0]} user=vm dbname=vm"
 config.override(config.Settings(env="test", database_url=url, origin=ORIGIN).check())
-raw = [
-    get(
-        "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/"
-        f"{c.split('-')[1]}/{c.split('-')[2][:-3]}xxx/{c}.json"
-    )
-    for c in RECORDS
-]
-exploited = {v["cveID"]: v["dateAdded"] for v in json.loads(get(KEV))["vulnerabilities"]}
 with psycopg.connect(url) as conn:
     conn.execute("DELETE FROM cves WHERE cve_id LIKE 'CVE-2099-%'")
 with db.tx() as conn:
     ingest.seed_sources(conn)
-    for item in ingest.parse(raw):
+    for item in ingest.parse([json.dumps(r).encode() for r in DATA["records"]]):
         ingest.store(conn, item, False)
-        if item["cve_id"] in exploited:
-            at = ingest.when(exploited[item["cve_id"]])
+        if item["cve_id"] in DATA["exploited"]:
+            at = ingest.when(DATA["exploited"][item["cve_id"]])
             ingest.mark_exploited(conn, item["cve_id"], "kev", at, at, announce=False)
 nonce = call("POST", "/v1/auth/challenge")["nonce"]
 proof = call("POST", "/trial/identity", {"account": "a", "code": CODE, "nonce": nonce})
