@@ -20,7 +20,7 @@ Gerekenler: Xcode kurulu bir Mac, iPhone, kablo ve Apple hesabı. Ücretsiz Appl
 - **Geliştirici Modu:** Ayarlar > Gizlilik ve Güvenlik > Geliştirici Modu. Aç, telefon yeniden başlasın, ▶ düğmesine tekrar bas.
 - **Güvenilmeyen Geliştirici:** Ayarlar > Genel > VPN ve Aygıt Yönetimi. Apple hesabına dokun ve güven.
 
-Uygulama telefona kalıcı kurulur, kabloyu çıkarabilirsin.
+Kurulumdan sonra kabloyu çıkarabilirsin.
 
 ## Mac'teki sunucuya bağlanma
 
