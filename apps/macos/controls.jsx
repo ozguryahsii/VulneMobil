@@ -78,7 +78,7 @@ export function theme(light = false) {
     text: (label, size = 16, color = ink) => (
       <div
         className={size >= 18 ? "heading" : "copy"}
-        style={{ fontSize: size >= 25 ? size : size - 1, color }}
+        style={{ fontSize: size >= 25 ? size - 1 : size - 2, color }}
       >
         {label}
       </div>
@@ -105,6 +105,15 @@ export function theme(light = false) {
       </Arrive>
     ),
     tabs: (names, chosen, choose) => <Tabs {...{ names, chosen, choose }} />,
+    segments: (names, chosen, choose) => (
+      <div className="segments">
+        {names.map((name, i) => (
+          <button key={i} aria-pressed={i === chosen} onClick={() => choose(i)}>
+            {name}
+          </button>
+        ))}
+      </div>
+    ),
     screen: (children, footer, key, depth = 0) => (
       <div className={"workspace" + (light ? " light" : "")}>
         <aside>

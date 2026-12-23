@@ -521,7 +521,7 @@ def products(user: User, q: Search = "", cursor: Cursor = None, limit: Limit = 3
             return listing(
                 conn,
                 "SELECT * FROM (SELECT p.*, (search <> vendor_search || ' ' || %(name)s)::int AS other,"
-                " -(SELECT count(*) FROM coverage c WHERE c.product_id = p.id) AS rare"
+                " -(SELECT count(DISTINCT cve_id) FROM coverage c WHERE c.product_id = p.id)::int AS rare"
                 f" FROM ({CATALOG}) AS p WHERE search LIKE %(q)s) AS found WHERE true",
                 {"q": feed.like(q), "name": fold(q)},
                 cursor,

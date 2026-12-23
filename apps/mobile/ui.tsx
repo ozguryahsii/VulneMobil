@@ -48,11 +48,14 @@ function Tabs({
   chosen,
   choose,
   light,
+  inside = false,
 }: {
   names: string[];
   chosen: number;
   choose: (index: number) => void;
   light: boolean;
+  /** Choices within a page look calmer than the tabs of the app. */
+  inside?: boolean;
 }) {
   const [place] = useState(() => new Animated.Value(chosen));
   const [width, measure] = useState(0);
@@ -73,8 +76,8 @@ function Tabs({
       onLayout={(e) => measure(e.nativeEvent.layout.width)}
       style={{
         flexDirection: "row",
-        marginHorizontal: 8,
-        marginTop: 6,
+        marginHorizontal: inside ? 0 : 8,
+        marginTop: inside ? 0 : 6,
         borderRadius: 17,
         overflow: "hidden",
         backgroundColor: light ? "#E2EAF6" : "#101E40",
@@ -90,7 +93,11 @@ function Tabs({
             left: 3,
             width: each - 6,
             borderRadius: 14,
-            backgroundColor: "#FFD128",
+            backgroundColor: inside
+              ? light
+                ? "#00685D"
+                : "#56E2C9"
+              : "#FFD128",
             transform: [
               {
                 translateX: place.interpolate({
@@ -123,7 +130,15 @@ function Tabs({
               adjustsFontSizeToFit
               maxFontSizeMultiplier={1.1}
               style={{
-                color: i === chosen || light ? "#101B38" : "#F7FAFF",
+                color:
+                  i === chosen
+                    ? inside && light
+                      ? "white"
+                      : "#101B38"
+                    : light
+                      ? "#101B38"
+                      : "#F7FAFF",
+                fontSize: 13,
                 fontWeight: "700",
               }}
             >
@@ -156,7 +171,7 @@ function Field({
       {/* Stays visible while the field is filled. VoiceOver reads the field's own label. */}
       <Text
         accessibilityElementsHidden
-        style={{ color: light ? "#526180" : "#A9B9D6", fontSize: 13 }}
+        style={{ color: light ? "#526180" : "#A9B9D6", fontSize: 12 }}
       >
         {placeholder}
       </Text>
@@ -191,7 +206,7 @@ function Field({
             borderRadius: 14,
             padding: 13,
             minHeight: 48,
-            fontSize: 17,
+            fontSize: 16,
           }}
           value={value}
           onChangeText={change}
@@ -229,15 +244,16 @@ export function theme(light = false) {
     ink = light ? "#101B38" : "#F7FAFF",
     mint = light ? "#00685D" : "#56E2C9",
     gold = "#FFD128";
+  // Sizes name a level. All of them are drawn one point smaller.
   const text = (label: string, size = 16, color = ink) => (
     <Text
       selectable
       accessibilityRole={size >= 18 ? "header" : undefined}
       style={{
         color,
-        fontSize: size,
+        fontSize: size - 1,
         fontWeight: size >= 18 ? "800" : "500",
-        lineHeight: size * 1.36,
+        lineHeight: (size - 1) * 1.36,
       }}
     >
       {label}
@@ -275,6 +291,7 @@ export function theme(light = false) {
       <Text
         style={{
           color: primary ? "#101B38" : ink,
+          fontSize: 13,
           fontWeight: "700",
           textAlign: "center",
         }}
@@ -312,6 +329,11 @@ export function theme(light = false) {
     chosen: number,
     choose: (index: number) => void,
   ) => <Tabs {...{ names, chosen, choose, light }} />;
+  const segments = (
+    names: string[],
+    chosen: number,
+    choose: (index: number) => void,
+  ) => <Tabs inside {...{ names, chosen, choose, light }} />;
   const screen = (
     children: React.ReactNode,
     footer?: React.ReactNode,
@@ -333,7 +355,7 @@ export function theme(light = false) {
       <Fade bg={bg} />
     </SafeAreaView>
   );
-  return { text, button, card, field, tabs, screen, mint, ink };
+  return { text, button, card, field, tabs, segments, screen, mint, ink };
 }
 export const localTime = (at: string, en: boolean) =>
   new Date(at).toLocaleString(en ? "en-US" : "tr-TR", {

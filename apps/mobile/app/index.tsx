@@ -144,7 +144,7 @@ export default function Home() {
         {text("VULNE  /  MOBİL", 15, mint)}
         <Text
           style={{
-            fontSize: 32,
+            fontSize: 31,
             color: "white",
             textAlign: "center",
             fontWeight: "900",

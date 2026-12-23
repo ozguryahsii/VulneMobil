@@ -60,17 +60,10 @@ name: VulneMobil iOS trial with the local server
     notVisible: "…"
     timeout: 30000
 - tapOn: "Kullanıyorum"
-- extendedWaitUntil:
-    visible: "Düzenle"
-    timeout: 30000
-- extendedWaitUntil:
-    notVisible: "…"
-    timeout: 30000
-- tapOn: "Düzenle"
-- tapOn: "Sürüm"
+- tapOn: "Kullandığın sürüm"
 - inputText: "4.2.1"
 - pressKey: Enter
-- tapOn: "Kaydet"
+- tapOn: "Envantere ekle"
 - extendedWaitUntil:
     visible: "DEMO.*4\\.2\\.1"
     timeout: 30000
