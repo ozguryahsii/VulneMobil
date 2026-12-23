@@ -101,7 +101,7 @@ Eski sunucuda uygulama elle girişle çalışır.
 | Konu | Neyi bekliyor |
 |---|---|
 | Kaynak metinleri | CVE açıklamaları kaynaktaki dilde, çoğu İngilizce. Çeviri hizmeti seçimi gerekiyor |
-| Gizlilik ve kullanım koşulları | Metinler hazır. `backend/vm/legal.json` içine yayımlayanın adı ve iletişim adresi yazılacak, sunucunun ülkesi eklenecek, bir hukukçu gözden geçirmeli |
+| Gizlilik ve kullanım koşulları | Yayımlayan, iletişim adresi ve sunucunun yeri `backend/vm/legal.json` içinde. Bir hukukçu gözden geçirmeli, özellikle KVKK'nın yurt dışına aktarım kuralları için |
 | App Store | Adımlar, mağaza metinleri ve Apple'ın sorularına yanıtlar [APP_STORE.md](APP_STORE.md) içinde. Yükleme betiği gerçek Apple hesabıyla henüz denenmedi |
 
 ## Çalıştırılmayan kontroller
