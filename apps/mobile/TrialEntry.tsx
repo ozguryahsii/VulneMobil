@@ -1,7 +1,10 @@
 import React, { useState } from "react";
 import { theme } from "./ui";
+import SignInButtons, { providers } from "./SignInButtons";
 import { reach, trialOrigin, type TrialServer } from "./trial";
-export type Saved = Omit<TrialServer, "account">;
+type Saved = Omit<TrialServer, "account">;
+/** Without an account the person signs in with Apple or Google. */
+export type Target = Saved & Partial<TrialServer>;
 export default function TrialEntry({
   en,
   saved,
@@ -11,7 +14,7 @@ export default function TrialEntry({
   en: boolean;
   saved: Saved | null;
   browse: (server: Saved) => void;
-  login: (server: TrialServer) => Promise<void>;
+  login: (server: Target, provider: "apple" | "google") => Promise<void>;
 }) {
   const { text: t, button: b, field, card, mint } = theme();
   const l = (tr: string, eng: string) => (en ? eng : tr);
@@ -28,24 +31,30 @@ export default function TrialEntry({
     fail(origin ? "" : wrongAddress);
     return origin && { origin, code: code.trim() };
   }
-  async function enter(account: "a" | "b") {
+  async function enter(provider: "apple" | "google", account?: "a" | "b") {
     const target = server();
     if (!target || busy) return;
     wait(true);
+    let reached = false;
     try {
       await reach(target.origin);
-      await login({ ...target, account });
+      reached = true;
+      await login(account ? { ...target, account } : target, provider);
     } catch (e) {
       fail(
-        /403/.test(String(e))
+        account && /403/.test(String(e))
           ? l(
               "Eşleştirme kodu yanlış. Mac'teki kodu gir.",
               "Wrong pairing code. Enter the one shown on the Mac.",
             )
-          : l(
-              "Mac'e ulaşılamadı. İki cihaz aynı Wi-Fi ağında mı? Mac'te Deneme > iPhone erişimi açık mı? iPhone'da Ayarlar > VulneMobil > Yerel Ağ izni açık mı?",
-              "Cannot reach the Mac. Check that both use the same Wi-Fi, iPhone access is on in the Mac app, and Local Network is allowed in iPhone Settings.",
-            ) +
+          : reached
+            ? l("Giriş tamamlanamadı.", "Sign-in did not finish.") +
+              "\n" +
+              String(e)
+            : l(
+                "Mac'e ulaşılamadı. İki cihaz aynı Wi-Fi ağında mı? Mac'te Deneme > iPhone erişimi açık mı? iPhone'da Ayarlar > VulneMobil > Yerel Ağ izni açık mı?",
+                "Cannot reach the Mac. Check that both use the same Wi-Fi, iPhone access is on in the Mac app, and Local Network is allowed in iPhone Settings.",
+              ) +
               "\n" +
               String(e),
       );
@@ -66,13 +75,14 @@ export default function TrialEntry({
       {field(l("Mac adresi", "Mac address"), address, setAddress)}
       {field(l("Eşleştirme kodu", "Pairing code"), code, setCode)}
       {!!error && t(error, 15, "#FFD128")}
+      <SignInButtons login={(provider) => enter(provider)} />
       {b(
         busy ? "…" : l("Test hesabı A ile gir", "Sign in as test account A"),
-        () => enter("a"),
-        true,
+        () => enter("apple", "a"),
+        !providers,
       )}
       {b(l("Test hesabı B ile gir", "Sign in as test account B"), () =>
-        enter("b"),
+        enter("apple", "b"),
       )}
       {b(l("Misafir olarak göz at", "Browse as guest"), () => {
         const target = server();

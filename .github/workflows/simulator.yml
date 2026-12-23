@@ -23,6 +23,8 @@ jobs:
       EXPO_PUBLIC_MODE: ${{ matrix.flavor == 'api' && 'api' || 'mock' }}
       EXPO_PUBLIC_TRIAL: '1'
       VM_BUNDLE_ID: com.vulnemobil.app
+      EXPO_PUBLIC_APPLE_SIGNIN: '1'
+      EXPO_PUBLIC_GOOGLE_IOS_ID: 1234-ci.apps.googleusercontent.com
       EXPO_NO_TELEMETRY: '1'
       MAESTRO_CLI_NO_ANALYTICS: '1'
       # The Intel runner can need longer than the default to start the driver.

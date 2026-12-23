@@ -24,7 +24,11 @@ jobs:
         with:
           node-version: 24
       - name: Prepare the Xcode project as a user would
-        run: scripts/iphone.sh --no-open
+        # Made-up IDs, as a user would keep them in .env.
+        run: |
+          echo 'EXPO_PUBLIC_GOOGLE_IOS_ID=1234-ci.apps.googleusercontent.com' > .env
+          echo 'VM_APPLE_TEAM_ID="CITEAM0000"' >> .env
+          scripts/iphone.sh --no-open
       - name: Compile for a real iPhone without signing
         working-directory: apps/mobile/ios
         run: |
@@ -40,7 +44,9 @@ jobs:
           plutil -p "$app/Info.plist" | tee "$RUNNER_TEMP/info.txt"
           grep -q com.vulnemobil.deneme "$RUNNER_TEMP/info.txt"
           grep -q 192.168.0.0/16 "$RUNNER_TEMP/info.txt"
-          ! grep -E 'aps-environment|applesignin' VulneMobil/VulneMobil.entitlements
+          grep -q com.apple.developer.applesignin VulneMobil/VulneMobil.entitlements
+          grep -q 'DEVELOPMENT_TEAM = "*CITEAM0000' VulneMobil.xcodeproj/project.pbxproj
+          grep -aq 1234-ci.apps.googleusercontent.com "$app/main.jsbundle"
           grep -A2 '<LaunchAction' VulneMobil.xcodeproj/xcshareddata/xcschemes/VulneMobil.xcscheme | grep -q Release
       - name: Leave no change in the user's checkout
         run: git diff --exit-code

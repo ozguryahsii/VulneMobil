@@ -1,8 +1,7 @@
-const google = process.env.EXPO_PUBLIC_GOOGLE_SCHEME;
 const trial = process.env.EXPO_PUBLIC_TRIAL === "1";
 // A free Apple ID cannot sign Sign in with Apple or push notifications, so
-// trial builds leave them out unless VM_PAID_TEAM=1.
-const free = trial && process.env.VM_PAID_TEAM !== "1";
+// trial builds for one (VM_PAID_TEAM=0) leave them out.
+const free = trial && process.env.VM_PAID_TEAM === "0";
 const { withEntitlementsPlist } = require("expo/config-plugins");
 const withoutPaidCapabilities = (config) =>
   withEntitlementsPlist(config, (c) => {
@@ -41,6 +40,10 @@ module.exports = {
       process.env.VM_BUNDLE_ID ||
       (trial ? "com.vulnemobil.deneme" : "com.vulnemobil.app"),
     usesAppleSignIn: !free,
+    // Preselects the team in Xcode.
+    ...(process.env.VM_APPLE_TEAM_ID
+      ? { appleTeamId: process.env.VM_APPLE_TEAM_ID }
+      : {}),
     ...(trial ? { infoPlist: localNetwork } : {}),
   },
   plugins: [
@@ -57,14 +60,6 @@ module.exports = {
     "expo-apple-authentication",
     "expo-notifications",
     "expo-secure-store",
-    ...(google
-      ? [
-          [
-            "@react-native-google-signin/google-signin",
-            { iosUrlScheme: google },
-          ],
-        ]
-      : []),
   ],
   icon: "../../assets/icon.png",
 };

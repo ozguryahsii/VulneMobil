@@ -2,16 +2,13 @@ import Guest from "../Guest";
 import React, { useEffect, useState } from "react";
 import { Alert, View, Text, Image, ActivityIndicator } from "react-native";
 import * as Apple from "expo-apple-authentication";
-import {
-  GoogleSignin,
-  GoogleSigninButton,
-  isSuccessResponse,
-} from "@react-native-google-signin/google-signin";
 import * as Secure from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Live from "../Live";
 import { Api } from "../api";
-import TrialEntry, { type Saved } from "../TrialEntry";
+import { googleIdentity } from "../google";
+import SignInButtons from "../SignInButtons";
+import TrialEntry, { type Target } from "../TrialEntry";
 import { trialIdentity, type TrialServer } from "../trial";
 import { theme } from "../ui";
 const mock =
@@ -20,7 +17,8 @@ const mock =
 const trial = process.env.EXPO_PUBLIC_TRIAL === "1" && !mock;
 const session = "vm-session";
 const trialKey = "vm-trial";
-let server: (Saved & Partial<TrialServer>) | null = null;
+let server: Target | null = null;
+const canceled = "Giriş iptal edildi";
 const api = () =>
   new Api(
     (trial ? server?.origin : process.env.EXPO_PUBLIC_API_URL) || "",
@@ -34,23 +32,21 @@ async function identity(
   provider: "apple" | "google",
   nonce: string,
 ): Promise<string> {
-  if (trial) {
-    if (!server?.account) throw Error("401");
+  // Set only while a test account is in use; Apple and Google accounts are real.
+  if (trial && server?.account)
     return trialIdentity(server as TrialServer, nonce);
-  }
-  if (provider === "apple") {
-    const a = await Apple.signInAsync({ nonce });
-    if (a.identityToken) return a.identityToken;
-  } else {
-    if (!process.env.EXPO_PUBLIC_GOOGLE_IOS_ID)
-      throw Error("Google iOS ID eksik");
-    GoogleSignin.configure({
-      iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_ID,
-    });
-    const g = await GoogleSignin.signIn();
-    if (isSuccessResponse(g) && g.data.idToken) return g.data.idToken;
-  }
-  throw Error("Giriş iptal edildi");
+  const token =
+    provider === "apple"
+      ? await Apple.signInAsync({ nonce }).then(
+          (a) => a.identityToken,
+          (e) => {
+            if (e?.code === "ERR_REQUEST_CANCELED") return null;
+            throw e;
+          },
+        )
+      : await googleIdentity(nonce);
+  if (!token) throw Error(canceled);
+  return token;
 }
 export default function Home() {
   const { screen, text, button, card, mint } = theme();
@@ -75,7 +71,7 @@ export default function Home() {
       Alert.alert(String(e));
     });
   }, []);
-  async function connect(next: Saved & Partial<TrialServer>) {
+  async function connect(next: Target) {
     server = next;
     await Secure.setItemAsync(trialKey, JSON.stringify(next));
   }
@@ -89,7 +85,8 @@ export default function Home() {
       await api().login(provider, (nonce) => identity(provider, nonce));
       await feed();
     } catch (e) {
-      Alert.alert("Giriş tamamlanamadı", String(e));
+      if (!String(e).includes(canceled))
+        Alert.alert("Giriş tamamlanamadı", String(e));
     }
   }
   if (guest)
@@ -164,9 +161,14 @@ export default function Home() {
           en={en}
           saved={server}
           browse={(next) => connect(next).then(() => visit(true))}
-          login={async (next) => {
+          login={async (next, provider) => {
             await connect(next);
-            await api().login("apple", (nonce) => identity("apple", nonce));
+            try {
+              await api().login(provider, (nonce) => identity(provider, nonce));
+            } catch (e) {
+              if (String(e).includes(canceled)) return;
+              throw e;
+            }
             feed();
           }}
         />
@@ -177,18 +179,7 @@ export default function Home() {
             () => visit(true),
             true,
           )}
-          <Apple.AppleAuthenticationButton
-            buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
-            buttonStyle={Apple.AppleAuthenticationButtonStyle.WHITE}
-            cornerRadius={12}
-            style={{ height: 50 }}
-            onPress={() => login("apple")}
-          />
-          <GoogleSigninButton
-            style={{ width: "100%", height: 54 }}
-            size={GoogleSigninButton.Size.Wide}
-            onPress={() => login("google")}
-          />
+          <SignInButtons login={login} />
         </>
       )}
       {mock &&
