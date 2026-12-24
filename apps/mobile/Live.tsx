@@ -22,7 +22,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { Alert, View, Linking } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { Api, type Proof } from "./api";
-import { hear, observe, permission, register, unregister } from "./push";
+import {
+  hear,
+  observe,
+  permission,
+  register,
+  unasked,
+  unregister,
+} from "./push";
 import { sounds } from "./sounds";
 import { canceled } from "./trial";
 import Storage from "@react-native-async-storage/async-storage";
@@ -265,6 +272,38 @@ export default function Live({
       stop();
     };
   }, []);
+  const asked = useRef(false);
+  const calm = !!data && !waiting && !detail;
+  useEffect(() => {
+    // Not over a link or a notification that the person has just opened.
+    if (!calm || asked.current) return;
+    asked.current = true;
+    unasked()
+      .then((first) => {
+        if (!first || !alive.current) return;
+        // One button: Apple wants its own question to follow in any case.
+        Alert.alert(
+          l("Yeni açıklardan haberin olsun", "Hear about new vulnerabilities"),
+          l(
+            "Ürünlerini etkileyen bir açık çıktığında bildirim gönderebilmemiz için iPhone şimdi iznini isteyecek.",
+            "iPhone will now ask for your permission, so that we can notify you when a vulnerability affects your products.",
+          ),
+          [
+            {
+              text: l("Devam", "Continue"),
+              onPress: () =>
+                register(api, true)
+                  // Offline the answer still counts. The next start sends it.
+                  .catch(() => {})
+                  .then(permission)
+                  .then((now) => alive.current && allow(now === "on"))
+                  .catch(() => {}),
+            },
+          ],
+        );
+      })
+      .catch(() => {});
+  }, [calm]);
   const refresh = b(l("Yenile", "Refresh"), () => run(async () => {}));
   const logout = b(l("Çıkış yap", "Sign out"), () =>
     run(async () => {

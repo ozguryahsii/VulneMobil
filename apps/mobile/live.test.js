@@ -13,6 +13,8 @@ import Home from "./app/index";
 import cve from "../../contracts/fixtures/cve.json";
 const mockStore = new Map();
 let mockTapped;
+const granted = { granted: true, status: "granted" };
+let mockPermission = granted;
 jest.mock("expo-secure-store", () => ({
   getItemAsync: async (k) => mockStore.get(k) ?? null,
   setItemAsync: async (k, v) => void mockStore.set(k, v),
@@ -38,7 +40,8 @@ jest.mock("expo-apple-authentication", () => {
 jest.mock("@react-native-google-signin/google-signin", () => ({}));
 jest.mock("expo-notifications", () => ({
   setNotificationHandler: jest.fn(),
-  getPermissionsAsync: async () => ({ granted: true, status: "granted" }),
+  getPermissionsAsync: async () => mockPermission,
+  requestPermissionsAsync: jest.fn(async () => mockPermission),
   addNotificationResponseReceivedListener: (tapped) => {
     mockTapped = tapped;
     return { remove() {} };
@@ -221,6 +224,34 @@ test("The first screen follows the language of the phone", async () => {
     unmount();
   }
   phone.mockRestore();
+});
+test("The app says why and lets iOS ask for notifications once", async () => {
+  const { requestPermissionsAsync: ask } = require("expo-notifications");
+  const say = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  mockPermission = { granted: false, canAskAgain: true };
+  const { unmount } = render(<Home />);
+  await waitFor(() => expect(say).toHaveBeenCalledTimes(1));
+  expect(ask).not.toHaveBeenCalled();
+  const [title, , buttons] = say.mock.calls[0];
+  expect(title).toBe("Hear about new vulnerabilities");
+  expect(buttons).toHaveLength(1);
+  ask.mockImplementationOnce(async () => (mockPermission = granted));
+  await act(async () => buttons[0].onPress());
+  expect(ask).toHaveBeenCalledTimes(1);
+  await waitFor(() =>
+    expect(asked.some((a) => a.startsWith("PUT devices/"))).toBe(true),
+  );
+  await tap("Account");
+  await screen.findByText("✓ Notifications are on");
+  unmount();
+  // Whoever has answered, also with no, is not asked again.
+  mockPermission = { granted: false, canAskAgain: false };
+  render(<Home />);
+  await tap("Account");
+  await screen.findByText("Enable notifications");
+  expect(say).toHaveBeenCalledTimes(1);
+  mockPermission = granted;
+  say.mockRestore();
 });
 test("Old alerts wait behind a button", async () => {
   alerts = Array.from({ length: 250 }, (_, i) => alertOf(i + 1));
