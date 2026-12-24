@@ -33,6 +33,8 @@ for (const file of [
 copyFileSync("../../assets/icon.png", "dist/icon.png");
 for (const file of readdirSync("../../assets/motion"))
   copyFileSync("../../assets/motion/" + file, "dist/motion-" + file);
+for (const file of readdirSync("../../assets/sounds"))
+  copyFileSync("../../assets/sounds/" + file, "dist/" + file);
 writeFileSync(
   "dist/package.json",
   JSON.stringify({

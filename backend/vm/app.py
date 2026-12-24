@@ -1,4 +1,4 @@
-"""HTTP surface for contracts/openapi.yaml, API 1.11.0."""
+"""HTTP surface for contracts/openapi.yaml, API 1.12.0."""
 
 import hashlib
 import hmac
@@ -247,6 +247,7 @@ class Preferences(Body):
     generalMinCvss: Annotated[float, Field(ge=0, le=10), AfterValidator(_step)] | None
     verifyCritical: bool
     activeExploitation: bool
+    sound: Literal["ghost", "door", "bell", "wolf"] | None = None
 
 
 class Device(Body):
@@ -1137,10 +1138,12 @@ def desktop_notifications(user: User, since: AwareDatetime):
     with db.tx() as conn:
         # Holding the account lock means no older alert can still be uncommitted at `at`.
         at = locked(conn, user)
-        if since > at:
-            # The computer's clock runs ahead. Hand out ours so that nothing is skipped.
-            return {"asOf": at, "alertIds": []}
-        return {"asOf": at, "alertIds": feed.deliverable(conn, user["user_id"], since, at)}
+        sound = conn.execute(
+            "SELECT sound FROM preferences WHERE user_id = %s", (user["user_id"],)
+        ).fetchone()["sound"]
+        # When the computer's clock runs ahead, hand out ours so that nothing is skipped.
+        ids = [] if since > at else feed.deliverable(conn, user["user_id"], since, at)
+        return {"asOf": at, "alertIds": ids, "sound": sound}
 
 
 # Preferences and devices
@@ -1158,6 +1161,7 @@ def prefs(row: dict) -> dict:
         "generalMinCvss": None if row["general_min"] is None else float(row["general_min"]),
         "verifyCritical": row["verify_critical"],
         "activeExploitation": row["exploitation"],
+        "sound": row["sound"],
     }
 
 
@@ -1189,7 +1193,7 @@ def edit_preferences(body: Preferences, user: User):
             "UPDATE preferences SET mode = %s, timezone = %s, quiet_start = %s, quiet_end = %s,"
             " bypass = %s, solutions = %s, general_min = %s, general_since = %s,"
             " verify_critical = %s, exploitation = %s, exploitation_since = %s,"
-            " revision = revision + 1 WHERE user_id = %s RETURNING *",
+            " sound = %s, revision = revision + 1 WHERE user_id = %s RETURNING *",
             (
                 body.mode,
                 body.timezone,
@@ -1204,6 +1208,7 @@ def edit_preferences(body: Preferences, user: User):
                 at
                 if body.activeExploitation and not old["exploitation"]
                 else old["exploitation_since"],
+                body.sound or old["sound"],
                 user["user_id"],
             ),
         ).fetchone()

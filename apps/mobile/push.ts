@@ -4,15 +4,16 @@ import * as Store from "expo-secure-store";
 import { AppState } from "react-native";
 import { Api } from "./api";
 import type { components } from "./generated";
+import type { Sound } from "./sounds";
 const name = "vm-device-id";
 const trial = process.env.EXPO_PUBLIC_TRIAL === "1";
 // Without a handler iOS shows nothing while the app is open.
 N.setNotificationHandler({
-  handleNotification: async () => ({
+  handleNotification: async (n) => ({
     shouldShowBanner: true,
-    shouldShowList: true,
+    shouldShowList: !n.request.content.data.sample,
     // Trial builds only notify while open, so the sound would never be heard.
-    shouldPlaySound: trial,
+    shouldPlaySound: trial || !!n.request.content.data.sample,
     shouldSetBadge: false,
   }),
 });
@@ -21,6 +22,17 @@ export async function permission(): Promise<"on" | "ask" | "settings"> {
   const { granted, canAskAgain } = await N.getPermissionsAsync();
   return granted ? "on" : canAskAgain ? "ask" : "settings";
 }
+/** Shows a sample notification, so the person hears exactly what iOS will play. */
+export const hear = (sound: Sound, name: string) =>
+  N.scheduleNotificationAsync({
+    content: {
+      title: "VulneMobil",
+      body: name,
+      data: { sample: true },
+      sound: sound + ".wav",
+    },
+    trigger: null,
+  });
 /** Alerts of the account that signs out must not stay on the lock screen. */
 export const clear = () => N.dismissAllNotificationsAsync();
 export async function register(client: Api, ask = false) {
@@ -74,8 +86,7 @@ function poll(client: Api) {
                   ? "A new alert needs your attention."
                   : "Kontrol etmen gereken yeni bir uyarı var.",
               data: { alertId },
-              // The same file that the server names in its pushes.
-              sound: "alert.wav",
+              sound: (page.sound ?? "ghost") + ".wav",
             },
             trigger: null,
           });

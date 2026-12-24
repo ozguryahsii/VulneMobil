@@ -34,6 +34,9 @@ export async function register(api, ask = false) {
     localStorage.setItem("notify", "1");
   return Notification.permission === "granted";
 }
+const play = (sound) =>
+  new Audio((sound ?? "ghost") + ".wav").play().catch(() => {});
+export const hear = async (sound) => play(sound);
 export async function unregister() {
   localStorage.removeItem("notify");
 }
@@ -57,9 +60,14 @@ export function observe(api, show, fail) {
         "desktop/notifications?since=" + encodeURIComponent(cursor),
       );
       if (stopped) return;
+      let rang = false;
       for (const id of new Set(page.alertIds)) {
         if (notices.has(id)) continue;
+        // One sound, however many alerts arrive together.
+        if (!rang) play(page.sound);
+        rang = true;
         const n = new Notification("VulneMobil", {
+          silent: true,
           body:
             api.language === "en"
               ? "A new alert needs your attention."

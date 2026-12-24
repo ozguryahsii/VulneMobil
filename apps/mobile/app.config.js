@@ -71,7 +71,14 @@ module.exports = {
       },
     ],
     "expo-apple-authentication",
-    ["expo-notifications", { sounds: ["../../assets/alert.wav"] }],
+    [
+      "expo-notifications",
+      {
+        sounds: require("node:fs")
+          .readdirSync(__dirname + "/../../assets/sounds")
+          .map((file) => "../../assets/sounds/" + file),
+      },
+    ],
     // The session is not behind Face ID, so the app must not say that it uses it.
     ["expo-secure-store", { faceIDPermission: false }],
     ["expo-dev-client", { addGeneratedScheme: false }],

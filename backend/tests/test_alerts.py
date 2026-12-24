@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 import httpx
 import pytest
-from conftest import ROOT, forward, make, run, sign_in
+from conftest import ROOT, SPEC, forward, make, run, sign_in
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
@@ -414,9 +414,21 @@ def test_push_request(ann, phone):
     # The path expo-notifications reads on iOS.
     assert '"body": {"alertId": "' + alert in text
     assert "A new alert" in text
-    assert (ROOT / "assets" / json.loads(text)["aps"]["sound"]).is_file()
+    assert json.loads(text)["aps"]["sound"] == "ghost.wav"
     for private in ("4.2.1", "CVE-", "DEMO", "Geçidi", "ann"):
         assert private not in text
+
+
+def test_push_plays_the_chosen_sound(ann, phone):
+    names = SPEC["components"]["schemas"]["Preferences"]["properties"]["sound"]["enum"]
+    files = {f.name for f in (ROOT / "assets/sounds").iterdir()}
+    assert files == {name + ".wav" for name in names}
+    ann.prefer(sound="door")
+    ann.add("4.2.1")
+    run("publish")
+    phone.deliver()
+    assert json.loads(phone.requests[0].content)["aps"]["sound"] == "door.wav"
+    assert since(ann)["sound"] == "door"
 
 
 def test_push_failures(ann, phone):

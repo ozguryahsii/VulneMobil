@@ -312,8 +312,13 @@ def test_profile_and_preferences(ann):
     ):
         ann("PATCH", "preferences", current | bad, 422)
     ann("PATCH", "preferences", current | {"revision": 1}, 409)
-    without = {k: v for k, v in ann.prefer(solutions=False).items() if k != "solutions"}
-    assert ann("PATCH", "preferences", without)["solutions"] is False
+    ann("PATCH", "preferences", current | {"sound": "../x"}, 422)
+    assert current["sound"] == "ghost" and ann.prefer(sound="door")["sound"] == "door"
+    without = {
+        k: v for k, v in ann.prefer(solutions=False).items() if k not in ("solutions", "sound")
+    }
+    kept = ann("PATCH", "preferences", without)
+    assert kept["solutions"] is False and kept["sound"] == "door"
 
 
 def test_error_shape(ann):

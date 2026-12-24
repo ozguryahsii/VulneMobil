@@ -143,7 +143,7 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   );
   const [{ content }] = Notifications.scheduleNotificationAsync.mock.calls[0];
   expect(content.data.alertId).toBeTruthy();
-  expect(content.sound).toBe("alert.wav");
+  expect(content.sound).toBe("ghost.wav");
   expect(JSON.stringify(content)).not.toMatch(/CVE|demo|4\.2/);
   expect(Notifications.getDevicePushTokenAsync).not.toHaveBeenCalled();
   await tap("Uyarılar");
