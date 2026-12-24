@@ -14,5 +14,6 @@ module.exports = {
     // The signed-in screens as the store version runs them.
     suite === "store" ? ["**/live.test.js"] : [],
   ),
+  setupFiles: ["./jest.phone.js"],
   testTimeout: 40000,
 };

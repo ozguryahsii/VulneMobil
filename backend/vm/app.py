@@ -509,21 +509,28 @@ def find_products(q: str, cpe: str | None, cursor: str | None, limit: int) -> di
                 "nextCursor": None,
                 "asOf": db.now(conn),
             }
-        if len(fold(q)) > 2:
+        if name := fold(q):
             # Among some 100,000 names the exact one comes first, with or without the vendor
-            # in front of it, then those with most CVEs.
+            # in front of it, then those with most CVEs. One or two letters match too many
+            # names to count for all of them.
+            exact = "(search = vendor_search || ' ' || %(name)s OR search = %(name)s)"
+            count = lookup.COUNT
+            if len(name) < 3:
+                count = f"CASE WHEN {exact} THEN {count} ELSE 0 END"
             return listing(
                 conn,
-                "SELECT * FROM (SELECT p.*, (search <> vendor_search || ' ' || %(name)s"
-                " AND search <> %(name)s)::int AS other,"
-                f" -{lookup.COUNT} AS rare"
+                f"SELECT * FROM (SELECT p.*, (NOT {exact})::int AS other, -({count}) AS rare"
                 f" FROM ({lookup.CATALOG}) AS p WHERE search LIKE %(q)s) AS found WHERE true",
-                {"q": feed.like(q), "name": fold(q)},
+                {"q": feed.like(q), "name": name},
                 cursor,
                 limit,
                 "matches",
                 [("other", "other"), ("rare", "rare"), ("id", "id")],
-                lookup.product,
+                lambda r: lookup.product(
+                    {k: v for k, v in r.items() if k != "rare"}
+                    if len(name) < 3 and r["other"]
+                    else r
+                ),
             )
         return listing(
             conn,

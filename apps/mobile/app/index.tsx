@@ -1,6 +1,6 @@
 import Guest from "../Guest";
 import React, { useEffect, useState } from "react";
-import { Alert, View, Text, ActivityIndicator } from "react-native";
+import { Alert, View, Text, ActivityIndicator, Settings } from "react-native";
 import * as Apple from "expo-apple-authentication";
 import * as Secure from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -26,6 +26,12 @@ const trial = process.env.EXPO_PUBLIC_TRIAL === "1" && !mock && !address;
 const session = "vm-session";
 const trialKey = "vm-trial";
 let server: Target | null = null;
+/** The first language of the phone that the app has. A phone with neither gets English. */
+function phoneEnglish() {
+  const wanted: unknown = Settings.get("AppleLanguages");
+  if (!Array.isArray(wanted) || !wanted.length) return false;
+  return !/^tr\b/i.test(wanted.find((l) => /^(tr|en)\b/i.test(l)) ?? "en");
+}
 function api(en = false) {
   const client = new Api(
     (trial ? server?.origin : address) || "",
@@ -69,13 +75,13 @@ async function identity(
 export default function Home() {
   const { screen, text, button, card, mint } = theme();
   const [guest, visit] = useState(false);
-  const [en, language] = useState(false);
+  const [en, language] = useState(phoneEnglish);
   const [legal, read] = useState(false);
   const waiting = useLink();
   const [user, set] = useState<string | null>(null);
   const client = React.useRef<Api | null>(null);
   function feed() {
-    client.current = api();
+    client.current = api(en);
     set("api");
   }
   useEffect(() => {

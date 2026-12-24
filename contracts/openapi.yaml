@@ -8810,7 +8810,7 @@
           "cveCount": {
             "type": "integer",
             "minimum": 0,
-            "description": "Known records for this product. Only in search results for three or more characters. Added in 1.8.0."
+            "description": "Known records for this product. Only in search results for three or more characters and, since 1.11.0, for a shorter exact name. Added in 1.8.0."
           }
         },
         "required": [

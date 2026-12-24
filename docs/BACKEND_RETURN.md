@@ -147,4 +147,5 @@ Sunucu ve alan adı seçimi, ücretli Apple geliştirici hesabı, APNs anahtarı
 - `GET /v1/findings` isteğe bağlı `cveId` alıyor. Uygulama artık bütün bulguları değil, yalnız açık kaydın bulgularını istiyor. 8.000 kayıtlık yapay Linux çekirdeği verisinde her yenileme 229 ek istek yapıyordu, şimdi kayıt başına 1 istek yapılıyor.
 - Eski uygulamalar yeni sunucuyla çalışır. Yeni uygulama eski sunucuda da çalışır, ancak kayıt açılırken bütün bulguları indirir. Bu yüzden önce sunucu güncellenmeli.
 - Uyarılar 100'lük sayfalarla açılıyor. Bildirime dokununca ve uygulamaya dönünce listeler sessizce yenileniyor. İlk ekranda seçilen dil girişe taşınıyor.
-- Bu davranışlar `apps/mobile/live.test.js` içinde sahte sunucuyla sınanıyor. Canlı sunucuda ve gerçek telefonda denenmedi.
+- Kayıttan geri dönünce liste bırakıldığı yerde açılıyor. İlk ekran telefonun diliyle açılıyor (Türkçe ya da İngilizce, ikisi de yoksa İngilizce). Bir ve iki harfli aramalarda tam ad önce geliyor. 100.000 yapay üründe "go" araması 0,05 saniye, tek harf 0,3 saniye sürdü.
+- Uygulama davranışları `apps/mobile/live.test.js` içinde sahte sunucuyla sınanıyor. Canlı sunucuda ve gerçek telefonda denenmedi.

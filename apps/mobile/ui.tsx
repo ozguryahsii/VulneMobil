@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Move, still } from "./motion";
-import { Arrive, Page } from "./scenes";
+import { Arrive, Page, usePlace } from "./scenes";
 /** Gives way under the finger and springs back; also when a choice changes. */
 function Springy({
   selected,
@@ -215,6 +215,55 @@ function Field({
     </View>
   );
 }
+/** Coming back to a page shows it where it was left. */
+function Paper({
+  id,
+  depth,
+  children,
+}: {
+  id?: string;
+  depth: number;
+  children: React.ReactNode;
+}) {
+  const place = usePlace(id, depth);
+  return (
+    <Page id={id} depth={depth}>
+      <Sheet place={place}>{children}</Sheet>
+    </Page>
+  );
+}
+function Sheet({
+  place,
+  children,
+}: {
+  place: { y: number };
+  children: React.ReactNode;
+}) {
+  const [y] = useState(place.y);
+  const list = useRef<ScrollView>(null);
+  const waits = useRef(y > 0);
+  return (
+    <ScrollView
+      ref={list}
+      contentOffset={{ x: 0, y }}
+      onContentSizeChange={() => {
+        // Only now is the page long enough to stand further down.
+        if (waits.current) list.current?.scrollTo({ y, animated: false });
+        waits.current = false;
+      }}
+      onScroll={(e) => {
+        if (!waits.current) place.y = e.nativeEvent.contentOffset.y;
+      }}
+      scrollEventThrottle={32}
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ padding: 18, gap: 15, flexGrow: 1 }}
+    >
+      {children}
+    </ScrollView>
+  );
+}
 /** The old background fades away when the appearance changes. */
 function Fade({ bg }: { bg: string }) {
   const seen = useRef({ bg, old: bg });
@@ -341,16 +390,9 @@ export function theme(light = false) {
     depth = 0,
   ) => (
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
-      <Page id={key} depth={depth}>
-        <ScrollView
-          automaticallyAdjustKeyboardInsets
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: 18, gap: 15, flexGrow: 1 }}
-        >
-          {children}
-        </ScrollView>
-      </Page>
+      <Paper id={key} depth={depth}>
+        {children}
+      </Paper>
       {footer}
       <Fade bg={bg} />
     </SafeAreaView>

@@ -14,6 +14,14 @@ name: VulneMobil iOS demo TR
     element: "Kullanıyorum"
     centerElement: true
     timeout: 60000
+# Back from a record, the list stands where it was left.
+- takeScreenshot: 00-list
+- tapOn: "Ayrıntılar.*"
+- waitForAnimationToEnd
+- takeScreenshot: 00-record
+- tapOn: "Akış"
+- assertVisible: "Kullanıyorum"
+- takeScreenshot: 00-list-again
 - tapOn: "Kullanıyorum"
 - scrollUntilVisible:
     element: "Takibe alındı"

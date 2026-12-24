@@ -59,6 +59,18 @@ export function Page({
     </Wave.Provider>
   );
 }
+type Place = { id?: string; depth: number; y: number };
+/** Where a page was scrolled to. A page opened on top of it leaves that as it was. */
+export function usePlace(id: string | undefined, depth: number): Place {
+  const trail = useRef<Place[]>([]);
+  if (trail.current.at(-1)?.id !== id || !trail.current.length)
+    trail.current = [
+      // Tabs lie next to each other, one apart. A page on top is at least ten deeper.
+      ...trail.current.filter((p) => p.depth <= depth - 10),
+      trail.current.find((p) => p.id === id) ?? { id, depth, y: 0 },
+    ];
+  return trail.current.at(-1)!;
+}
 /** Cards of a new page follow each other; one added later springs into place. */
 export function Arrive({ children }: { children: React.ReactNode }) {
   const wave = useContext(Wave);

@@ -1,6 +1,6 @@
 // The signed-in screens of the store version against a simulated server.
 import React from "react";
-import { Alert, AppState } from "react-native";
+import { Alert, AppState, ScrollView, Settings } from "react-native";
 import {
   act,
   render,
@@ -181,6 +181,43 @@ test("A large inventory costs one request for decisions, on the record itself", 
     expect(asked).toContain("PATCH findings/f-CVE-2026-1000"),
   );
   await screen.findByText("Planned");
+});
+test("Going back to a list finds it where it was left", async () => {
+  render(<Home />);
+  await screen.findByText("About CVE-2026-1000");
+  const page = () => screen.UNSAFE_getByType(ScrollView);
+  const moved = () => {
+    const to = jest.spyOn(page().instance, "scrollTo");
+    fireEvent(page(), "contentSizeChange", 300, 4000);
+    return to.mock.calls.map(([target]) => target.y);
+  };
+  fireEvent.scroll(page(), { nativeEvent: { contentOffset: { y: 900 } } });
+  await tap("Details");
+  await screen.findByText("Planned");
+  expect(page().props.contentOffset.y).toBe(0);
+  fireEvent.scroll(page(), { nativeEvent: { contentOffset: { y: 50 } } });
+  fireEvent.press(screen.getByText("‹ Feed"));
+  expect(page().props.contentOffset.y).toBe(900);
+  expect(moved()).toEqual([900]);
+  // Another tab starts at its top.
+  await tap("Alerts");
+  expect(page().props.contentOffset.y).toBe(0);
+});
+test("The first screen follows the language of the phone", async () => {
+  mockStore.clear();
+  const phone = jest.spyOn(Settings, "get");
+  for (const [languages, text] of [
+    [["tr-TR", "en-TR"], "Misafir olarak göz at"],
+    [["en-US", "tr-TR"], "Browse as guest"],
+    [["de-DE"], "Browse as guest"],
+    [["de-DE", "tr-DE"], "Misafir olarak göz at"],
+  ]) {
+    phone.mockReturnValue(languages);
+    const { unmount } = render(<Home />);
+    await screen.findByText(text);
+    unmount();
+  }
+  phone.mockRestore();
 });
 test("Old alerts wait behind a button", async () => {
   alerts = Array.from({ length: 250 }, (_, i) => alertOf(i + 1));
