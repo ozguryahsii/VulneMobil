@@ -37,7 +37,7 @@ Betik sunucuyu günceller, anahtarı yalnız sunucu programının okuyabileceği
 App Store Connect > VulneMobil > **TestFlight** > **Internal Testing** > **+** ile bir grup aç, kendini ekle. İç test Apple incelemesi istemez. Telefona [TestFlight](https://apps.apple.com/app/testflight/id899247664) kur ve dene:
 
 - [ ] Misafir akışı, Apple ile giriş, ürün ekleme
-- [ ] Hesap > Bildirimleri aç, uygulamayı kapat, yeni bir uyarıda bildirim geliyor
+- [ ] Girişten sonra gelen bildirim iznini ver, uygulamayı kapat, yeni bir uyarıda bildirim geliyor
 - [ ] Hesap > Hesabımı sil
 
 ## 4. Mağaza sayfası

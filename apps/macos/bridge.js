@@ -27,6 +27,8 @@ export async function permission() {
       ? "on"
       : "ask";
 }
+/** The Mac app waits for the button in the account tab. */
+export const unasked = async () => false;
 export async function register(api, ask = false) {
   if (ask && Notification.permission === "default")
     await Notification.requestPermission();

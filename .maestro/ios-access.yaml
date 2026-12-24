@@ -41,7 +41,7 @@ name: VulneMobil iOS trial on a small iPhone with large text
     timeout: 120000
 - tapOn: "Test hesabı B ile gir"
 - extendedWaitUntil:
-    visible: "Allow|İzin Ver|Hesap|Mac'e ulaşılamadı.*"
+    visible: "Allow|İzin Ver|Devam|Mac'e ulaşılamadı.*"
     timeout: 120000
 # A simulator that has just been created can be too busy for the first request. The app
 # then says so, and trying again has to work.
@@ -58,6 +58,19 @@ name: VulneMobil iOS trial on a small iPhone with large text
 - tapOn:
     text: "Allow|İzin Ver"
     optional: true
+# The app says why before iOS asks about notifications.
+- extendedWaitUntil:
+    visible: "Devam"
+    timeout: 120000
+- takeScreenshot: access-02-why
+- tapOn: "Devam"
+- extendedWaitUntil:
+    visible: "Don.t Allow|İzin Verme"
+    timeout: 120000
+- takeScreenshot: access-02-question
+- tapOn:
+    text: "Don.t Allow|İzin Verme"
+- takeScreenshot: access-02-denied
 - extendedWaitUntil:
     visible: "Hesap"
     timeout: 120000
@@ -78,14 +91,6 @@ name: VulneMobil iOS trial on a small iPhone with large text
     element: "Bildirimleri aç"
     centerElement: true
     timeout: 120000
-- tapOn: "Bildirimleri aç"
-- extendedWaitUntil:
-    visible: "Don.t Allow|İzin Verme"
-    timeout: 120000
-- takeScreenshot: access-07-question
-- tapOn:
-    text: "Don.t Allow|İzin Verme"
-- takeScreenshot: access-08-denied
 # Refusing keeps the person in the app; asking again leads to the Settings app.
 - assertVisible: "Bildirimleri aç"
 - tapOn: "Bildirimleri aç"
