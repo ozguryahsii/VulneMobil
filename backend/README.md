@@ -82,7 +82,7 @@ Dışarıya yalnız 443 açılır. Sertifikayı Caddy alır ve yeniler. Sunucuda
 
 ```sh
 cd deploy
-./backup.sh --install   # her gün 02:20'de (sunucu saati) yedek alan zamanlayıcıyı kurar
+./backup.sh --install   # her gün 02:55'te (sunucu saati) yedek alan zamanlayıcıyı kurar
 ./backup.sh             # şimdi bir yedek alır
 ./backup.sh --check     # son yedeği geçici bir veritabanına geri yükler ve kayıtları sayar
 ```

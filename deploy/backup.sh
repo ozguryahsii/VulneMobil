@@ -37,7 +37,7 @@ UNIT
 Description=Daily backup of the VulneMobil database
 
 [Timer]
-OnCalendar=*-*-* 02:20:00
+OnCalendar=*-*-* 02:55:00
 Persistent=true
 
 [Install]
