@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react-native";
 import * as Notifications from "expo-notifications";
 import Home from "./app/index";
+import { receive } from "./link";
 import { trialOrigin } from "./trial";
 const mockStore = new Map();
 jest.mock("expo-secure-store", () => ({
@@ -238,4 +239,21 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   expect(mockStore.has("vm-session")).toBe(false);
   expect(Notifications.dismissAllNotificationsAsync).toHaveBeenCalledTimes(2);
   expect(ask).toHaveBeenCalledTimes(1);
+});
+test("A link from another app survives the sign-in and fills the form", async () => {
+  receive(
+    "vulnemobil://incele?v=1&urun=ornek%20bulut%20gecidi&surum=4.2.1&kaynak=anyany",
+  );
+  render(<Home />);
+  await screen.findByText(/AnyAny'den geldi: ornek/, {}, slow);
+  await tap("Test hesabı A ile gir");
+  // No entry has exactly this name, so the person chooses.
+  await tap(/^DEMO • Örnek Bulut Geçidi · /);
+  await screen.findByText(/^4\.2\.1 sürümünü etkileyen açıklar · /, {}, slow);
+  await tap("Takip et");
+  await screen.findByText("✓ Takip ediliyor", {}, slow);
+  await tap("Envanterime ekle");
+  await screen.findByText("4.2.1 ▾", {}, slow);
+  await tap("Envantere ekle");
+  await screen.findByText(/Geçidi · 4\.2\.1/, {}, slow);
 });

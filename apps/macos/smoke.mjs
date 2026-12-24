@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { mkdirSync } from "node:fs";
 const output = resolve("out/screens");
 mkdirSync(output, { recursive: true });
-async function launch(t) {
+async function launch(t, link) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
     headless: true,
@@ -17,6 +17,15 @@ async function launch(t) {
     viewport: { width: 1180, height: 810 },
   });
   page.setDefaultTimeout(4000);
+  // Stands in for preload.cjs.
+  await page.addInitScript((first) => {
+    window.vm = {
+      links: (fn) => {
+        window.arrive = fn;
+        if (first) fn(first);
+      },
+    };
+  }, link);
   const errors = [];
   page.on("pageerror", (e) => {
     errors.push(e.message);
@@ -119,4 +128,24 @@ test("Independent confirmed-exploitation alerts without inventory", async (t) =>
     .first()
     .click();
   await page.getByText("Doğrulanmış aktif istismar").waitFor();
+});
+test("A link from another app opens the product and fills the form", async (t) => {
+  const { page, click, shot } = await launch(
+    t,
+    "vulnemobil://incele?v=1&urun=openssh&surum=9.6p1&dagitim=ubuntu",
+  );
+  await page.getByText("Bağlantıdan geldi: openssh 9.6p1").waitFor();
+  await shot("link-held");
+  await click("Demo hesabıyla dene");
+  await page.getByText("9.6p1 sürümünü etkileyen açıklar · 1").waitFor();
+  await shot("link");
+  await click("Envanterime ekle");
+  await click("Envantere ekle");
+  await page.getByText("9.6p1 · ubuntu").waitFor();
+  await page.evaluate(() => window.arrive("vulnemobil://incele?urun=%3Cb%3E"));
+  await page.getByText("Bağlantı okunamadı").waitFor();
+  await click("‹ Kapat");
+  await page.evaluate(() => window.arrive("vulnemobil://baska?urun=nginx"));
+  await page.getByText("9.6p1 · ubuntu").waitFor();
+  assert.equal(await page.getByText(/geldi/).count(), 0);
 });

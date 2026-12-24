@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VulneMobil",
-    "version": "1.9.0"
+    "version": "1.10.0"
   },
   "paths": {
     "/v1/auth/challenge": {
@@ -1377,6 +1377,16 @@
             "required": false,
             "schema": {
               "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "cpe",
+            "required": false,
+            "description": "CPE 2.3 name, at least up to the product. Only its vendor and product are used, and q is then ignored. Added in 1.10.0.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
             },
             "in": "query"
           },
@@ -6828,6 +6838,414 @@
         "description": "Anonymous public records only. Never include inventory, findings, subscriptions or account-specific fields. matches must always be empty."
       }
     },
+    "/v1/public/products": {
+      "get": {
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "header"
+          },
+          {
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "cpe",
+            "required": false,
+            "description": "CPE 2.3 name, at least up to the product. Only its vendor and product are used, and q is then ignored. Added in 1.10.0.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "in": "query"
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "demo",
+                      "name": "demo",
+                      "vendorId": "demo",
+                      "vendorName": "demo",
+                      "cveCount": 2
+                    }
+                  ],
+                  "nextCursor": null,
+                  "asOf": "2026-01-01T12:00:00Z"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "description": "The product catalog without an account. Requests are rate limited and never tied to an account. Added in 1.10.0."
+      }
+    },
+    "/v1/public/products/{id}/vulnerabilities": {
+      "get": {
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "header"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          },
+          {
+            "name": "version",
+            "required": false,
+            "description": "Version as the product reports it, for example 1.18.0 or 9.6p1.",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "in": "query"
+          },
+          {
+            "name": "distro",
+            "required": false,
+            "description": "Linux distribution, for example ubuntu. Rules out records about other platforms. It does not reveal patches that the distribution added without a new version number.",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "in": "query"
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "demo",
+                  "message": "demo",
+                  "requestId": "demo",
+                  "retryAfter": 1,
+                  "fieldErrors": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductVulnerabilities"
+                },
+                "example": {
+                  "product": {
+                    "id": "demo",
+                    "name": "demo",
+                    "vendorId": "demo"
+                  },
+                  "version": "4.2.1",
+                  "affected": 1,
+                  "possible": 0,
+                  "items": [
+                    {
+                      "cve": {
+                        "cveId": "CVE-2099-1002",
+                        "title": "DEMO • Örnek Bulut Geçidi",
+                        "summary": "DEMO",
+                        "publishedAt": "2026-01-01T12:00:00Z",
+                        "modifiedAt": "2026-01-01T12:00:00Z",
+                        "status": "published",
+                        "products": [
+                          {
+                            "productId": "demo",
+                            "fromInclusive": "4.2.0",
+                            "untilExclusive": "4.2.4",
+                            "platform": null
+                          }
+                        ],
+                        "cvss": [
+                          {
+                            "score": 9.4,
+                            "version": "3.1",
+                            "sourceId": "demo"
+                          }
+                        ],
+                        "epss": null,
+                        "epssAt": null,
+                        "kev": null,
+                        "sources": [
+                          {
+                            "id": "demo",
+                            "title": "DEMO",
+                            "url": null,
+                            "checkedAt": "2026-01-01T12:00:00Z",
+                            "available": true
+                          }
+                        ],
+                        "matches": [],
+                        "remediation": {
+                          "status": "not_available",
+                          "fixedVersions": [],
+                          "patchIds": [],
+                          "steps": [],
+                          "workarounds": [],
+                          "verification": [],
+                          "sourceRefs": [],
+                          "checkedAt": "2026-01-01T12:00:00Z"
+                        }
+                      },
+                      "impact": "affected",
+                      "exploited": false,
+                      "reasons": [
+                        "demo"
+                      ]
+                    }
+                  ],
+                  "nextCursor": null,
+                  "asOf": "2026-01-01T12:00:00Z"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "description": "Vulnerabilities of one product version, worst first, for anybody. Without a version every record of the product is listed as possible. The answer is not stored and not tied to an account; matches in each record stay empty. Added in 1.10.0."
+      }
+    },
     "/v1/auth/desktop/start": {
       "post": {
         "parameters": [
@@ -10141,6 +10559,96 @@
           "nextCursor",
           "asOf"
         ]
+      },
+      "ProductVulnerability": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cve",
+          "impact",
+          "exploited",
+          "reasons"
+        ],
+        "properties": {
+          "cve": {
+            "$ref": "#/components/schemas/PublicCve"
+          },
+          "impact": {
+            "type": "string",
+            "enum": [
+              "affected",
+              "possible"
+            ],
+            "description": "possible: the version is missing, or the sources do not settle it."
+          },
+          "exploited": {
+            "type": "boolean",
+            "description": "Confirmed by CISA KEV or the vendor. false means that nobody reported it."
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ProductVulnerabilities": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product",
+          "version",
+          "affected",
+          "possible",
+          "items",
+          "nextCursor",
+          "asOf"
+        ],
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/Product"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "affected": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of affected records on all pages."
+          },
+          "possible": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductVulnerability"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     },
     "securitySchemes": {

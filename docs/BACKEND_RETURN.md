@@ -4,7 +4,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Başlık | Sonuç ve kanıt |
 |---|---|
-| Kod ve API sürümü | `backend/`, API 1.9.0, 45 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
+| Kod ve API sürümü | `backend/`, API 1.10.0, 47 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
 | Kurulum, geçiş, geri alma | [backend/README.md](../backend/README.md). `migrate` ve `migrate --to 0`. Geri alma bütün veriyi siler |
 | Test adresi | Yerel: `http://127.0.0.1:8787`. Mac uygulaması sunucuyu kendisi açar. Değişken adları backend/README.md içinde |
 | Misafir ve iki hesapla izolasyon | Geçti. Bir hesabın diğerine ait kayıtları okuması, değiştirmesi ve silmesi reddedildi. Misafir yanıtında kişisel eşleşme yok. Aynı ayrım iki uygulamanın ekranlarından da denendi |
@@ -95,6 +95,26 @@ Uygulamadan önce sunucu güncellenmeli. Eski sunucu yeni iki sıralamayı redde
 - **NVD ürün kataloğu** seçilmedi: istek sınırı var ve her ürün için ayrı sorgu gerekir.
 
 Eski sunucuda uygulama elle girişle çalışır.
+
+## API 1.10.0 · AnyAny bağlantısı
+
+Ayrıntılar [ANYANY.md](ANYANY.md) içinde. Veritabanı geçişi yok, eklenenler eski istemcileri etkilemez.
+
+- **Uç noktalar:** `GET /v1/public/products` (`q` veya `cpe`) ve `GET /v1/public/products/{id}/vulnerabilities` (`version`, `distro`). Oturum istemez, gelse de okumaz. IP başına beş dakikada 120 ve 60 istek. `GET /v1/products` de `cpe` alır.
+- **Sürüm karşılaştırması:** `9.6p1` ve `1.1.1k` biçimleri artık sıralanıyor. Bu, envanterdeki OpenSSH ve OpenSSL sürümlerinin değerlendirmesini de netleştirir, bazı "belli değil" kayıtlar kesinleşir. `1.18.0-0ubuntu1.4` gibi paket sürümlerinin ön kısmı yalnız bağlantı ekranında kullanılır. Envanterde eskisi gibi belirsiz kalır, çünkü paket yamalı olabilir.
+- **Gizlilik:** Uvicorn'un erişim günlüğü `deploy/compose.yaml` ve `Dockerfile` içinde kapatıldı. Açık kalsaydı IP adresiyle birlikte sorulan ürünü yazardı. Önündeki web sunucusunun günlüğü ayrıca kontrol edilmeli.
+- **Sıra:** Önce sunucu, sonra uygulama güncellenmeli. Eski sunucuda bağlantı ekranı "Bilgi alınamadı" der.
+
+| Kontrol | Sonuç |
+|---|---|
+| `uv run pytest`, `ruff` | 181 test geçti |
+| `npm run check`, `test:ios`, `test:server`, `test:store`, `test:signin` | 49, 7, 4, 2 ve 5 test geçti |
+| Masaüstü arayüz testleri | 4 test geçti |
+| `scripts/check-trial.sh` | Paketlenen gerçek sunucuya karşı geçti. Bağlantı, giriş, takip ve envantere ekleme iPhone ekranlarında Jest ile denendi |
+| `apps/macos/trial.mjs` | Linux'ta Electron ile geçti. Bağlantı `open-url` olayı taklit edilerek verildi |
+| Gerçek arşiv, 433.973 CVE | Listedeki 40 üründen 38'i CPE ile bulundu, IIS adla soruldu, RDP katalogda yok. nginx 1.18.0 için 26 etkileyen, 17 belirsiz kayıt 0,01 saniyede geldi. En büyük ürün Linux çekirdeği 2 saniye sürdü |
+
+**Çalıştırılmadı:** iPhone simülatörü ve gerçek telefonda bağlantı, macOS'ta `open` komutu, AnyAny'nin kendisiyle deneme, yayındaki sunucu.
 
 ## Açık noktalar
 

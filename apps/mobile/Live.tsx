@@ -2,6 +2,8 @@ import Guest from "./Guest";
 import AlertSettings from "./AlertSettings";
 import Plans, { PlanForm } from "./Plans";
 import AddForm from "./AddForm";
+import LinkScreen from "./LinkScreen";
+import { dismiss, useLink } from "./link";
 import VersionPicker from "./VersionPicker";
 import CveCard, { fixLabels } from "./CveCard";
 import {
@@ -52,6 +54,7 @@ export default function Live({
   api: Api;
   exit: () => Promise<void>;
 }) {
+  const waiting = useLink();
   const [offline, showOffline] = useState(false);
   const [data, set] = useState<Awaited<ReturnType<typeof snapshot>>>();
   const [tab, go] = useState(0),
@@ -199,6 +202,7 @@ export default function Live({
       }
     });
     const show = (cve: S["Cve"]) => {
+      dismiss();
       declare(undefined);
       begin(undefined);
       open(cve);
@@ -237,7 +241,7 @@ export default function Live({
         signedIn
       />
     );
-  if (legal)
+  if (legal && !waiting)
     return (
       <Legal
         en={api.language === "en"}
@@ -311,6 +315,22 @@ export default function Live({
       ),
     );
   }
+  const install = (
+    productId: string,
+    version: string | null,
+    platform: string | null = null,
+  ) =>
+    api.inventory(
+      {
+        productId,
+        version,
+        platform,
+        internet: null,
+        critical: null,
+        muted: false,
+      },
+      randomUUID(),
+    );
   const owned = (productId: string) =>
     units.some((u) => u.productId === productId);
   const add = (product: NonNullable<typeof adding>) =>
@@ -322,6 +342,36 @@ export default function Live({
       false,
       undefined,
       [product.name, product.vendor].filter(Boolean).join(" · "),
+    );
+  if (waiting)
+    return (
+      <LinkScreen
+        key={waiting.id}
+        {...{ waiting, light, busy }}
+        source={api}
+        en={api.language === "en"}
+        account={{
+          api,
+          save: (p, version, platform) =>
+            run(async () => {
+              await install(p.id, version, platform);
+              // The new entry is what the person sees next.
+              dismiss();
+              open(undefined);
+              editing(undefined);
+              declare(undefined);
+              begin(undefined);
+              go(1);
+            }),
+          follow: (p) =>
+            follow(
+              "product",
+              p.id,
+              l("Takip et", "Follow"),
+              l("Takip ediliyor", "Following"),
+            ),
+        }}
+      />
     );
   const vendorOf = (p: S["Product"]) =>
     p.vendorName &&
@@ -425,17 +475,7 @@ export default function Live({
           close={() => begin(undefined)}
           save={(version) =>
             run(async () => {
-              await api.inventory(
-                {
-                  productId: adding.id,
-                  version,
-                  platform: null,
-                  internet: null,
-                  critical: null,
-                  muted: false,
-                },
-                randomUUID(),
-              );
+              await install(adding.id, version);
               begin(undefined);
               // The new entry is in the inventory below, no longer under the results.
               results([]);

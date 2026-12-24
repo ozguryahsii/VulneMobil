@@ -9,19 +9,24 @@ export default function AddForm({
   en,
   api,
   product,
+  initial = "",
+  platform,
   close,
   save,
 }: {
   light: boolean;
   en: boolean;
-  api: Api;
+  api: Pick<Api, "call">;
   product: { id: string; name: string; vendor?: string };
+  /** Filled in beforehand; the person can still change it. */
+  initial?: string;
+  platform?: string;
   close: () => void;
   save: (version: string | null) => void;
 }) {
   const { text: t, button: b } = theme(light);
   const l = (tr: string, eng: string) => (en ? eng : tr);
-  const [version, setVersion] = useState("");
+  const [version, setVersion] = useState(initial);
   const known = version.trim();
   return (
     <>
@@ -36,6 +41,7 @@ export default function AddForm({
         value={version}
         change={setVersion}
       />
+      {!!platform && t(l("Platform: ", "Platform: ") + platform, 14)}
       {t(
         l(
           "Bir açığın seni etkileyip etkilemediği bu sürüme göre belirlenir.",

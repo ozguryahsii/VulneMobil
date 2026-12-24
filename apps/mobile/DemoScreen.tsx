@@ -1,8 +1,10 @@
 import AlertSettings from "./AlertSettings";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { View, Alert, Linking } from "react-native";
 import Storage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
+import LinkScreen from "./LinkScreen";
+import { dismiss, useLink } from "./link";
 import { Laptop, Lurker, Severity } from "./scenes";
 import { theme } from "./ui";
 import {
@@ -13,6 +15,8 @@ import {
   active,
   delivery,
   rank,
+  shelf,
+  versionsOf,
   State,
   Unit,
 } from "./demo";
@@ -36,6 +40,8 @@ export default function Demo({
     [mine, scope] = useState(false);
   const [extra, options] = useState<string[]>([]);
   const [edit, editing] = useState<Unit | null>(null);
+  const link = useLink();
+  const source = useMemo(() => shelf(a.en), [a.en]);
   const [undo, undoSet] = useState(0);
   const writes = useRef(Promise.resolve());
   const current = useRef(a);
@@ -75,6 +81,8 @@ export default function Demo({
     l("Uyarılar", "Alerts"),
     l("Hesap", "Account"),
   ];
+  // Installations of the sample gateway. Others came through a link.
+  const own = a.units.filter((u) => !u.product);
   const badge = t(
     "VULNEMOBİL    /    DEMO " +
       user +
@@ -94,7 +102,7 @@ export default function Demo({
     muted: false,
   });
   function add() {
-    if (current.current.units.length) return;
+    if (current.current.units.some((u) => !u.product)) return;
     const u = unit();
     save({ units: [u], intro: false });
     undoSet(u.id);
@@ -164,6 +172,56 @@ export default function Demo({
     )
     .sort((x, y) => group(x) - group(y));
   if (!ready) return screen(badge);
+  if (link)
+    return (
+      <LinkScreen
+        key={link.id}
+        {...{ source }}
+        waiting={link}
+        en={a.en}
+        light={a.light}
+        account={{
+          api: {
+            // The only request of the form: the versions to choose from.
+            call: async <T,>(path: string) =>
+              ({
+                source: "releases",
+                versions: versionsOf(path.split("/")[1]),
+              }) as T,
+          },
+          save: (p, version, platform) => {
+            save({
+              units: [
+                ...current.current.units,
+                {
+                  ...unit(),
+                  product: { id: p.id, name: p.name },
+                  version: version ?? "",
+                  platform: platform ?? undefined,
+                },
+              ],
+              intro: false,
+            });
+            dismiss();
+            editing(null);
+            open(0);
+            go(1);
+          },
+          follow: (p) =>
+            b(
+              a.follows.includes(p.id)
+                ? "✓ " + l("Takip ediliyor", "Following")
+                : l("Takip et", "Follow"),
+              () =>
+                save({
+                  follows: a.follows.includes(p.id)
+                    ? a.follows.filter((x) => x !== p.id)
+                    : [...a.follows, p.id],
+                }),
+            ),
+        }}
+      />
+    );
   if (a.intro)
     return screen(
       <>
@@ -212,7 +270,7 @@ export default function Demo({
     return screen(
       <>
         {badge}
-        {t(product, 25)}
+        {t(edit.product?.name ?? product, 25)}
         {field(l("Sürüm", "Version"), edit.version, (version) =>
           editing({ ...edit, version }),
         )}
@@ -401,7 +459,7 @@ export default function Demo({
             <>
               {t(l("Beni etkiliyor mu?", "Am I affected?"), 21)}
               {t(product + " · 4.2.0 ≤ v < 4.2.4")}
-              {a.units.map((u) => (
+              {own.map((u) => (
                 <View key={u.id} style={{ gap: 10 }}>
                   {risk(u, detail)}
                   {finding(u)}
@@ -415,7 +473,7 @@ export default function Demo({
                   {b(l("Düzenle", "Edit"), () => editing(u))}
                 </View>
               ))}
-              {!a.units.length && (
+              {!own.length && (
                 <>
                   {b(l("Kullanıyorum", "I use this"), add, true)}
                   {toggle(l("Sadece takip et", "Follow only"), a.follow, () =>
@@ -514,7 +572,7 @@ export default function Demo({
                 )}
               {!visible.length &&
                 t(
-                  mine && !a.units.length && !a.follow
+                  mine && !own.length && !a.follow
                     ? l("Henüz ürün eklemedin.", "No products yet.")
                     : l("Filtreye uygun kayıt yok.", "No results."),
                 )}
@@ -529,7 +587,7 @@ export default function Demo({
                     {t(row.title, 22)}
                     {t(score(id))}
                     <Severity score={row.cvss[0]?.score} light={a.light} />
-                    {a.units.map((u) => (
+                    {own.map((u) => (
                       <View key={u.id}>{risk(u, id)}</View>
                     ))}
                     {t(solution(id))}
@@ -538,7 +596,7 @@ export default function Demo({
                       () => open(id),
                       true,
                     )}
-                    {!a.units.length && b(l("Kullanıyorum", "I use this"), add)}
+                    {!own.length && b(l("Kullanıyorum", "I use this"), add)}
                     {bookmark(id)}
                   </>,
                 );
@@ -563,14 +621,27 @@ export default function Demo({
               {a.units.map((u) =>
                 card(
                   <>
-                    {t(product, 20)}
-                    {risk(u, a.second ? 2 : 1)}
-                    {t(
-                      l("Açık bulgular", "Open findings") +
-                        " · " +
-                        (a.second ? [1, 2] : [1]).filter((id) =>
-                          active(a, u, id),
-                        ).length,
+                    {t(u.product?.name ?? product, 20)}
+                    {u.product ? (
+                      t(
+                        [
+                          u.version || l("sürüm girilmedi", "no version"),
+                          u.platform,
+                        ]
+                          .filter(Boolean)
+                          .join(" · "),
+                      )
+                    ) : (
+                      <>
+                        {risk(u, a.second ? 2 : 1)}
+                        {t(
+                          l("Açık bulgular", "Open findings") +
+                            " · " +
+                            (a.second ? [1, 2] : [1]).filter((id) =>
+                              active(a, u, id),
+                            ).length,
+                        )}
+                      </>
                     )}
                     {b(l("Düzenle", "Edit"), () => editing(u))}
                     {b(l("Takibi bırak", "Remove"), () => remove(u.id))}
@@ -579,10 +650,10 @@ export default function Demo({
                 ),
               )}
               {b(
-                a.units.length
+                own.length
                   ? l("Başka kurulum ekle", "Add another installation")
                   : "+ " + product,
-                () => (a.units.length ? editing(unit()) : add()),
+                () => (own.length ? editing(unit()) : add()),
                 true,
               )}
             </>

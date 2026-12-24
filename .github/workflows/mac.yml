@@ -6,6 +6,8 @@ on:
       - 'apps/macos/**'
       - 'apps/mobile/*.tsx'
       - 'apps/mobile/api.ts'
+      - 'apps/mobile/incele.ts'
+      - 'apps/mobile/link.ts'
       - 'apps/mobile/trial.ts'
       - 'apps/mobile/demo.ts'
       - 'apps/mobile/planning.ts'
@@ -84,6 +86,7 @@ jobs:
           codesign --verify --deep --strict "$bundle"
           VM_APP="$bundle/Contents/MacOS/VulneMobil" VM_GOOGLE_CHECK=1 node trial.mjs
           plutil -p "$bundle/Contents/Info.plist" | grep com.googleusercontent.apps.1-test
+          plutil -p "$bundle/Contents/Info.plist" | grep '"vulnemobil"'
           # Nothing may be written into the sealed bundle while it runs.
           codesign --verify --deep --strict "$bundle"
           ! pgrep -fl 'vm.local|postgres/native'

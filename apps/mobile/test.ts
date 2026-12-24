@@ -96,7 +96,7 @@ test("Every JSON request and response example matches OpenAPI", () => {
         assert.ok(check(media.example), key + JSON.stringify(check.errors));
       }
     }
-  assert.equal(count, 45);
+  assert.equal(count, 47);
 });
 const unit = { id: 1, version: "4.2.1", muted: false };
 test("rank, muted units, per-installation findings and reminder", () => {
@@ -512,4 +512,177 @@ test("typing narrows the version list", () => {
   assert.deepEqual(matching(versions, "v7"), ["v7.0"]);
   assert.deepEqual(matching(versions, "3.1"), ["18.3.1", "8.3.1"]);
   assert.deepEqual(matching(versions, "9"), []);
+});
+import { known, locate, parseIncele, versionOf, type Incele } from "./incele";
+import { compare, shelf } from "./demo";
+const link = (query: string) => parseIncele("vulnemobil://incele?" + query);
+const good = (query: string) => {
+  const found = link(query);
+  assert.ok(found.ok, query);
+  return found as Incele;
+};
+test("Links as docs/ANYANY.md shows them", () => {
+  assert.deepEqual(good("v=1&urun=nginx&surum=1.18.0&kaynak=anyany"), {
+    ok: true,
+    v: "1",
+    urun: "nginx",
+    surum: "1.18.0",
+    kaynak: "anyany",
+  });
+  const ssh = good("v=1&urun=openssh&surum=9.6p1&dagitim=ubuntu&kaynak=anyany");
+  assert.deepEqual([ssh.surum, ssh.dagitim], ["9.6p1", "ubuntu"]);
+  assert.equal(good("v=1&urun=wordpress&kaynak=anyany").surum, undefined);
+  assert.equal(good("urun=nginx").v, "1");
+  assert.equal(good("v=1.4&urun=nginx").v, "1.4");
+  assert.equal(good("urun=%20nginx%20&surum=").urun, "nginx");
+  assert.equal(good("urun=Apache+HTTP%20Server").urun, "Apache HTTP Server");
+  assert.equal(good("urun=nginx&surum=1.0%2Bdeb~1").surum, "1.0+deb~1");
+  assert.equal(good("urun=nginx&ip=10.0.0.1&banner=<x>").urun, "nginx");
+  assert.ok(!("ip" in good("urun=nginx&ip=10.0.0.1")));
+  assert.ok(parseIncele("VULNEMOBIL://incele/?urun=nginx").ok);
+});
+test("Links that cannot be read", () => {
+  for (const query of [
+    "",
+    "v=1",
+    "urun=",
+    "urun=" + "a".repeat(65),
+    "urun=<script>",
+    "urun=%3Cscript%3E",
+    "urun=..%2F..%2Fetc%00",
+    "urun=../",
+    "urun=nginx/../x",
+    "urun=nginx%00",
+    "urun=nginx%0A",
+    "urun=nginx%0D%0Aroot",
+    "urun=nginx\nroot",
+    "urun=%252e%252e",
+    "urun=nginx%2520plus",
+    "urun=%",
+    "urun=%FF",
+    "urun=nginx&urun=apache",
+    "urun=ngіnx", // a Cyrillic letter
+    "urun=nginx&surum=" + "1".repeat(33),
+    "urun=nginx&surum=1.0 beta",
+    "urun=nginx&dagitim=ubuntu_22",
+    "urun=nginx&cpe=cpe:/a:f5:nginx",
+    "urun=nginx&cpe=cpe:2.3:" + "a".repeat(250),
+    "urun=nginx&kaynak=<b>",
+    "v=x&urun=nginx",
+  ])
+    assert.deepEqual(link(query), { ok: false, sebep: "okunamadi" }, query);
+  for (const url of [
+    "vulnemobil://baska?urun=nginx",
+    "vulnemobil://inceleme?urun=nginx",
+    "https://incele?urun=nginx",
+    "vulnemobil://incele?urun=nginx&x=" + "a".repeat(2048),
+  ])
+    assert.ok(!parseIncele(url).ok, url);
+  // A later format may allow more, so its fields are not judged.
+  assert.deepEqual(link("v=2&urun=<yeni>"), { ok: false, sebep: "surum_yeni" });
+});
+test("The version inside a CPE counts when the link has no other", () => {
+  const cpe = "cpe=cpe:2.3:a:f5:nginx:1.18.0:*:*:*:*:*:*:*";
+  assert.equal(versionOf(good("urun=nginx&" + cpe)), "1.18.0");
+  assert.equal(versionOf(good("urun=nginx&surum=1.20.0&" + cpe)), "1.20.0");
+  assert.equal(
+    versionOf(good("urun=nginx&cpe=cpe:2.3:a:f5:nginx:*:*")),
+    undefined,
+  );
+});
+test("The shared product list", () => {
+  const { version, products } = read("anyany-products.json");
+  assert.equal(version, 1);
+  assert.equal(products.length, 40);
+  const names = new Map<string, string>();
+  for (const p of products) {
+    assert.deepEqual(Object.keys(p), ["id", "name", "aliases", "cpe"]);
+    assert.ok(p.aliases.includes(p.id));
+    assert.match(p.cpe, /^(cpe:2\.3:[ao]:[^:]+:[^:]+)?$/);
+    for (const name of [p.id, p.name, ...p.aliases]) {
+      assert.ok(good("urun=" + encodeURIComponent(name)));
+      // No name may lead to two products.
+      assert.equal(known(name)?.id, p.id, name);
+      names.set(name, p.id);
+    }
+  }
+  assert.equal(known("OpenResty")?.id, "nginx");
+  assert.equal(known("bilinmeyen"), undefined);
+});
+test("A link finds its product by CPE, then by name", async () => {
+  const asked: object[] = [];
+  const item = (id: string, name: string) => ({ id, name, vendorId: "v" });
+  const find =
+    (answers: Record<string, ReturnType<typeof item>[]>) =>
+    async (ask: { q?: string; cpe?: string }) => {
+      asked.push(ask);
+      return answers[ask.cpe ?? ask.q!] ?? [];
+    };
+  const cpe = "cpe:2.3:a:f5:nginx";
+  const one = [item("1", "NGINX Open Source")];
+  const own = "cpe:2.3:a:acme:nginx:1:*";
+  assert.deepEqual(
+    await locate(good("urun=nginx&cpe=" + own), find({ [own]: one })),
+    { sure: true, items: one },
+  );
+  assert.deepEqual(asked, [{ cpe: own }]);
+  assert.ok((await locate(good("urun=nginx"), find({ [cpe]: one }))).sure);
+  // A namesake is offered, not opened, when the catalog lacks the listed CPE.
+  assert.deepEqual(
+    await locate(good("urun=nginx"), find({ nginx: [item("2", "nginx")] })),
+    { sure: false, items: [item("2", "nginx")] },
+  );
+  const acme = [item("3", "Acme"), item("4", "Acme Tools")];
+  assert.deepEqual(await locate(good("urun=acme"), find({ acme })), {
+    sure: true,
+    items: [acme[0]],
+  });
+  assert.deepEqual(
+    await locate(good("urun=microsoft-rdp"), find({ rdp: acme })),
+    { sure: false, items: [] },
+  );
+  assert.equal(
+    (await locate(good("urun=ac-me"), find({ "ac-me": acme }))).sure,
+    true,
+  );
+  assert.deepEqual(await locate(good("urun=yok"), find({})), {
+    sure: false,
+    items: [],
+  });
+  const refuse = (code: string) => async (ask: { cpe?: string }) => {
+    if (ask.cpe) throw Error(code);
+    return one;
+  };
+  assert.equal(
+    (await locate(good("urun=nginx"), refuse("422 validation"))).items.length,
+    1,
+  );
+  await assert.rejects(locate(good("urun=nginx"), refuse("500 x")));
+});
+test("Version order and the demo catalog", async () => {
+  assert.ok(compare("9.6p1", "9.7")! < 0);
+  assert.ok(compare("1.18.0", "1.18.10")! < 0);
+  assert.equal(compare("9.6p1", "9.6"), 0);
+  assert.equal(compare("1.18", "1.18.0"), 0);
+  assert.equal(compare("elma", "1"), null);
+  const demo = shelf(false);
+  const ids = async (id: string, version?: string) =>
+    (await demo.affecting(id, { version })).items.map((i) => i.cve.cveId);
+  assert.deepEqual(await ids("demo-nginx", "1.18.0"), [
+    "CVE-2099-2001",
+    "CVE-2099-2002",
+    "CVE-2099-2004",
+  ]);
+  assert.deepEqual(await ids("demo-openssh", "9.6p1"), ["CVE-2099-2011"]);
+  assert.equal((await ids("demo-wordpress")).length, 2);
+  const spec = read("openapi.yaml");
+  const validate = formats(new Ajv({ strict: false })).compile({
+    components: spec.components,
+    $ref: "#/components/schemas/ProductVulnerabilities",
+  });
+  for (const id of ["demo-nginx", "demo-openssh", "demo-wordpress"])
+    assert.ok(
+      validate(await demo.affecting(id, { version: "1.18.0" })),
+      JSON.stringify(validate.errors),
+    );
 });

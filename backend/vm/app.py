@@ -1,4 +1,4 @@
-"""HTTP surface for contracts/openapi.yaml, API 1.9.0."""
+"""HTTP surface for contracts/openapi.yaml, API 1.10.0."""
 
 import hashlib
 import hmac
@@ -22,7 +22,7 @@ from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 
-from . import auth, db, demo, desktop, engine, feed, history, jobs, plans, releases
+from . import auth, db, demo, desktop, engine, feed, history, jobs, lookup, plans, releases
 from .config import loopback, settings
 from .errors import ApiError
 from .rules import fold
@@ -497,67 +497,87 @@ def delete_me(body: Delete, user: User):
 # Catalog
 
 
-def product(row: dict) -> dict:
-    out = {
-        "id": row["id"],
-        "name": row["name"],
-        "vendorId": row["vendor_id"],
-        "vendorName": row["vendor_name"],
-    }
-    return out | ({"cveCount": -row["rare"]} if "rare" in row else {})
+Cpe = Annotated[str | None, Query(max_length=256)]
 
 
-CATALOG = (
-    "SELECT p.*, v.name AS vendor_name, v.search AS vendor_search"
-    " FROM products p JOIN vendors v ON v.id = p.vendor_id"
-)
-
-
-@app.get("/v1/products")
-def products(user: User, q: Search = "", cursor: Cursor = None, limit: Limit = 30):
+def find_products(q: str, cpe: str | None, cursor: str | None, limit: int) -> dict:
     with db.tx() as conn:
+        if cpe:
+            found = lookup.by_cpe(conn, cpe)[:limit]
+            return {
+                "items": [lookup.product(r) for r in found],
+                "nextCursor": None,
+                "asOf": db.now(conn),
+            }
         if len(fold(q)) > 2:
             # Among some 100,000 names the exact one comes first, then those with most CVEs.
             return listing(
                 conn,
                 "SELECT * FROM (SELECT p.*, (search <> vendor_search || ' ' || %(name)s)::int AS other,"
-                " -(SELECT count(DISTINCT cve_id) FROM coverage c WHERE c.product_id = p.id)::int AS rare"
-                f" FROM ({CATALOG}) AS p WHERE search LIKE %(q)s) AS found WHERE true",
+                f" -{lookup.COUNT} AS rare"
+                f" FROM ({lookup.CATALOG}) AS p WHERE search LIKE %(q)s) AS found WHERE true",
                 {"q": feed.like(q), "name": fold(q)},
                 cursor,
                 limit,
                 "matches",
                 [("other", "other"), ("rare", "rare"), ("id", "id")],
-                product,
+                lookup.product,
             )
         return listing(
             conn,
-            f"SELECT * FROM ({CATALOG}) AS found WHERE search LIKE %(q)s",
+            f"SELECT * FROM ({lookup.CATALOG}) AS found WHERE search LIKE %(q)s",
             {"q": feed.like(q)},
             cursor,
             limit,
             "products",
             [("id", "id")],
-            product,
+            lookup.product,
         )
+
+
+def one_product(conn, id: str) -> dict:
+    row = conn.execute(lookup.CATALOG + " WHERE p.id = %s", (id,)).fetchone()
+    if not row:
+        raise ApiError("not_found")
+    return row
+
+
+@app.get("/v1/products")
+def products(user: User, q: Search = "", cpe: Cpe = None, cursor: Cursor = None, limit: Limit = 30):
+    return find_products(q, cpe, cursor, limit)
+
+
+@app.get("/v1/public/products", dependencies=[throttle("products", 120, 300)])
+def public_products(q: Search = "", cpe: Cpe = None, cursor: Cursor = None, limit: Limit = 30):
+    """Never looks at the Authorization header, so a search is not tied to an account."""
+    return find_products(q, cpe, cursor, limit)
+
+
+@app.get("/v1/public/products/{id}/vulnerabilities", dependencies=[throttle("versions", 60, 300)])
+def public_vulnerabilities(
+    id: str,
+    lang: Lang,
+    version: Annotated[str | None, Query(max_length=100)] = None,
+    distro: Annotated[str | None, Query(max_length=100)] = None,
+    cursor: Cursor = None,
+    limit: Limit = 30,
+):
+    """Never looks at the Authorization header and stores nothing about the question."""
+    with db.tx() as conn:
+        row = one_product(conn, id)
+        return lookup.vulnerabilities(conn, row, version, distro, cursor, limit, lang, db.now(conn))
 
 
 @app.get("/v1/products/{id}")
 def get_product(id: str, user: User):
     with db.tx() as conn:
-        row = conn.execute(CATALOG + " WHERE p.id = %s", (id,)).fetchone()
-    if not row:
-        raise ApiError("not_found")
-    return product(row)
+        return lookup.product(one_product(conn, id))
 
 
 @app.get("/v1/products/{id}/versions")
 def product_versions(id: str, user: User):
     with db.tx() as conn:
-        row = conn.execute(CATALOG + " WHERE p.id = %s", (id,)).fetchone()
-        if not row:
-            raise ApiError("not_found")
-        return releases.offered(conn, row)
+        return releases.offered(conn, one_product(conn, id))
 
 
 @app.get("/v1/vendors")

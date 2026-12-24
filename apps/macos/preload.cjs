@@ -13,5 +13,14 @@ contextBridge.exposeInMainWorld("vm", {
     ipcRenderer.on("changed", listener);
     return () => ipcRenderer.off("changed", listener);
   },
+  links: (fn) => {
+    const take = () =>
+      ipcRenderer.invoke("link").then((url) => {
+        if (url) fn(url);
+      });
+    ipcRenderer.on("link", take);
+    take();
+    return () => ipcRenderer.off("link", take);
+  },
   request: (url, opts) => ipcRenderer.invoke("request", url, opts),
 });
