@@ -28,6 +28,15 @@ name: VulneMobil iOS trial with the local server
 - tapOn:
     text: "Allow|İzin Ver"
     optional: true
+# The app says why before iOS asks about notifications.
+- extendedWaitUntil:
+    visible: "Devam"
+    timeout: 60000
+- takeScreenshot: trial-01-why
+- tapOn: "Devam"
+- tapOn:
+    text: "Allow|İzin Ver"
+    optional: true
 - extendedWaitUntil:
     visible: "Hesap"
     timeout: 60000
@@ -36,13 +45,6 @@ name: VulneMobil iOS trial with the local server
 - extendedWaitUntil:
     notVisible: "…"
     timeout: 30000
-- tapOn: "Hesap"
-- tapOn: "Bildirimleri aç"
-- tapOn:
-    text: "Allow|İzin Ver"
-    optional: true
-# Maestro may also answer the prompt itself. The second tap then lands on the score
-# field below it and opens the keyboard over the tabs, so start again from here.
 - stopApp
 - launchApp
 - extendedWaitUntil:

@@ -22,6 +22,8 @@ export async function permission(): Promise<"on" | "ask" | "settings"> {
   const { granted, canAskAgain } = await N.getPermissionsAsync();
   return granted ? "on" : canAskAgain ? "ask" : "settings";
 }
+/** iOS has not asked yet, so the app says why and lets it ask. */
+export const unasked = async () => (await permission()) === "ask";
 /** Shows a sample notification, so the person hears exactly what iOS will play. */
 export const hear = (sound: Sound, name: string) =>
   N.scheduleNotificationAsync({

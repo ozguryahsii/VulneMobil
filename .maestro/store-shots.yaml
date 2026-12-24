@@ -26,6 +26,13 @@ name: App Store screenshots
     text: "Allow|İzin Ver"
     optional: true
 - extendedWaitUntil:
+    visible: "Devam"
+    timeout: 60000
+- tapOn: "Devam"
+- tapOn:
+    text: "Allow|İzin Ver"
+    optional: true
+- extendedWaitUntil:
     visible: "Envanter"
     timeout: 60000
 - runFlow:
