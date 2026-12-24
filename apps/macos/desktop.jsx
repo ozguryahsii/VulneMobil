@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Api } from "../mobile/api";
 import Guest from "../mobile/Guest";
+import LinkScreen, { Held } from "../mobile/LinkScreen";
+import { receive, useLink } from "../mobile/link";
 import Legal from "../mobile/Legal";
 import Live from "../mobile/Live";
 import { Chase } from "../mobile/scenes";
@@ -27,7 +29,9 @@ function Desktop() {
     [busy, wait] = useState(false),
     [client, connect] = useState(null),
     [providers, offer] = useState({});
+  const waiting = useLink();
   const l = (tr, eng) => (en ? eng : tr);
+  useEffect(() => window.vm?.links?.(receive), []);
   useEffect(() => {
     if (!__DEV__) {
       (async () => {
@@ -78,7 +82,7 @@ function Desktop() {
     }
   }
   if (user === "loading") return <main>VulneMobil…</main>;
-  if (legal) return <Legal en={en} back={() => read(false)} />;
+  if (legal && !waiting) return <Legal en={en} back={() => read(false)} />;
   if (guest)
     return (
       <Guest mock={__DEV__} en={en} login={() => visit(false)} client={api} />
@@ -96,6 +100,8 @@ function Desktop() {
         }}
       />
     );
+  if (waiting && !waiting.link.ok)
+    return <LinkScreen key={waiting.id} {...{ waiting, en }} />;
   return (
     <div className="landing">
       <div className="art">
@@ -105,6 +111,7 @@ function Desktop() {
         <div className="brand">
           <img src="icon.png" alt="" /> VulneMobil
         </div>
+        <Held {...{ waiting, en }} />
         <h1>
           {l(
             "Kullandığın ürünlerdeki açıkları takip et.",

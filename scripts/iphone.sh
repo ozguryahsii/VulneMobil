@@ -3,6 +3,8 @@
 # scripts/ios-xcode.sh does this and installs the Mac app too.
 #   scripts/iphone.sh             connects to VM_SERVER_URL, or without one to your Mac
 #   scripts/iphone.sh --demo      sample data only, no server needed
+#   scripts/iphone.sh --simulator the simulator on this Mac with sample data, no cable or Apple account
+#   scripts/iphone.sh --simulator --real   the same with the records of the server in the Mac app
 #   scripts/iphone.sh --xcode     opens the project in Xcode instead of installing
 #   scripts/iphone.sh --no-open   only prepares the project
 #   scripts/iphone.sh --store     builds the App Store version and sends it to App Store Connect
@@ -14,9 +16,12 @@ set -euo pipefail
 mode=api
 action=install
 store=
+real=
 for arg in "$@"; do
   case "$arg" in
     --demo) mode=mock ;;
+    --simulator) action=simulator ;;
+    --real) real=1 ;;
     --xcode) action=open ;;
     --no-open) action=prepare ;;
     --store) store=1 ;;
@@ -24,11 +29,20 @@ for arg in "$@"; do
   esac
 done
 [ -z "$store" ] || [ "$mode" = api ] || stop "--store ile --demo birlikte kullanılamaz."
+[ -z "$store" ] || [ "$action" != simulator ] || stop "--store ile --simulator birlikte kullanılamaz."
+[ -z "$real" ] || [ "$action" = simulator ] || stop "--real yalnız --simulator ile kullanılır."
+[ "$action" != simulator ] || [ -n "$real" ] || mode=mock
 [ -z "$store" ] || [ "$action" != install ] || action=upload
 [ "$(uname)" = Darwin ] || stop "Bu komut yalnız Mac'te çalışır."
 find_tools node pod
 find_xcode
-find_team
+if [ "$action" = simulator ]; then
+  team= team_kind=unknown
+  find_simulator
+  echo "Simülatör: $sim_name"
+else
+  find_team
+fi
 if [ "$action" = install ]; then
   [ -n "$team" ] || stop "Apple hesabı bulunamadı. Xcode > Settings > Accounts içinde + ile Apple hesabını ekle, sonra bu betiği yeniden çalıştır."
   find_phone
@@ -49,7 +63,7 @@ cd "$root/apps/mobile"
 EXPO_PUBLIC_GOOGLE_IOS_ID=$(setting EXPO_PUBLIC_GOOGLE_IOS_ID)
 VM_BUNDLE_ID=$(setting VM_BUNDLE_ID)
 EXPO_PUBLIC_API_URL=$(setting VM_SERVER_URL)
-[ "$mode" = api ] || EXPO_PUBLIC_API_URL=
+[ "$mode" = api ] && [ "$action" != simulator ] || EXPO_PUBLIC_API_URL=
 [[ -z "$EXPO_PUBLIC_API_URL" || "$EXPO_PUBLIC_API_URL" =~ ^https://[0-9A-Za-z.-]+(:[0-9]+)?$ ]] || stop "VM_SERVER_URL https://ornek.com biçiminde olmalı."
 VM_BUNDLE_ID=${VM_BUNDLE_ID:-com.vulnemobil.deneme}
 if [ -n "$store" ]; then
@@ -75,6 +89,12 @@ if [ -n "$EXPO_PUBLIC_API_URL" ]; then
   echo "Sunucu: $EXPO_PUBLIC_API_URL"
   curl -fsS -m 15 -o /dev/null "$EXPO_PUBLIC_API_URL/healthz" ||
     echo "Uyarı: sunucu şu an yanıt vermiyor. Uygulama yine de kurulacak, sunucu açılınca çalışır."
+  curl -fsS -m 15 -o /dev/null "$EXPO_PUBLIC_API_URL/v1/public/products?q=nginx" ||
+    echo "Uyarı: sunucudaki VulneMobil AnyAny bağlantısını desteklemiyor ya da yanıt vermiyor. Sunucu güncellenmeli."
+elif [ "$mode" = mock ]; then
+  echo "Sunucu: yok. Bu kurulum yalnız örnek veri gösterir."
+else
+  echo "Sunucu adresi ayarlanmamış ($root/.env içinde VM_SERVER_URL yok). Uygulama Mac'teki deneme sunucusunun adresini soracak."
 fi
 echo "1/4 Bağımlılıklar kuruluyor"
 npm ci --no-audit --no-fund
@@ -107,6 +127,26 @@ echo "Uygulama kimliği: $VM_BUNDLE_ID. Apple ekibi: $VM_APPLE_TEAM_ID."
 echo "Apple ile giriş: $([ -n "$apple" ] && echo açık || echo kapalı). Google ile giriş: $([ -n "$EXPO_PUBLIC_GOOGLE_IOS_ID" ] && echo açık || echo "kapalı, istemci kimliği girilmedi")."
 if [ "$action" = upload ]; then
   . "$root/scripts/store.sh"
+  exit
+fi
+if [ "$action" = simulator ]; then
+  echo "4/4 Simülatör için derleniyor. İlk sefer uzun sürer."
+  build="$HOME/Library/Caches/VulneMobil/simulator"
+  log="$HOME/Library/Caches/VulneMobil/simulator.log"
+  mkdir -p "$build"
+  xcodebuild -workspace ios/VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk iphonesimulator \
+    -destination "id=$sim" -derivedDataPath "$build" -quiet \
+    CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ONLY_ACTIVE_ARCH=YES build >"$log" 2>&1 || {
+    grep -E "error:" "$log" | sort -u | head -15 >&2 || true
+    stop "Derleme tamamlanmadı. Yukarıdaki satırları Claude'a gönder.
+Tam kayıt: $log"
+  }
+  xcrun simctl install "$sim" "$build/Build/Products/Release-iphonesimulator/VulneMobil.app"
+  xcrun simctl launch "$sim" "$VM_BUNDLE_ID" >/dev/null
+  echo "✓ VulneMobil simülatöre kuruldu: $sim_name. AnyAny'yi de aynı simülatöre kur."
+  [ -z "$real" ] || echo "Mac'te VulneMobil menüsünden Deneme > iPhone erişimi'ni aç. Uygulamaya 127.0.0.1 adresini ve görünen kodu yaz."
+  echo "AnyAny olmadan denemek için:"
+  echo "  xcrun simctl openurl booted 'vulnemobil://incele?v=1&urun=nginx&surum=1.18.0&kaynak=anyany'"
   exit
 fi
 if [ "$action" != install ]; then

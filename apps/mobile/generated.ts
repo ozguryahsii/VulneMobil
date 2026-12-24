@@ -1485,6 +1485,8 @@ export interface paths {
             parameters: {
                 query?: {
                     q?: string;
+                    /** @description CPE 2.3 name, at least up to the product. Only its vendor and product are used, and q is then ignored. Added in 1.10.0. */
+                    cpe?: string;
                     cursor?: string;
                     limit?: number;
                 };
@@ -4217,6 +4219,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Only the findings of this CVE. Since 1.11.0. */
+                    cveId?: string;
                     cursor?: string;
                     limit?: number;
                 };
@@ -7034,6 +7038,381 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The product catalog without an account. Requests are rate limited and never tied to an account. Added in 1.10.0. */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    /** @description CPE 2.3 name, at least up to the product. Only its vendor and product are used, and q is then ignored. Added in 1.10.0. */
+                    cpe?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "items": [
+                         *         {
+                         *           "id": "demo",
+                         *           "name": "demo",
+                         *           "vendorId": "demo",
+                         *           "vendorName": "demo",
+                         *           "cveCount": 2
+                         *         }
+                         *       ],
+                         *       "nextCursor": null,
+                         *       "asOf": "2026-01-01T12:00:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ProductPage"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/products/{id}/vulnerabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Vulnerabilities of one product version, worst first, for anybody. Without a version every record of the product is listed as possible. The answer is not stored and not tied to an account; matches in each record stay empty. Added in 1.10.0. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Version as the product reports it, for example 1.18.0 or 9.6p1. */
+                    version?: string;
+                    /** @description Linux distribution, for example ubuntu. Rules out records about other platforms. It does not reveal patches that the distribution added without a new version number. */
+                    distro?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "product": {
+                         *         "id": "demo",
+                         *         "name": "demo",
+                         *         "vendorId": "demo"
+                         *       },
+                         *       "version": "4.2.1",
+                         *       "affected": 1,
+                         *       "possible": 0,
+                         *       "items": [
+                         *         {
+                         *           "cve": {
+                         *             "cveId": "CVE-2099-1002",
+                         *             "title": "DEMO • Örnek Bulut Geçidi",
+                         *             "summary": "DEMO",
+                         *             "publishedAt": "2026-01-01T12:00:00Z",
+                         *             "modifiedAt": "2026-01-01T12:00:00Z",
+                         *             "status": "published",
+                         *             "products": [
+                         *               {
+                         *                 "productId": "demo",
+                         *                 "fromInclusive": "4.2.0",
+                         *                 "untilExclusive": "4.2.4",
+                         *                 "platform": null
+                         *               }
+                         *             ],
+                         *             "cvss": [
+                         *               {
+                         *                 "score": 9.4,
+                         *                 "version": "3.1",
+                         *                 "sourceId": "demo"
+                         *               }
+                         *             ],
+                         *             "epss": null,
+                         *             "epssAt": null,
+                         *             "kev": null,
+                         *             "sources": [
+                         *               {
+                         *                 "id": "demo",
+                         *                 "title": "DEMO",
+                         *                 "url": null,
+                         *                 "checkedAt": "2026-01-01T12:00:00Z",
+                         *                 "available": true
+                         *               }
+                         *             ],
+                         *             "matches": [],
+                         *             "remediation": {
+                         *               "status": "not_available",
+                         *               "fixedVersions": [],
+                         *               "patchIds": [],
+                         *               "steps": [],
+                         *               "workarounds": [],
+                         *               "verification": [],
+                         *               "sourceRefs": [],
+                         *               "checkedAt": "2026-01-01T12:00:00Z"
+                         *             }
+                         *           },
+                         *           "impact": "affected",
+                         *           "exploited": false,
+                         *           "reasons": [
+                         *             "demo"
+                         *           ]
+                         *         }
+                         *       ],
+                         *       "nextCursor": null,
+                         *       "asOf": "2026-01-01T12:00:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ProductVulnerabilities"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/desktop/start": {
         parameters: {
             query?: never;
@@ -8508,7 +8887,7 @@ export interface components {
             vendorId: string;
             /** @description Tells apart products that share a name. Added in 1.8.0. */
             vendorName?: string;
-            /** @description Known records for this product. Only in search results for three or more characters. Added in 1.8.0. */
+            /** @description Known records for this product. Only in search results for three or more characters and, since 1.11.0, for a shorter exact name. Added in 1.8.0. */
             cveCount?: number;
         };
         ProductVersions: {
@@ -8877,6 +9256,28 @@ export interface components {
         };
         PlanPage: {
             items: components["schemas"]["Plan"][];
+            nextCursor: string | null;
+            /** Format: date-time */
+            asOf: string;
+        };
+        ProductVulnerability: {
+            cve: components["schemas"]["PublicCve"];
+            /**
+             * @description possible: the version is missing, or the sources do not settle it.
+             * @enum {string}
+             */
+            impact: "affected" | "possible";
+            /** @description Confirmed by CISA KEV or the vendor. false means that nobody reported it. */
+            exploited: boolean;
+            reasons: string[];
+        };
+        ProductVulnerabilities: {
+            product: components["schemas"]["Product"];
+            version: string | null;
+            /** @description Number of affected records on all pages. */
+            affected: number;
+            possible: number;
+            items: components["schemas"]["ProductVulnerability"][];
             nextCursor: string | null;
             /** Format: date-time */
             asOf: string;

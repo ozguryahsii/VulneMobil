@@ -200,6 +200,37 @@ try {
     .getByText(/Geçidi · 4\.2\.4/)
     .first()
     .waitFor();
+
+  // A link from another app opens over the page, reads only, and adds nothing by itself.
+  const arrive = (query) =>
+    app.evaluate(
+      ({ app }, link) => app.emit("open-url", { preventDefault() {} }, link),
+      "vulnemobil://incele?" + query,
+    );
+  await arrive("v=1&urun=ornek%20bulut%20gecidi&surum=4.2.1&kaynak=anyany");
+  // No entry has exactly this name, so the person chooses.
+  const pick = () =>
+    page
+      .getByText(/^DEMO • Örnek Bulut Geçidi · /)
+      .first()
+      .click();
+  await pick();
+  await page.getByText(/^4\.2\.1 sürümünü etkileyen açıklar · /).waitFor();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "out/trial-link.png" });
+  await click("‹ Kapat");
+  assert.equal(await page.getByText(/Geçidi · 4\.2\.1/).count(), 0);
+  await arrive("urun=%3Cimg%20src%3Dx%3E");
+  await page.getByText("Bağlantı okunamadı").waitFor();
+  await click("‹ Kapat");
+  await arrive("urun=ornek%20bulut%20gecidi&surum=4.2.1");
+  await pick();
+  await click("Envanterime ekle");
+  await click("Envantere ekle");
+  await page
+    .getByText(/Geçidi · 4\.2\.1/)
+    .first()
+    .waitFor();
   console.log("Trial app passed");
 } catch (e) {
   await app

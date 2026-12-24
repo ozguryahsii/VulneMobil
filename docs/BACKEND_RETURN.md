@@ -4,7 +4,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Başlık | Sonuç ve kanıt |
 |---|---|
-| Kod ve API sürümü | `backend/`, API 1.9.0, 45 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
+| Kod ve API sürümü | `backend/`, API 1.11.0, 47 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
 | Kurulum, geçiş, geri alma | [backend/README.md](../backend/README.md). `migrate` ve `migrate --to 0`. Geri alma bütün veriyi siler |
 | Test adresi | Yerel: `http://127.0.0.1:8787`. Mac uygulaması sunucuyu kendisi açar. Değişken adları backend/README.md içinde |
 | Misafir ve iki hesapla izolasyon | Geçti. Bir hesabın diğerine ait kayıtları okuması, değiştirmesi ve silmesi reddedildi. Misafir yanıtında kişisel eşleşme yok. Aynı ayrım iki uygulamanın ekranlarından da denendi |
@@ -96,6 +96,32 @@ Uygulamadan önce sunucu güncellenmeli. Eski sunucu yeni iki sıralamayı redde
 
 Eski sunucuda uygulama elle girişle çalışır.
 
+## API 1.10.0 · AnyAny bağlantısı
+
+Ayrıntılar [ANYANY.md](ANYANY.md) içinde. Veritabanı geçişi yok, eklenenler eski istemcileri etkilemez.
+
+- **Uç noktalar:** `GET /v1/public/products` (`q` veya `cpe`) ve `GET /v1/public/products/{id}/vulnerabilities` (`version`, `distro`). Oturum istemez, gelse de okumaz. IP başına beş dakikada 120 ve 60 istek. `GET /v1/products` de `cpe` alır.
+- **Sürüm karşılaştırması:** `9.6p1` ve `1.1.1k` biçimleri artık sıralanıyor. Bu, envanterdeki OpenSSH ve OpenSSL sürümlerinin değerlendirmesini de netleştirir, bazı "belli değil" kayıtlar kesinleşir. `1.18.0-0ubuntu1.4` gibi paket sürümlerinin ön kısmı yalnız bağlantı ekranında kullanılır. Envanterde eskisi gibi belirsiz kalır, çünkü paket yamalı olabilir.
+- **Gizlilik:** Uvicorn'un erişim günlüğü `deploy/compose.yaml` ve `Dockerfile` içinde kapatıldı. Açık kalsaydı IP adresiyle birlikte sorulan ürünü yazardı. Önündeki web sunucusunun günlüğü ayrıca kontrol edilmeli.
+- **Sıra:** Önce sunucu, sonra uygulama güncellenmeli. Eski sunucuda bağlantı ekranı "Bilgi alınamadı" der.
+
+| Kontrol | Sonuç |
+|---|---|
+| `uv run pytest`, `ruff` | 181 test geçti |
+| `npm run check`, `test:ios`, `test:server`, `test:store`, `test:signin` | 49, 7, 4, 2 ve 5 test geçti |
+| Masaüstü arayüz testleri | 4 test geçti |
+| `scripts/check-trial.sh` | Paketlenen gerçek sunucuya karşı geçti. Bağlantı, giriş, takip ve envantere ekleme iPhone ekranlarında Jest ile denendi |
+| `apps/macos/trial.mjs` | Linux'ta Electron ile geçti. Bağlantı `open-url` olayı taklit edilerek verildi |
+| Gerçek arşiv, 433.973 CVE | Listedeki 40 üründen 38'i CPE ile bulundu, IIS adla soruldu, RDP katalogda yok. nginx 1.18.0 için 26 etkileyen, 17 belirsiz kayıt 0,01 saniyede geldi. En büyük ürün Linux çekirdeği 2 saniye sürdü |
+
+- **Metin olarak yazılmış aralıklar:** GitHub'ın kayıtları aralığı sürüm alanına yazıyor (`>= 1.0.3, < 3.5.0`). Sunucu bunu okuyamıyor, kayda "belli değil" diyordu. 23.605 GitHub kaydının 19.766'sı artık karşılaştırılabiliyor (gerçek CVE arşivinde sayıldı). jQuery 1.9.1 için CVE-2020-11023 "etkiliyor" oldu, CVE-2020-11022 listeden çıktı, çünkü kayıtta aralık 1.12.0'dan başlıyor. Ön sürüm adı içeren aralıklar (`3.0.0-beta.1`) eskisi gibi belirsiz kalır. Geçiş gerekmez. Envanterdeki eşleşmeler, kayıt ya da envanter satırı yeniden değerlendirildiğinde güncellenir.
+
+GitHub'daki Mac'lerde: iPhone simülatöründe demo akışı bağlantı ekranlarıyla birlikte geçti, Mac deneme uygulaması Apple Silicon ve Intel'de geçti. `scripts/iphone.sh --simulator` uygulamayı kurdu, bağlantı iOS'un "VulneMobil'de aç" sorusunu getirdi. Xcode 27.3 ile simülatör derlemesi geçti. Aynı sürümle telefon derlemesi çalışmadı, çünkü GitHub makine ayırmadı.
+
+**Çalıştırılmadı:** `--simulator --real` (Mac uygulamasının sunucusuyla), macOS'ta `open` komutu.
+
+Proje sahibi 24 Aralık'ta AnyAny'nin düğmesini gerçek telefonda denedi: VulneMobil doğru ürün ve sürümle açıldı, `--demo` kurulumunda akış çalıştı. Canlı sunucuya bağlı kurulum bilgi alamadı. Ekran artık böyle bir hatanın nedenini yazıyor, `scripts/iphone.sh` de kurarken sunucunun bu özelliği destekleyip desteklemediğine bakıyor.
+
 ## Açık noktalar
 
 | Konu | Neyi bekliyor |
@@ -115,3 +141,11 @@ Eski sunucuda uygulama elle girişle çalışır.
 ## Yayına geçmeden gerekenler
 
 Sunucu ve alan adı seçimi, ücretli Apple geliştirici hesabı, APNs anahtarı, Apple hizmet kimliği, Google istemci kimlikleri, gizlilik ve kullanım metinleri. Anahtarlar sohbete veya depoya yazılmamalı, sunucuda dosya olarak durmalı.
+
+## API 1.11.0 · Mağaza öncesi hata taraması
+
+- `GET /v1/findings` isteğe bağlı `cveId` alıyor. Uygulama artık bütün bulguları değil, yalnız açık kaydın bulgularını istiyor. 8.000 kayıtlık yapay Linux çekirdeği verisinde her yenileme 229 ek istek yapıyordu, şimdi kayıt başına 1 istek yapılıyor.
+- Eski uygulamalar yeni sunucuyla çalışır. Yeni uygulama eski sunucuda da çalışır, ancak kayıt açılırken bütün bulguları indirir. Bu yüzden önce sunucu güncellenmeli.
+- Uyarılar 100'lük sayfalarla açılıyor. Bildirime dokununca ve uygulamaya dönünce listeler sessizce yenileniyor. İlk ekranda seçilen dil girişe taşınıyor.
+- Kayıttan geri dönünce liste bırakıldığı yerde açılıyor. İlk ekran telefonun diliyle açılıyor (Türkçe ya da İngilizce, ikisi de yoksa İngilizce). Bir ve iki harfli aramalarda tam ad önce geliyor. 100.000 yapay üründe "go" araması 0,05 saniye, tek harf 0,3 saniye sürdü.
+- Uygulama davranışları `apps/mobile/live.test.js` içinde sahte sunucuyla sınanıyor. Canlı sunucuda ve gerçek telefonda denenmedi.

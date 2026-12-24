@@ -37,6 +37,11 @@ ALIASES = {
     ("oracle", "mysqlserver"): "mysql",
     ("pythonsoftwarefoundation", "cpython"): "python",
     ("python", "cpython"): "python",
+    ("rabbitmq", "rabbitmqserver"): "rabbitmq",
+    ("openxchangegmbh", "oxdovecotce"): "dovecot",
+    ("twbs", "bootstrap"): "bootstrap",
+    ("getbootstrap", "bootstrap"): "bootstrap",
+    ("expressjs", "express"): "express",
 }
 # 3.16.0a3 comes before 3.16.0, but the letter of OpenSSL 1.1.1a marks a later fix.
 EARLY = re.compile(r"\d[-_.]?((alpha|beta|rc|dev|pre|preview|snapshot)[-_.]?\d*|[ab]\d+)$", re.I)

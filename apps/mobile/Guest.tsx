@@ -1,10 +1,11 @@
 import Storage from "@react-native-async-storage/async-storage";
 import { publicSnapshot, restorePublic } from "./publicCache";
-import React, { useState, useEffect } from "react";
-import { productNames } from "./planning";
-import CveCard, { fixLabels } from "./CveCard";
-import { affectedVersions } from "./feed";
-import { Scan, Severity } from "./scenes";
+import React, { useEffect, useMemo, useState } from "react";
+import CveCard from "./CveCard";
+import CveDetail from "./CveDetail";
+import LinkScreen, { type Source } from "./LinkScreen";
+import { useLink } from "./link";
+import { Scan } from "./scenes";
 import { localTime, theme } from "./ui";
 import type { Api } from "./api";
 import type { components } from "./generated";
@@ -105,6 +106,28 @@ export default function Guest({
   useEffect(() => {
     load();
   }, []);
+  const waiting = useLink();
+  const source = useMemo((): Source => {
+    if ((__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") && mock)
+      return (require("./demo") as typeof import("./demo")).shelf(en);
+    try {
+      const api = client();
+      api.language = en ? "en" : "tr";
+      return api;
+    } catch (e) {
+      // Without a server address there is no client. The screen says so.
+      const fail = () => Promise.reject(e);
+      return { find: fail, affecting: fail };
+    }
+  }, [mock, en]);
+  if (waiting)
+    return (
+      <LinkScreen
+        key={waiting.id}
+        {...{ waiting, source, en }}
+        signIn={login}
+      />
+    );
   return screen(
     <>
       {t(
@@ -128,34 +151,7 @@ export default function Guest({
       {detail ? (
         <>
           {b("‹ " + l("Genel akış", "General feed"), () => open(undefined))}
-          {!!productNames(detail) && t(productNames(detail), 18)}
-          {t(detail.cveId, 16, mint)}
-          {t(detail.title, 25)}
-          {t(detail.summary)}
-          {t("CVSS " + (detail.cvss[0]?.score ?? "—"))}
-          <Severity score={detail.cvss[0]?.score} light={false} />
-          {!!affectedVersions(detail, en) &&
-            t(
-              l("Etkilenen sürümler:\n", "Affected versions:\n") +
-                affectedVersions(detail, en, [], { products: 20, ranges: 20 }),
-            )}
-          {t(fixLabels(en)[detail.remediation.status], 20)}
-          {t(
-            [
-              ...detail.remediation.fixedVersions,
-              ...detail.remediation.steps,
-              ...detail.remediation.workarounds,
-              ...detail.remediation.verification,
-            ].join("\n") || l("Doğrulanmış çözüm yok.", "No verified fix."),
-          )}
-          {t(
-            l("Yayımlandı: ", "Published: ") +
-              localTime(detail.publishedAt, en) +
-              "\n" +
-              l("Güncellendi: ", "Updated: ") +
-              localTime(detail.modifiedAt, en),
-            14,
-          )}
+          <CveDetail cve={detail} en={en} />
         </>
       ) : (
         <>

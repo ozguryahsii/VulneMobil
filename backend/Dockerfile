@@ -6,4 +6,4 @@ COPY vm ./vm
 RUN useradd --system --uid 10001 vm && install -d -o vm /data
 USER vm
 ENV PYTHONUNBUFFERED=1
-CMD ["uvicorn", "vm.app:app", "--host", "0.0.0.0", "--port", "8787", "--no-server-header"]
+CMD ["uvicorn", "vm.app:app", "--host", "0.0.0.0", "--port", "8787", "--no-server-header", "--no-access-log"]

@@ -46,10 +46,14 @@ const [folder] = await packager({
   out: "out",
   overwrite: true,
   osxSign: false,
-  // Google's answer opens the app through this address scheme.
-  protocols: google
-    ? [{ name: "Google", schemes: [google.split(".").reverse().join(".")] }]
-    : [],
+  protocols: [
+    // Links from AnyAny, see docs/ANYANY.md.
+    { name: "VulneMobil", schemes: ["vulnemobil"] },
+    // Google's answer opens the app through this address scheme.
+    ...(google
+      ? [{ name: "Google", schemes: [google.split(".").reverse().join(".")] }]
+      : []),
+  ],
 });
 // Not extraResource: that makes the links inside absolute, back to this checkout.
 if (server)

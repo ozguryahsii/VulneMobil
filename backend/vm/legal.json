@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "operator": "Özgür Adnan Yahşi",
   "contact": "destek@campulator.com.tr",
   "country": "DE",
@@ -15,9 +15,9 @@
         ["Neden saklanıyor", "Yalnız istediğin hizmeti vermek için: seni etkileyen açıkları bulmak, uyarı göndermek ve cihazlarında aynı listeyi göstermek."],
         ["Kimlerle paylaşılıyor", "Giriş için Apple veya Google, iPhone bildirimleri için Apple kullanılır. Bildirimde ürün adı ve açık numarası yer almaz. Güvenlik açığı kaynaklarına envanterin, hesabın veya aramaların gönderilmez."],
         ["Nerede saklanıyor", "Kayıtlar Almanya'nın Frankfurt şehrindeki bir sunucuda durur. Sunucu Bluehost'tan kiralanır. Türkiye'den kullanıyorsan bilgilerin yurt dışında saklanır."],
-        ["Ne kadar süre", "Hesap bilgilerin hesabın durduğu sürece saklanır. Kullanılmayan oturum 60 gün sonra kapanır. Bildirim gönderim kayıtları 30 gün sonra silinir. Kötüye kullanımı önlemek için ağ adresinden üretilen bir özet en çok yaklaşık bir gün tutulur. Sunucunun teknik günlüklerinde istek zamanı ve ağ adresi kısa süre bulunabilir."],
+        ["Ne kadar süre", "Hesap bilgilerin hesabın durduğu sürece saklanır. Kullanılmayan oturum 60 gün sonra kapanır. Bildirim gönderim kayıtları 30 gün sonra silinir. Kötüye kullanımı önlemek için ağ adresinden üretilen bir özet en çok yaklaşık bir gün tutulur. Sunucunun teknik günlüklerinde istek zamanı ve ağ adresi kısa süre bulunabilir. Sunucunun günlük yedekleri yaklaşık 7 gün saklanır, sildiğin hesap bu yedeklerden de bu süre içinde çıkar."],
         ["Cihazındaki bilgiler", "Oturumun Apple'ın Anahtar Zinciri ile korunur. Son görülen genel kayıtlar internet yokken de açılsın diye cihazda tutulur."],
-        ["Silme ve hakların", "Hesap > Hesabımı sil ile hesabını ve ona bağlı bütün kayıtları hemen ve kalıcı olarak silebilirsin. Apple ile girdiysen uygulamanın Apple hesabına erişimi de kaldırılır. 6698 sayılı Kanun ve geçerli olduğu yerde GDPR uyarınca bilgilerine erişmeyi, düzeltilmesini veya silinmesini isteyebilir, Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsin."]
+        ["Silme ve hakların", "Hesap > Hesabımı sil ile hesabını ve ona bağlı bütün kayıtları hemen ve kalıcı olarak silebilirsin. Yalnız sunucunun günlük yedeklerindeki kopya yaklaşık 7 gün içinde silinir. Apple ile girdiysen uygulamanın Apple hesabına erişimi de kaldırılır. 6698 sayılı Kanun ve geçerli olduğu yerde GDPR uyarınca bilgilerine erişmeyi, düzeltilmesini veya silinmesini isteyebilir, Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsin."]
       ]
     },
     "terms": {
@@ -38,7 +38,7 @@
         ["Bize ulaş", "Soruların ve hata bildirimlerin için yukarıdaki adrese yaz. Kullandığın ürünleri veya sunucu bilgilerini göndermene gerek yok."],
         ["Bildirim gelmiyor", "Uygulamada Hesap > Bildirimleri aç düğmesine dokun. İzni daha önce kapattıysan iPhone'da Ayarlar > VulneMobil > Bildirimler bölümünden aç."],
         ["Bir açık görünmüyor veya yanlış eşleşiyor", "Envanter'de ürünün üreticisini ve sürümünü kontrol et. Kaynaklar bir kaydı geç veya eksik yayımlayabilir. CVE numarasını yazarsan bakarız."],
-        ["Hesabı silme", "Hesap > Hesabımı sil. Hesabın ve ona bağlı bütün kayıtlar hemen silinir."]
+        ["Hesabı silme", "Hesap > Hesabımı sil. Hesabın ve ona bağlı bütün kayıtlar hemen, günlük yedeklerdeki kopya yaklaşık 7 gün içinde silinir."]
       ]
     }
   },
@@ -54,9 +54,9 @@
         ["Why", "Only to provide what you asked for: finding vulnerabilities that affect you, sending alerts and showing the same list on your devices."],
         ["Who receives it", "Apple or Google for sign-in, and Apple for iPhone notifications. A notification never contains a product name or a CVE number. Your inventory, account and searches are not sent to the vulnerability sources."],
         ["Where it is stored", "Records are kept on a server in Frankfurt, Germany, rented from Bluehost. If you use the app outside Germany, your data is stored abroad."],
-        ["How long", "Account data is kept while the account exists. An unused session ends after 60 days. Delivery records of notifications are deleted after 30 days. To prevent abuse, a digest made from the network address is kept for about a day at most. The server's technical logs may hold the time and network address of a request for a short while."],
+        ["How long", "Account data is kept while the account exists. An unused session ends after 60 days. Delivery records of notifications are deleted after 30 days. To prevent abuse, a digest made from the network address is kept for about a day at most. The server's technical logs may hold the time and network address of a request for a short while. Daily backups of the server are kept for about 7 days, and a deleted account leaves them within that time."],
         ["On your device", "Your session is protected by Apple's Keychain. The last public records are kept on the device so that they open without a connection."],
-        ["Deletion and your rights", "Account > Delete my account permanently deletes your account and everything linked to it at once. If you signed in with Apple, the app's access to your Apple account is withdrawn as well. Under Turkish Law No. 6698 and, where it applies, the GDPR, you may ask for access, correction or deletion and complain to your data protection authority."]
+        ["Deletion and your rights", "Account > Delete my account permanently deletes your account and everything linked to it at once. Only the copy in the server's daily backups takes about 7 days to go. If you signed in with Apple, the app's access to your Apple account is withdrawn as well. Under Turkish Law No. 6698 and, where it applies, the GDPR, you may ask for access, correction or deletion and complain to your data protection authority."]
       ]
     },
     "terms": {
@@ -77,7 +77,7 @@
         ["Contact", "Write to the address above with questions and problem reports. There is no need to send the products or servers that you use."],
         ["No notifications", "Tap Account > Enable notifications in the app. If you refused permission before, turn it on in iPhone Settings > VulneMobil > Notifications."],
         ["A vulnerability is missing or matched wrongly", "Check the vendor and version of the product in Inventory. Sources can publish a record late or incompletely. Send us the CVE number and we will look."],
-        ["Deleting the account", "Account > Delete my account. The account and everything linked to it are deleted at once."]
+        ["Deleting the account", "Account > Delete my account. The account and everything linked to it are deleted at once, and the copy in the daily backups within about 7 days."]
       ]
     }
   }

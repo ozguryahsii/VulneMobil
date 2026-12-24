@@ -1,8 +1,14 @@
 import type { components } from "./generated";
+import { noServer } from "./failure";
 import { isTrialOrigin } from "./trial";
 type S = components["schemas"];
 /** An identity token, or with Apple on the iPhone also the code of the same sign-in. */
 export type Proof = string | Omit<S["Reauth"], "nonce">;
+const query = (ask: Record<string, string | undefined>) =>
+  Object.entries(ask)
+    .filter(([, value]) => value)
+    .map(([name, value]) => name + "=" + encodeURIComponent(value!))
+    .join("&");
 export interface Feed {
   list(): Promise<S["Cve"][]>;
 }
@@ -43,11 +49,16 @@ export class Api implements Feed {
     private load: () => Promise<S["Session"] | null>,
     private save: (session: S["Session"] | null) => Promise<void>,
   ) {
+    if (!base) throw Error(noServer);
     if (
       !base.startsWith("https://") &&
       !(process.env.EXPO_PUBLIC_TRIAL === "1" && isTrialOrigin(base))
     )
       throw Error("HTTPS API gerekli");
+  }
+  /** Named when the server cannot be reached. */
+  get host() {
+    return this.base.replace(/^https?:\/\//, "");
   }
   async call<T>(
     path: string,
@@ -81,14 +92,10 @@ export class Api implements Feed {
     const rows: T[] = [];
     const seen = new Set<string>();
     let cursor: string | null = null;
+    path += (path.includes("?") ? "&" : "?") + "limit=100";
     do {
       const page: { items: T[]; nextCursor: string | null } = await this.call(
-        path +
-          (cursor
-            ? (path.includes("?") ? "&" : "?") +
-              "cursor=" +
-              encodeURIComponent(cursor)
-            : ""),
+        path + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""),
       );
       rows.push(...page.items);
       cursor = page.nextCursor;
@@ -137,6 +144,29 @@ export class Api implements Feed {
       false,
     );
   }
+  /** Like publicFeed without the account, so a question is never tied to a person. */
+  find = async (ask: { q?: string; cpe?: string }) =>
+    (
+      await this.call<S["ProductPage"]>(
+        "public/products?" + query(ask),
+        "GET",
+        undefined,
+        false,
+      )
+    ).items;
+  affecting = (
+    id: string,
+    ask: { version?: string; distro?: string; cursor?: string },
+  ) =>
+    this.call<S["ProductVulnerabilities"]>(
+      "public/products/" +
+        encodeURIComponent(id) +
+        "/vulnerabilities?" +
+        query(ask),
+      "GET",
+      undefined,
+      false,
+    );
   async list() {
     return (await this.call<S["CvePage"]>("cves")).items;
   }

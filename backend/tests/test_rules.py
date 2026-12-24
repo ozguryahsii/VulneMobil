@@ -104,6 +104,28 @@ def test_other_version_shapes():
     ]
 
 
+@pytest.mark.parametrize(
+    ("text", "affected", "not_affected"),
+    [
+        (">= 1.0.3, < 3.5.0", ("1.0.3", "1.9.1", "3.4.9"), ("1.0.2", "3.5.0")),
+        ("< 2.0", ("0.1", "1.9.9"), ("2.0", "2.1")),
+        (">=1.2,<=1.4.1", ("1.2.0", "1.4.1"), ("1.1", "1.4.2")),
+        (">= 3.0", ("3.0", "9.1"), ("2.9",)),
+    ],
+)
+def test_ranges_written_as_text(text, affected, not_affected):
+    entry = {"from": text, "status": "affected", "type": ""}
+    assert {verdict(v, entry) for v in affected} == {"affected"}
+    assert {verdict(v, entry) for v in not_affected} == {"excluded"}
+
+
+def test_unclear_text_is_no_range():
+    single = {"from": "= 1.2.3", "status": "affected", "type": ""}
+    assert [verdict(v, single) for v in ("1.2.3", "1.2.4")] == ["affected", "possible"]
+    for text in ("> 1.0", ">= 1.0 < 2.0", "= 1.0, < 2.0", "< 2.0-beta.1", "< 2.0, < 3.0", ",", ""):
+        assert verdict("1.5", {"from": text, "status": "affected", "type": ""}) == "possible", text
+
+
 def test_sources_and_platforms():
     both = rows(RANGE) + rows(RANGE | {"before": "4.2.1"}, source="adp:y")
     assert assess("4.2.0", None, both)[0] == "affected"

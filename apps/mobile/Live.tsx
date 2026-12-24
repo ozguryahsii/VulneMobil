@@ -2,6 +2,8 @@ import Guest from "./Guest";
 import AlertSettings from "./AlertSettings";
 import Plans, { PlanForm } from "./Plans";
 import AddForm from "./AddForm";
+import LinkScreen from "./LinkScreen";
+import { dismiss, useLink } from "./link";
 import VersionPicker from "./VersionPicker";
 import CveCard, { fixLabels } from "./CveCard";
 import {
@@ -30,19 +32,21 @@ import { localTime, theme } from "./ui";
 type S = components["schemas"];
 const enc = encodeURIComponent;
 async function snapshot(api: Api, path: string) {
-  const [feed, units, prefs, alerts, stars, interests, findings, plans] =
+  const [feed, units, prefs, alerts, stars, interests, plans] =
     await Promise.all([
       api.call<S["CvePage"]>(path),
       api.pages<S["Inventory"]>("inventory"),
       api.preferences(),
-      api.pages<S["Alert"]>("alerts"),
+      api.call<S["AlertPage"]>("alerts?limit=100"),
       api.pages<S["Bookmark"]>("bookmarks"),
       api.pages<S["Interest"]>("subscriptions"),
-      api.pages<S["Finding"]>("findings"),
       api.pages<S["Plan"]>("plans"),
     ]);
-  return { feed, units, prefs, alerts, stars, interests, findings, plans };
+  return { feed, units, prefs, alerts, stars, interests, plans };
 }
+/** Only for the open record: a product such as Linux has thousands of findings. */
+const decisions = (api: Api, cveId: string) =>
+  api.pages<S["Finding"]>("findings?cveId=" + enc(cveId));
 export default function Live({
   identity,
   api,
@@ -52,6 +56,7 @@ export default function Live({
   api: Api;
   exit: () => Promise<void>;
 }) {
+  const waiting = useLink();
   const [offline, showOffline] = useState(false);
   const [data, set] = useState<Awaited<ReturnType<typeof snapshot>>>();
   const [tab, go] = useState(0),
@@ -79,7 +84,9 @@ export default function Live({
   const [vendor, setVendor] = useState("");
   const [product, setProduct] = useState("");
   const [since, setSince] = useState("");
+  const [findings, decide] = useState<S["Finding"][]>([]);
   const lock = useRef(false),
+    works = useRef(0),
     alive = useRef(true),
     path = useRef(feedPath(everything));
   const {
@@ -142,42 +149,79 @@ export default function Live({
   async function run(work: () => Promise<unknown>, refresh = true) {
     if (lock.current) return;
     lock.current = true;
+    works.current++;
     wait(true);
     try {
       await work();
       if (refresh && alive.current) {
         const next = await snapshot(api, path.current);
         if (alive.current) set(next);
-        if (detail && alive.current)
-          open(await api.call<S["Cve"]>("cves/" + enc(detail.cveId)));
+        if (detail && alive.current) {
+          const [cve, rows] = await Promise.all([
+            api.call<S["Cve"]>("cves/" + enc(detail.cveId)),
+            decisions(api, detail.cveId),
+          ]);
+          if (alive.current) {
+            open(cve);
+            decide(rows);
+          }
+        }
       }
     } catch (e) {
-      if (!alive.current) return;
-      if (String(e).includes(canceled)) return;
-      // A refused identity check does not end the session.
-      if (/^Error: 401(?! (invalid_identity|nonce_missing))/.test(String(e)))
-        await exit();
-      else if (/^Error: (401|403)/.test(String(e)))
-        Alert.alert(
-          l("Kimlik doğrulanamadı", "Identity not confirmed"),
-          l(
-            "Giriş yaptığın hesapla yeniden dene.",
-            "Try again with the account you signed in with.",
-          ),
-        );
-      else
-        Alert.alert(
-          l("İşlem tamamlanamadı", "Request failed"),
-          l(
-            "Veriler eski olabilir. Yenile ve tekrar dene.",
-            "Data may be stale. Refresh and retry.",
-          ),
-        );
+      await failed(e);
     } finally {
       lock.current = false;
       if (alive.current) wait(false);
     }
   }
+  /** What changed meanwhile, without a message when it fails or an action comes first. */
+  async function freshen() {
+    if (lock.current) return;
+    const before = works.current;
+    const next = await snapshot(api, path.current).catch(() => null);
+    if (!next || !alive.current || works.current !== before) return;
+    set((old) =>
+      // Whoever has loaded more of the feed keeps it.
+      old && old.feed.items.length > next.feed.items.length
+        ? { ...next, feed: old.feed }
+        : next,
+    );
+  }
+  async function failed(e: unknown) {
+    if (!alive.current) return;
+    if (String(e).includes(canceled)) return;
+    // A refused identity check does not end the session.
+    if (/^Error: 401(?! (invalid_identity|nonce_missing))/.test(String(e)))
+      await exit();
+    else if (/^Error: (401|403)/.test(String(e)))
+      Alert.alert(
+        l("Kimlik doğrulanamadı", "Identity not confirmed"),
+        l(
+          "Giriş yaptığın hesapla yeniden dene.",
+          "Try again with the account you signed in with.",
+        ),
+      );
+    else
+      Alert.alert(
+        l("İşlem tamamlanamadı", "Request failed"),
+        l(
+          "Veriler eski olabilir. Yenile ve tekrar dene.",
+          "Data may be stale. Refresh and retry.",
+        ),
+      );
+  }
+  const shownId = detail?.cveId;
+  useEffect(() => {
+    let current = true;
+    decide([]);
+    if (shownId)
+      decisions(api, shownId)
+        .then((rows) => current && decide(rows))
+        .catch((e) => (current ? failed(e) : undefined));
+    return () => {
+      current = false;
+    };
+  }, [shownId]);
   useEffect(() => {
     alive.current = true;
     Storage.getItem("vm-light")
@@ -199,16 +243,22 @@ export default function Live({
       }
     });
     const show = (cve: S["Cve"]) => {
+      dismiss();
       declare(undefined);
       begin(undefined);
+      read(false);
+      showOffline(false);
       open(cve);
+      // The alert is newer than the lists on the screen.
+      freshen();
     };
-    const stop = observe(api, show, () => {
+    const fail = () => {
       if (alive.current)
         Alert.alert(
           l("Bildirim bağlantısı kurulamadı", "Notifications unavailable"),
         );
-    });
+    };
+    const stop = observe(api, show, fail, freshen);
     return () => {
       alive.current = false;
       stop();
@@ -237,7 +287,7 @@ export default function Live({
         signedIn
       />
     );
-  if (legal)
+  if (legal && !waiting)
     return (
       <Legal
         en={api.language === "en"}
@@ -261,8 +311,8 @@ export default function Live({
         {logout}
       </>,
     );
-  const { feed, units, prefs, alerts, stars, interests, findings, plans } =
-    data;
+  const { feed, units, prefs, stars, interests, plans } = data;
+  const alerts = data.alerts.items;
   const nav = tabs(titles, tab, (i) => {
     open(undefined);
     editing(undefined);
@@ -311,6 +361,22 @@ export default function Live({
       ),
     );
   }
+  const install = (
+    productId: string,
+    version: string | null,
+    platform: string | null = null,
+  ) =>
+    api.inventory(
+      {
+        productId,
+        version,
+        platform,
+        internet: null,
+        critical: null,
+        muted: false,
+      },
+      randomUUID(),
+    );
   const owned = (productId: string) =>
     units.some((u) => u.productId === productId);
   const add = (product: NonNullable<typeof adding>) =>
@@ -322,6 +388,36 @@ export default function Live({
       false,
       undefined,
       [product.name, product.vendor].filter(Boolean).join(" · "),
+    );
+  if (waiting)
+    return (
+      <LinkScreen
+        key={waiting.id}
+        {...{ waiting, light, busy }}
+        source={api}
+        en={api.language === "en"}
+        account={{
+          api,
+          save: (p, version, platform) =>
+            run(async () => {
+              await install(p.id, version, platform);
+              // The new entry is what the person sees next.
+              dismiss();
+              open(undefined);
+              editing(undefined);
+              declare(undefined);
+              begin(undefined);
+              go(1);
+            }),
+          follow: (p) =>
+            follow(
+              "product",
+              p.id,
+              l("Takip et", "Follow"),
+              l("Takip ediliyor", "Following"),
+            ),
+        }}
+      />
     );
   const vendorOf = (p: S["Product"]) =>
     p.vendorName &&
@@ -425,17 +521,7 @@ export default function Live({
           close={() => begin(undefined)}
           save={(version) =>
             run(async () => {
-              await api.inventory(
-                {
-                  productId: adding.id,
-                  version,
-                  platform: null,
-                  internet: null,
-                  critical: null,
-                  muted: false,
-                },
-                randomUUID(),
-              );
+              await install(adding.id, version);
               begin(undefined);
               // The new entry is in the inventory below, no longer under the results.
               results([]);
@@ -1027,6 +1113,18 @@ export default function Live({
               a.id,
             ),
           )}
+          {data.alerts.nextCursor &&
+            b(l("Daha fazla", "Load more"), () =>
+              run(async () => {
+                const page = await api.call<S["AlertPage"]>(
+                  "alerts?limit=100&cursor=" + enc(data.alerts.nextCursor!),
+                );
+                set({
+                  ...data,
+                  alerts: { ...page, items: [...alerts, ...page.items] },
+                });
+              }, false),
+            )}
         </>
       ) : (
         <>

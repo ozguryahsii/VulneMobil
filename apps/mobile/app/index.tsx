@@ -1,12 +1,15 @@
 import Guest from "../Guest";
 import React, { useEffect, useState } from "react";
-import { Alert, View, Text, ActivityIndicator } from "react-native";
+import { Alert, View, Text, ActivityIndicator, Settings } from "react-native";
 import * as Apple from "expo-apple-authentication";
 import * as Secure from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Live from "../Live";
 import { Api, type Proof } from "../api";
+import LinkScreen, { Held } from "../LinkScreen";
+import { useLink } from "../link";
 import Legal from "../Legal";
+import { explain } from "../failure";
 import { googleIdentity } from "../google";
 import SignInButtons from "../SignInButtons";
 import TrialEntry, { type Target } from "../TrialEntry";
@@ -23,8 +26,14 @@ const trial = process.env.EXPO_PUBLIC_TRIAL === "1" && !mock && !address;
 const session = "vm-session";
 const trialKey = "vm-trial";
 let server: Target | null = null;
-const api = () =>
-  new Api(
+/** The first language of the phone that the app has. A phone with neither gets English. */
+function phoneEnglish() {
+  const wanted: unknown = Settings.get("AppleLanguages");
+  if (!Array.isArray(wanted) || !wanted.length) return false;
+  return !/^tr\b/i.test(wanted.find((l) => /^(tr|en)\b/i.test(l)) ?? "en");
+}
+function api(en = false) {
+  const client = new Api(
     (trial ? server?.origin : address) || "",
     async () => JSON.parse((await Secure.getItemAsync(session)) || "null"),
     (s) =>
@@ -32,6 +41,10 @@ const api = () =>
         ? Secure.setItemAsync(session, JSON.stringify(s))
         : Secure.deleteItemAsync(session),
   );
+  // A new account starts in this language.
+  client.language = en ? "en" : "tr";
+  return client;
+}
 async function identity(
   provider: "apple" | "google",
   nonce: string,
@@ -62,12 +75,13 @@ async function identity(
 export default function Home() {
   const { screen, text, button, card, mint } = theme();
   const [guest, visit] = useState(false);
-  const [en, language] = useState(false);
+  const [en, language] = useState(phoneEnglish);
   const [legal, read] = useState(false);
+  const waiting = useLink();
   const [user, set] = useState<string | null>(null);
   const client = React.useRef<Api | null>(null);
   function feed() {
-    client.current = api();
+    client.current = api(en);
     set("api");
   }
   useEffect(() => {
@@ -99,14 +113,22 @@ export default function Home() {
         "Gerçek giriş için API kipini yapılandır.",
       );
     try {
-      await api().login(provider, (nonce) => identity(provider, nonce));
+      await api(en).login(provider, (nonce) => identity(provider, nonce));
       await feed();
     } catch (e) {
       if (!String(e).includes(canceled))
-        Alert.alert("Giriş tamamlanamadı", String(e));
+        Alert.alert(
+          en ? "Sign-in did not finish" : "Giriş tamamlanamadı",
+          // Apple's and Google's own failures say nothing about our server.
+          /^(TypeError|SyntaxError|Error: \d{3} )/.test(String(e))
+            ? explain(e, en)
+            : en
+              ? "The account could not be confirmed. Try again."
+              : "Hesap doğrulanamadı. Yeniden dene.",
+        );
     }
   }
-  if (legal) return <Legal en={en} back={() => read(false)} />;
+  if (legal && !waiting) return <Legal en={en} back={() => read(false)} />;
   if (guest)
     return (
       <Guest mock={mock} en={en} login={() => visit(false)} client={api} />
@@ -138,8 +160,11 @@ export default function Home() {
         }}
       />
     );
+  if (waiting && !waiting.link.ok)
+    return <LinkScreen key={waiting.id} {...{ waiting, en }} />;
   return screen(
     <>
+      <Held {...{ waiting, en }} />
       <View style={{ alignItems: "center", paddingTop: 25, gap: 12 }}>
         {text("VULNE  /  MOBİL", 15, mint)}
         <Text
@@ -164,7 +189,9 @@ export default function Home() {
           login={async (next, provider) => {
             await connect(next);
             try {
-              await api().login(provider, (nonce) => identity(provider, nonce));
+              await api(en).login(provider, (nonce) =>
+                identity(provider, nonce),
+              );
             } catch (e) {
               if (String(e).includes(canceled)) return;
               throw e;

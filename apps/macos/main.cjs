@@ -21,6 +21,21 @@ const {
 let endpoint = fixed;
 const entry = pathToFileURL(join(__dirname, "index.html")).href;
 let win;
+// A link from another app, kept until the page asks for it. The page checks it with the
+// code of the iPhone app; nothing here opens, loads or runs it.
+let link = null;
+app.on("will-finish-launching", () => {
+  app.on("open-url", (event, url) => {
+    if (!/^vulnemobil:/i.test(url)) return;
+    event.preventDefault();
+    link = url.slice(0, 2049); // one more than the page accepts
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+    win.webContents.send("link");
+  });
+});
 function handle(name, fn) {
   ipcMain.handle(name, (event, ...args) => {
     if (
@@ -200,6 +215,8 @@ function menu() {
   );
 }
 app.whenReady().then(async () => {
+  // From a source folder this would register Electron itself.
+  if (app.isPackaged) app.setAsDefaultProtocolClient("vulnemobil");
   if (trial) {
     menu();
     try {
@@ -253,6 +270,11 @@ app.whenReady().then(async () => {
     if (new URL(url).protocol === "https:") return shell.openExternal(url);
   });
   handle("endpoint", () => endpoint);
+  handle("link", () => {
+    const url = link;
+    link = null;
+    return url;
+  });
   handle("account", (id) => {
     if (id !== null && !["a", "b"].includes(id)) throw Error("Invalid account");
     account = id;
