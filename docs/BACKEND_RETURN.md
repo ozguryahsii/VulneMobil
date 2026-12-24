@@ -114,7 +114,9 @@ Ayrıntılar [ANYANY.md](ANYANY.md) içinde. Veritabanı geçişi yok, eklenenle
 | `apps/macos/trial.mjs` | Linux'ta Electron ile geçti. Bağlantı `open-url` olayı taklit edilerek verildi |
 | Gerçek arşiv, 433.973 CVE | Listedeki 40 üründen 38'i CPE ile bulundu, IIS adla soruldu, RDP katalogda yok. nginx 1.18.0 için 26 etkileyen, 17 belirsiz kayıt 0,01 saniyede geldi. En büyük ürün Linux çekirdeği 2 saniye sürdü |
 
-**Çalıştırılmadı:** iPhone simülatörü ve gerçek telefonda bağlantı, macOS'ta `open` komutu, AnyAny'nin kendisiyle deneme, yayındaki sunucu.
+GitHub'daki Mac'lerde: iPhone simülatöründe demo akışı bağlantı ekranlarıyla birlikte geçti, Mac deneme uygulaması Apple Silicon ve Intel'de geçti. `scripts/iphone.sh --simulator` uygulamayı kurdu, bağlantı iOS'un "VulneMobil'de aç" sorusunu getirdi. Xcode 27.3 ile simülatör derlemesi geçti. Aynı sürümle telefon derlemesi çalışmadı, çünkü GitHub makine ayırmadı.
+
+**Çalıştırılmadı:** `--simulator --real` (Mac uygulamasının sunucusuyla), gerçek telefonda bağlantı, macOS'ta `open` komutu, AnyAny'nin kendisiyle deneme, yayındaki sunucu.
 
 ## Açık noktalar
 
