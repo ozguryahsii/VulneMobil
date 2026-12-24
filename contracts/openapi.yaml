@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VulneMobil",
-    "version": "1.11.0"
+    "version": "1.12.0"
   },
   "paths": {
     "/v1/auth/challenge": {
@@ -5748,7 +5748,8 @@
                   "solutions": true,
                   "generalMinCvss": null,
                   "verifyCritical": true,
-                  "activeExploitation": false
+                  "activeExploitation": false,
+                  "sound": "ghost"
                 }
               }
             }
@@ -5917,7 +5918,8 @@
                   "solutions": true,
                   "generalMinCvss": null,
                   "verifyCritical": true,
-                  "activeExploitation": false
+                  "activeExploitation": false,
+                  "sound": "ghost"
                 }
               }
             }
@@ -5940,7 +5942,8 @@
                 "solutions": true,
                 "generalMinCvss": null,
                 "verifyCritical": true,
-                "activeExploitation": false
+                "activeExploitation": false,
+                "sound": "ghost"
               }
             }
           }
@@ -7806,7 +7809,8 @@
                   "asOf": "2026-01-01T12:00:00Z",
                   "alertIds": [
                     "demo"
-                  ]
+                  ],
+                  "sound": "ghost"
                 }
               }
             }
@@ -9089,6 +9093,17 @@
             "type": "boolean",
             "default": false,
             "description": "Opt in to confirmed exploitation alerts independent of inventory and CVSS, including unscored records. Respect off, digest and quiet hours. Merge overlapping alerts."
+          },
+          "sound": {
+            "type": "string",
+            "enum": [
+              "ghost",
+              "door",
+              "bell",
+              "wolf"
+            ],
+            "default": "ghost",
+            "description": "Notification sound. A push names the file <sound>.wav in the app, and iOS plays its default sound if the app has no such file. Left out of a change, it stays as it is. Since 1.12.0."
           }
         },
         "required": [
@@ -10296,6 +10311,16 @@
               "type": "string"
             },
             "uniqueItems": true
+          },
+          "sound": {
+            "type": "string",
+            "enum": [
+              "ghost",
+              "door",
+              "bell",
+              "wolf"
+            ],
+            "description": "The account's notification sound. Since 1.12.0."
           }
         }
       },

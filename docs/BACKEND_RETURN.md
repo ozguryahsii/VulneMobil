@@ -4,7 +4,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Başlık | Sonuç ve kanıt |
 |---|---|
-| Kod ve API sürümü | `backend/`, API 1.11.0, 47 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
+| Kod ve API sürümü | `backend/`, API 1.12.0, 47 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
 | Kurulum, geçiş, geri alma | [backend/README.md](../backend/README.md). `migrate` ve `migrate --to 0`. Geri alma bütün veriyi siler |
 | Test adresi | Yerel: `http://127.0.0.1:8787`. Mac uygulaması sunucuyu kendisi açar. Değişken adları backend/README.md içinde |
 | Misafir ve iki hesapla izolasyon | Geçti. Bir hesabın diğerine ait kayıtları okuması, değiştirmesi ve silmesi reddedildi. Misafir yanıtında kişisel eşleşme yok. Aynı ayrım iki uygulamanın ekranlarından da denendi |
@@ -149,3 +149,9 @@ Sunucu ve alan adı seçimi, ücretli Apple geliştirici hesabı, APNs anahtarı
 - Uyarılar 100'lük sayfalarla açılıyor. Bildirime dokununca ve uygulamaya dönünce listeler sessizce yenileniyor. İlk ekranda seçilen dil girişe taşınıyor.
 - Kayıttan geri dönünce liste bırakıldığı yerde açılıyor. İlk ekran telefonun diliyle açılıyor (Türkçe ya da İngilizce, ikisi de yoksa İngilizce). Bir ve iki harfli aramalarda tam ad önce geliyor. 100.000 yapay üründe "go" araması 0,05 saniye, tek harf 0,3 saniye sürdü.
 - Uygulama davranışları `apps/mobile/live.test.js` içinde sahte sunucuyla sınanıyor. Canlı sunucuda ve gerçek telefonda denenmedi.
+
+## API 1.12.0 · Bildirim sesi
+
+- Hesap > Bildirim sesi altında dört ses var, varsayılan Hayalet. Seçim hesapta saklanır (`preferences.sound`, 007 geçişi) ve APNs bildirimi seçilen dosyanın adını taşır.
+- Ses dosyası olmayan eski uygulamalar standart sesi çalar. Yeni uygulamadaki seçim yeni sunucu ister, bu yüzden önce sunucu güncellenmeli.
+- Mac uygulaması aynı sesi kendisi çalar. iPhone'da ve gerçek APNs ile denenmedi.

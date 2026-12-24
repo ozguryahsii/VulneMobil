@@ -5756,7 +5756,8 @@ export interface paths {
                          *       "solutions": true,
                          *       "generalMinCvss": null,
                          *       "verifyCritical": true,
-                         *       "activeExploitation": false
+                         *       "activeExploitation": false,
+                         *       "sound": "ghost"
                          *     }
                          */
                         "application/json": components["schemas"]["Preferences"];
@@ -5931,7 +5932,8 @@ export interface paths {
                      *       "solutions": true,
                      *       "generalMinCvss": null,
                      *       "verifyCritical": true,
-                     *       "activeExploitation": false
+                     *       "activeExploitation": false,
+                     *       "sound": "ghost"
                      *     }
                      */
                     "application/json": components["schemas"]["Preferences"];
@@ -5955,7 +5957,8 @@ export interface paths {
                          *       "solutions": true,
                          *       "generalMinCvss": null,
                          *       "verifyCritical": true,
-                         *       "activeExploitation": false
+                         *       "activeExploitation": false,
+                         *       "sound": "ghost"
                          *     }
                          */
                         "application/json": components["schemas"]["Preferences"];
@@ -7882,7 +7885,8 @@ export interface paths {
                          *       "asOf": "2026-01-01T12:00:00Z",
                          *       "alertIds": [
                          *         "demo"
-                         *       ]
+                         *       ],
+                         *       "sound": "ghost"
                          *     }
                          */
                         "application/json": components["schemas"]["DesktopNotifications"];
@@ -8961,6 +8965,12 @@ export interface components {
              * @default false
              */
             activeExploitation: boolean;
+            /**
+             * @description Notification sound. A push names the file <sound>.wav in the app, and iOS plays its default sound if the app has no such file. Left out of a change, it stays as it is. Since 1.12.0.
+             * @default ghost
+             * @enum {string}
+             */
+            sound: "ghost" | "door" | "bell" | "wolf";
         };
         Device: {
             token: string;
@@ -9201,6 +9211,11 @@ export interface components {
             /** Format: date-time */
             asOf: string;
             alertIds: string[];
+            /**
+             * @description The account's notification sound. Since 1.12.0.
+             * @enum {string}
+             */
+            sound?: "ghost" | "door" | "bell" | "wolf";
         };
         Plan: {
             id: string;
