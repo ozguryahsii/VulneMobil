@@ -61,6 +61,15 @@ def test_a_cpe_finds_the_product_under_its_names_in_the_records(web, guest):
         guest("GET", "public/products?cpe=" + quote(bad), expect=422)
 
 
+def test_a_name_with_its_vendor_is_exact_too(web, guest):
+    odd = about("Reseller", "F5 NGINX Open Source", span("1.0"))
+    web.announce(cve(9, affected=odd), minutes=1)
+    web.sync("cve")
+    found = guest("GET", "public/products?q=" + quote("F5 NGINX Open Source"))["items"]
+    # The entry with more records first, although the other one's whole name matches.
+    assert [p["vendorName"] for p in found] == ["F5", "Reseller"]
+
+
 def test_guests_get_what_affects_a_version_worst_first(web, guest):
     nginx = guest("GET", "public/products?q=nginx open")["items"][0]
     path = f"public/products/{nginx['id']}/vulnerabilities"

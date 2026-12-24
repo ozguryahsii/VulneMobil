@@ -510,10 +510,12 @@ def find_products(q: str, cpe: str | None, cursor: str | None, limit: int) -> di
                 "asOf": db.now(conn),
             }
         if len(fold(q)) > 2:
-            # Among some 100,000 names the exact one comes first, then those with most CVEs.
+            # Among some 100,000 names the exact one comes first, with or without the vendor
+            # in front of it, then those with most CVEs.
             return listing(
                 conn,
-                "SELECT * FROM (SELECT p.*, (search <> vendor_search || ' ' || %(name)s)::int AS other,"
+                "SELECT * FROM (SELECT p.*, (search <> vendor_search || ' ' || %(name)s"
+                " AND search <> %(name)s)::int AS other,"
                 f" -{lookup.COUNT} AS rare"
                 f" FROM ({lookup.CATALOG}) AS p WHERE search LIKE %(q)s) AS found WHERE true",
                 {"q": feed.like(q), "name": fold(q)},

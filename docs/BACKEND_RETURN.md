@@ -114,6 +114,8 @@ Ayrıntılar [ANYANY.md](ANYANY.md) içinde. Veritabanı geçişi yok, eklenenle
 | `apps/macos/trial.mjs` | Linux'ta Electron ile geçti. Bağlantı `open-url` olayı taklit edilerek verildi |
 | Gerçek arşiv, 433.973 CVE | Listedeki 40 üründen 38'i CPE ile bulundu, IIS adla soruldu, RDP katalogda yok. nginx 1.18.0 için 26 etkileyen, 17 belirsiz kayıt 0,01 saniyede geldi. En büyük ürün Linux çekirdeği 2 saniye sürdü |
 
+- **Metin olarak yazılmış aralıklar:** GitHub'ın kayıtları aralığı sürüm alanına yazıyor (`>= 1.0.3, < 3.5.0`). Sunucu bunu okuyamıyor, kayda "belli değil" diyordu. 23.605 GitHub kaydının 19.766'sı artık karşılaştırılabiliyor (gerçek CVE arşivinde sayıldı). jQuery 1.9.1 için CVE-2020-11023 "etkiliyor" oldu, CVE-2020-11022 listeden çıktı, çünkü kayıtta aralık 1.12.0'dan başlıyor. Ön sürüm adı içeren aralıklar (`3.0.0-beta.1`) eskisi gibi belirsiz kalır. Geçiş gerekmez. Envanterdeki eşleşmeler, kayıt ya da envanter satırı yeniden değerlendirildiğinde güncellenir.
+
 GitHub'daki Mac'lerde: iPhone simülatöründe demo akışı bağlantı ekranlarıyla birlikte geçti, Mac deneme uygulaması Apple Silicon ve Intel'de geçti. `scripts/iphone.sh --simulator` uygulamayı kurdu, bağlantı iOS'un "VulneMobil'de aç" sorusunu getirdi. Xcode 27.3 ile simülatör derlemesi geçti. Aynı sürümle telefon derlemesi çalışmadı, çünkü GitHub makine ayırmadı.
 
 **Çalıştırılmadı:** `--simulator --real` (Mac uygulamasının sunucusuyla), macOS'ta `open` komutu.

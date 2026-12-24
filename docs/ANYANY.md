@@ -53,7 +53,7 @@ Başlıkta ürünün `contracts/anyany-products.json` içindeki adı yazar (`mic
 
 Giriş ekranındayken gelen bağlantı bellekte bekler, kapatılan uygulamada saklanmaz. Arama ve liste istekleri hesap bilgisi taşımaz (`/v1/public/…`), sunucu sorulan ürünü kaydetmez. Envantere eklenen ürün hesapta, envanterin geri kalanı gibi saklanır.
 
-**Sınırlar:** Eski CVE kayıtlarının bir kısmında ürün ya da sürüm alanı boş, bunlar listede çıkmaz. Boş liste güvenli demek değildir, ekran da bunu yazar. Aynı ürün katalogda birden çok üretici adıyla durabilir. Her biri kendi kayıtlarını gösterir, en çok kaydı olan üsttedir.
+**Sınırlar:** Eski CVE kayıtlarının bir kısmında ürün ya da sürüm alanı boş, bunlar listede çıkmaz. Boş liste güvenli demek değildir, ekran da bunu yazar. Aynı ürün katalogda birden çok üretici adıyla durabilir. Her biri kendi kayıtlarını gösterir, en çok kaydı olan üsttedir. Adla aramada tam eşleşen adlar (üreticili ya da üreticisiz yazılmış) önce gelir.
 
 ## Simülatörde AnyAny ile birlikte deneme
 

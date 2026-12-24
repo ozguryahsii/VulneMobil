@@ -82,10 +82,32 @@ def _bound(text: str) -> tuple[float, ...] | None | str:
     return parse(text)
 
 
+# GitHub's advisories put a whole range into the version field: ">= 1.0.3, < 3.5.0".
+_WRITTEN = re.compile(r"\s*(?:(>=|=)\s*([^\s,<>=]+))?\s*(,)?\s*(?:(<=?)\s*([^\s,<>=]+))?\s*")
+
+
+def _written(raw: dict) -> dict:
+    """An entry with its written range as limits, or the entry itself when it has none."""
+    if "before" in raw or "through" in raw:
+        return raw
+    found = _WRITTEN.fullmatch(raw["from"])
+    if not found:
+        return raw
+    low, start, comma, high, end = found.groups()
+    # Exactly one of the two sides, or both around a comma.
+    if bool(comma) != bool(low and high) or not (low or high) or (low == "=" and high):
+        return raw
+    if low == "=":
+        return raw | {"from": start}
+    limit = {"through" if high == "<=" else "before": end or "*"}
+    return raw | {"from": start or "0"} | limit
+
+
 class _Entry:
     """One CVE JSON version entry, or None fields when it cannot be evaluated."""
 
     def __init__(self, raw: dict):
+        raw = _written(raw)
         self.affected = raw["status"] == "affected"
         self.unknown = raw["status"] == "unknown"
         self.ok = raw.get("type", "").casefold() in COMPARABLE
