@@ -92,14 +92,10 @@ export class Api implements Feed {
     const rows: T[] = [];
     const seen = new Set<string>();
     let cursor: string | null = null;
+    path += (path.includes("?") ? "&" : "?") + "limit=100";
     do {
       const page: { items: T[]; nextCursor: string | null } = await this.call(
-        path +
-          (cursor
-            ? (path.includes("?") ? "&" : "?") +
-              "cursor=" +
-              encodeURIComponent(cursor)
-            : ""),
+        path + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""),
       );
       rows.push(...page.items);
       cursor = page.nextCursor;

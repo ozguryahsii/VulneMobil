@@ -93,6 +93,8 @@ export function observe(
   client: Api,
   show: (c: components["schemas"]["Cve"]) => void,
   fail: () => void,
+  /** The app is in front again after a while in the background. */
+  back?: () => void,
 ) {
   let active = true;
   async function handle(r: N.NotificationResponse | null) {
@@ -119,6 +121,7 @@ export function observe(
     if (next === "background") left = true;
     else if (next === "active" && left) {
       left = false;
+      back?.();
       register(client).catch(() => {});
     }
   });

@@ -4219,6 +4219,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Only the findings of this CVE. Since 1.11.0. */
+                    cveId?: string;
                     cursor?: string;
                     limit?: number;
                 };
@@ -8885,7 +8887,7 @@ export interface components {
             vendorId: string;
             /** @description Tells apart products that share a name. Added in 1.8.0. */
             vendorName?: string;
-            /** @description Known records for this product. Only in search results for three or more characters. Added in 1.8.0. */
+            /** @description Known records for this product. Only in search results for three or more characters and, since 1.11.0, for a shorter exact name. Added in 1.8.0. */
             cveCount?: number;
         };
         ProductVersions: {

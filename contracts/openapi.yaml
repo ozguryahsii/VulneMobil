@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VulneMobil",
-    "version": "1.10.0"
+    "version": "1.11.0"
   },
   "paths": {
     "/v1/auth/challenge": {
@@ -4120,6 +4120,16 @@
     "/v1/findings": {
       "get": {
         "parameters": [
+          {
+            "name": "cveId",
+            "in": "query",
+            "required": false,
+            "description": "Only the findings of this CVE. Since 1.11.0.",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
           {
             "name": "Accept-Language",
             "required": false,
@@ -8800,7 +8810,7 @@
           "cveCount": {
             "type": "integer",
             "minimum": 0,
-            "description": "Known records for this product. Only in search results for three or more characters. Added in 1.8.0."
+            "description": "Known records for this product. Only in search results for three or more characters and, since 1.11.0, for a shorter exact name. Added in 1.8.0."
           }
         },
         "required": [

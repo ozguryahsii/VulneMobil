@@ -10,6 +10,10 @@ const suite = process.env.VM_TRIAL_ORIGIN
       : "ios";
 module.exports = {
   preset: "jest-expo/ios",
-  testMatch: ["**/" + suite + ".test.js"],
+  testMatch: ["**/" + suite + ".test.js"].concat(
+    // The signed-in screens as the store version runs them.
+    suite === "store" ? ["**/live.test.js"] : [],
+  ),
+  setupFiles: ["./jest.phone.js"],
   testTimeout: 40000,
 };

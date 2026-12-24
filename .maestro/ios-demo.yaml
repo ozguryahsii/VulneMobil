@@ -14,6 +14,14 @@ name: VulneMobil iOS demo TR
     element: "Kullanıyorum"
     centerElement: true
     timeout: 60000
+# Back from a record, the list stands where it was left.
+- takeScreenshot: 00-list
+- tapOn: "Ayrıntılar.*"
+- waitForAnimationToEnd
+- takeScreenshot: 00-record
+- tapOn: "Akış"
+- assertVisible: "Kullanıyorum"
+- takeScreenshot: 00-list-again
 - tapOn: "Kullanıyorum"
 - scrollUntilVisible:
     element: "Takibe alındı"
@@ -89,6 +97,11 @@ name: VulneMobil iOS demo TR
 - takeScreenshot: 05-solution
 # A link from another app, first while the app runs and then as its start.
 - openLink: "vulnemobil://incele?v=1&urun=nginx&surum=1.18.0&kaynak=anyany"
+# iOS asks first. A slow machine can miss the first tap.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+    retryTapIfNoChange: true
 - tapOn:
     text: "Open|Aç"
     optional: true
@@ -111,6 +124,11 @@ name: VulneMobil iOS demo TR
     timeout: 30000
 - stopApp
 - openLink: "vulnemobil://incele?urun=wordpress"
+# iOS asks first. A slow machine can miss the first tap.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+    retryTapIfNoChange: true
 - tapOn:
     text: "Open|Aç"
     optional: true

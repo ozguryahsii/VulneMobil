@@ -94,6 +94,11 @@ def test_pagination_and_personal_order(guest, ann):
         keys = [(c["publishedAt"], c["cveId"]) for c in part]
         assert keys == sorted(sorted(keys, key=lambda k: k[1]), key=lambda k: k[0], reverse=True)
     assert len(walk(ann, "findings?limit=2")) == 10
+    every = walk(ann, "findings?limit=100")
+    mine = every[0]["cveId"]
+    one = walk(ann, "findings?limit=1&cveId=" + mine)
+    assert len(one) == 2 and one == [f for f in every if f["cveId"] == mine]
+    assert walk(ann, "findings?limit=2&cveId=CVE-1999-0001") == []
     cursor = ann("GET", "cves?limit=3")["nextCursor"]
     ann("GET", "cves?limit=3&q=x&cursor=" + cursor, expect=422)
     ann("GET", "cves?cursor=garbage", expect=422)
@@ -169,6 +174,17 @@ def test_catalog(ann, seeded):
     # Products of different vendors can share a name.
     assert {(p["vendorName"], p["cveCount"]) for p in rest} == {("Acme", 1)}
     assert ann("GET", "products/" + rest[0]["id"])["vendorName"] == "Acme"
+    # Of a very short name too, however many others contain it.
+    with db.tx() as conn:
+        record["coverage"] = [
+            item | {"vendor": "Acme", "product": n} for n in ("Algo", "Cargo", "Go", "Go Fish")
+        ]
+        ingest.store(conn, record)
+    first = ann("GET", "products?q=go&limit=1")
+    assert [(p["name"], p["cveCount"]) for p in first["items"]] == [("Go", 1)]
+    rest = walk(ann, "products?q=go&limit=1")
+    assert len({p["id"] for p in rest}) == len(rest) == 4
+    assert ["cveCount" in p for p in rest] == [True, False, False, False]  # not counted, not 0
     ann("GET", "products/none", expect=404)
     assert ann("GET", "sources/status")["items"][0]["available"] is True
 
