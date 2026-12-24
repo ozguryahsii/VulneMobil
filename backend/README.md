@@ -76,7 +76,27 @@ Paket kurmaz, güvenlik duvarına ve başka uygulamalara dokunmaz. Veritabanı p
 | Arka plan işleri | 384 MB | 0,25 çekirdek | 128, ayrıca en düşük işlem önceliği |
 | HTTPS (Caddy) | 128 MB | 0,25 çekirdek | 512 |
 
-Dışarıya yalnız 443 açılır. Sertifikayı Caddy alır ve yeniler. Sunucuda 443'ü kullanan başka bir web sunucusu varsa Caddy başlamaz, o sunucu `127.0.0.1:8787` adresine yönlendirmeli. Ziyaretçinin gönderdiği `X-Forwarded-For` başlığını kendi değeriyle değiştirmeli. Yedek: `docker compose exec db pg_dump -U vm -Fc vm > vm.dump`.
+Dışarıya yalnız 443 açılır. Sertifikayı Caddy alır ve yeniler. Sunucuda 443'ü kullanan başka bir web sunucusu varsa Caddy başlamaz, o sunucu `127.0.0.1:8787` adresine yönlendirmeli. Ziyaretçinin gönderdiği `X-Forwarded-For` başlığını kendi değeriyle değiştirmeli.
+
+### Yedek
+
+```sh
+cd deploy
+./backup.sh --install   # her gün 02:20'de (sunucu saati) yedek alan zamanlayıcıyı kurar
+./backup.sh             # şimdi bir yedek alır
+./backup.sh --check     # son yedeği geçici bir veritabanına geri yükler ve kayıtları sayar
+```
+
+Yedekler `/opt/vulnemobil-backup` içindedir, yalnız root okur, 7 gün saklanır. Eski yedek ancak yenisi başarılıysa silinir. Son çalışmanın sonucu: `journalctl -u vulnemobil-backup -n 20`. Yedekler aynı sunucuda durur, sunucunun kendisi kaybolursa onlar da kaybolur.
+
+Yedeğe dönmek canlı veriyi yedektekiyle değiştirir. Yedekten sonra silinen hesaplar geri gelir, yeniden silinmeleri gerekir:
+
+```sh
+cd /opt/vulnemobil/deploy
+docker compose --env-file server.env stop api worker
+docker exec -i vulnemobil-db-1 pg_restore -U vm -d vm --clean --if-exists --no-owner --single-transaction < /opt/vulnemobil-backup/DOSYA.dump
+docker compose --env-file server.env up -d api worker
+```
 
 Ölçümler (433.281 CVE, 4 çekirdekli test makinesi):
 
