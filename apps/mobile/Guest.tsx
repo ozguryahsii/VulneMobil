@@ -110,9 +110,15 @@ export default function Guest({
   const source = useMemo((): Source => {
     if ((__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") && mock)
       return (require("./demo") as typeof import("./demo")).shelf(en);
-    const api = client();
-    api.language = en ? "en" : "tr";
-    return api;
+    try {
+      const api = client();
+      api.language = en ? "en" : "tr";
+      return api;
+    } catch (e) {
+      // Without a server address there is no client. The screen says so.
+      const fail = () => Promise.reject(e);
+      return { find: fail, affecting: fail };
+    }
   }, [mock, en]);
   if (waiting)
     return (

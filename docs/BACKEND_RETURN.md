@@ -116,7 +116,9 @@ Ayrıntılar [ANYANY.md](ANYANY.md) içinde. Veritabanı geçişi yok, eklenenle
 
 GitHub'daki Mac'lerde: iPhone simülatöründe demo akışı bağlantı ekranlarıyla birlikte geçti, Mac deneme uygulaması Apple Silicon ve Intel'de geçti. `scripts/iphone.sh --simulator` uygulamayı kurdu, bağlantı iOS'un "VulneMobil'de aç" sorusunu getirdi. Xcode 27.3 ile simülatör derlemesi geçti. Aynı sürümle telefon derlemesi çalışmadı, çünkü GitHub makine ayırmadı.
 
-**Çalıştırılmadı:** `--simulator --real` (Mac uygulamasının sunucusuyla), gerçek telefonda bağlantı, macOS'ta `open` komutu, AnyAny'nin kendisiyle deneme, yayındaki sunucu.
+**Çalıştırılmadı:** `--simulator --real` (Mac uygulamasının sunucusuyla), macOS'ta `open` komutu.
+
+Proje sahibi 24 Aralık'ta AnyAny'nin düğmesini gerçek telefonda denedi: VulneMobil doğru ürün ve sürümle açıldı, `--demo` kurulumunda akış çalıştı. Canlı sunucuya bağlı kurulum bilgi alamadı. Ekran artık böyle bir hatanın nedenini yazıyor, `scripts/iphone.sh` de kurarken sunucunun bu özelliği destekleyip desteklemediğine bakıyor.
 
 ## Açık noktalar
 

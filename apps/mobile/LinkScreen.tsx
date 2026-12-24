@@ -4,7 +4,8 @@ import type { Api } from "./api";
 import CveCard from "./CveCard";
 import CveDetail from "./CveDetail";
 import type { components } from "./generated";
-import { locate, versionOf, type Find, type Incele } from "./incele";
+import { explain } from "./failure";
+import { locate, shown, versionOf, type Find, type Incele } from "./incele";
 import { choose, dismiss, type Waiting } from "./link";
 import { Scan } from "./scenes";
 import { theme } from "./ui";
@@ -12,6 +13,7 @@ type S = components["schemas"];
 type Product = S["Product"];
 export type Source = {
   find: Find;
+  host?: string;
   affecting: (
     id: string,
     ask: { version?: string; distro?: string; cursor?: string },
@@ -27,7 +29,7 @@ export function origin(link: Incele, en: boolean) {
 export function describe(link: Incele, en: boolean) {
   const version = versionOf(link);
   return (
-    link.urun +
+    shown(link.urun) +
     " " +
     (version ?? (en ? "(version unknown)" : "(sürüm bilinmiyor)"))
   );
@@ -84,7 +86,7 @@ export default function LinkScreen({
   const [adding, add] = useState(false);
   const [manual, pick] = useState(false);
   const [query, type] = useState(link.ok ? link.urun : "");
-  const [failed, fail] = useState(false);
+  const [failed, fail] = useState<string>();
   const [round, again] = useState(0);
   const [loading, load] = useState(false);
   const version = link.ok ? versionOf(link) : undefined;
@@ -94,10 +96,10 @@ export default function LinkScreen({
   function ask<T>(work: Promise<T>, use: (answer: T) => void) {
     let current = true;
     load(true);
-    fail(false);
+    fail(undefined);
     work
       .then((answer) => current && use(answer))
-      .catch(() => current && fail(true))
+      .catch((e) => current && fail(explain(e, en, source?.host)))
       .finally(() => current && load(false));
     return () => {
       current = false;
@@ -176,7 +178,7 @@ export default function LinkScreen({
   if (detail)
     return screen(
       <>
-        {b("‹ " + (product?.name ?? link.urun), () => open(undefined))}
+        {b("‹ " + (product?.name ?? shown(link.urun)), () => open(undefined))}
         <CveDetail {...{ light, en }} cve={detail} />
       </>,
       undefined,
@@ -186,12 +188,7 @@ export default function LinkScreen({
 
   const retry = failed && (
     <>
-      {t(
-        l(
-          "Bilgi alınamadı. Bağlantını kontrol edip yeniden dene.",
-          "Unable to load. Check your connection and retry.",
-        ),
-      )}
+      {t(failed)}
       {b(l("Yeniden dene", "Retry"), () => again(round + 1))}
     </>
   );

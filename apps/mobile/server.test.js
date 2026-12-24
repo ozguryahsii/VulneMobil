@@ -133,6 +133,36 @@ test("A link asks the public addresses only, without the session", async () => {
     throw Error("offline");
   };
   act(() => void receive("vulnemobil://incele?urun=nginx&surum=1.0"));
-  await screen.findByText("Yeniden dene");
+  await screen.findByText(/^Sunucuya ulaşılamıyor: vm\.example/);
   expect(screen.queryByText("Bu ürün katalogda yok")).toBeNull();
+  // A server from before this feature answers, so the connection is not to blame.
+  global.fetch = async () => ({
+    status: 404,
+    ok: false,
+    json: async () => ({ code: "not_found" }),
+  });
+  fireEvent.press(screen.getByText("Yeniden dene"));
+  await screen.findByText(/^Sunucu bu özelliği henüz desteklemiyor/);
+  expect(screen.queryByText(/ulaşılamıyor/)).toBeNull();
+});
+test("An app without a server address says so", async () => {
+  const { receive } = require("./link");
+  receive("vulnemobil://incele?urun=microsoft-iis&surum=10.0&kaynak=anyany");
+  const Guest = require("./Guest").default;
+  const { Api } = require("./api");
+  render(
+    <Guest
+      en={false}
+      login={() => {}}
+      client={() =>
+        new Api(
+          "",
+          async () => null,
+          async () => {},
+        )
+      }
+    />,
+  );
+  await screen.findByText(/^Sunucu adresi ayarlanmamış/);
+  screen.getByText("Microsoft IIS 10.0");
 });
