@@ -87,3 +87,34 @@ name: VulneMobil iOS demo TR
     centerElement: true
     timeout: 60000
 - takeScreenshot: 05-solution
+# A link from another app, first while the app runs and then as its start.
+- openLink: "vulnemobil://incele?v=1&urun=nginx&surum=1.18.0&kaynak=anyany"
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible: "1.18.0 sürümünü etkileyen açıklar.*"
+    timeout: 60000
+- takeScreenshot: 06-link
+- tapOn: "Envanterime ekle"
+- extendedWaitUntil:
+    visible: "Kullandığın sürüm|1.18.0"
+    timeout: 30000
+- takeScreenshot: 07-link-add
+- scrollUntilVisible:
+    element: "Envantere ekle"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Envantere ekle"
+- extendedWaitUntil:
+    visible: "nginx"
+    timeout: 30000
+- stopApp
+- openLink: "vulnemobil://incele?urun=wordpress"
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible: "Sürüm bilinmediği için hepsi listelendi"
+    timeout: 60000
+- takeScreenshot: 08-link-start

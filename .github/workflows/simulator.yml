@@ -5,12 +5,35 @@ on:
       flavor:
         description: Which app to test
         type: choice
-        options: [both, demo, api, store]
+        options: [both, demo, api, store, script]
         default: both
 permissions:
   contents: read
 jobs:
+  # What a user runs to try the app next to AnyAny.
+  script:
+    if: inputs.flavor == 'script'
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: scripts/iphone.sh --simulator
+      - if: failure()
+        run: tail -60 ~/Library/Caches/VulneMobil/simulator.log
+      - name: Open a link and show the screen
+        run: |
+          sleep 15
+          xcrun simctl openurl booted 'vulnemobil://incele?v=1&urun=nginx&surum=1.18.0&kaynak=anyany'
+          sleep 15
+          xcrun simctl io booted screenshot shot.png
+          sips -Z 900 -s format jpeg -s formatOptions 40 shot.png --out shot.jpg
+          echo "SHOT script $(base64 -i shot.jpg)"
+          git diff --exit-code
   simulator:
+    if: inputs.flavor != 'script'
     # demo: sample data only. api: the app a user installs, against the real local server.
     # store: App Store pictures of the same app, with real CVE records and a made-up inventory.
     strategy:

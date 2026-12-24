@@ -18,7 +18,7 @@ export default function VersionPicker({
 }: {
   light: boolean;
   en: boolean;
-  api: Api;
+  api: Pick<Api, "call">;
   productId: string;
   label: string;
   value: string;

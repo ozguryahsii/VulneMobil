@@ -30,6 +30,7 @@ export default function CveCard({
   en,
   owned,
   updated = false,
+  exploited = false,
   open,
 }: {
   cve: S["Cve"];
@@ -38,6 +39,7 @@ export default function CveCard({
   owned?: string[];
   /** Shows the last change instead of the publication, for lists in that order. */
   updated?: boolean;
+  exploited?: boolean;
   open: () => void;
 }) {
   const { text: t, button: b, card, mint } = theme(light);
@@ -49,6 +51,12 @@ export default function CveCard({
       {!!names && t(names, 18)}
       {t(cve.cveId, 14, mint)}
       {t(cve.title, 20)}
+      {exploited &&
+        t(
+          l("Bilinen istismar var", "Known to be exploited"),
+          16,
+          light ? "#A90023" : "#FF8089",
+        )}
       {t(
         versions
           ? l("Etkilenen sürümler: ", "Affected versions: ") +

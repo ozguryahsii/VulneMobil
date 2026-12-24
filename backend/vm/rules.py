@@ -27,17 +27,46 @@ def fold(text: str) -> str:
     return " ".join("".join(c for c in text if not unicodedata.combining(c)).casefold().split())
 
 
-def parse(version: str | None) -> tuple[int, ...] | None:
-    if version and re.fullmatch(r"v?(0|[1-9]\d{0,17})(\.(0|[1-9]\d{0,17})){0,5}", version.strip()):
-        return tuple(int(x) for x in version.strip().lstrip("v").split("."))
-    return None
+_NUMBER = r"(?:0|[1-9]\d{0,17})"
+_VERSION = re.compile(rf"v?({_NUMBER}(?:\.{_NUMBER}){{0,5}})(p[1-9]\d?|z?[a-z])?")
+_PORTABLE = re.compile(r"\dp\d")
+# 1:9.6p1-3ubuntu13 and 10.6.12-MariaDB: the part before the packager's own.
+_PACKAGED = re.compile(
+    r"(?:\d+:)?(v?\d+(?:\.\d+)*(?:p\d+|[a-z])?)[-+~].*(?:ubuntu|debian|deb\d|el\d|fc\d|mariadb).*",
+    re.I,
+)
+
+
+def parse(version: str | None) -> tuple[float, ...] | None:
+    """Comparable parts. The letter of 1.1.1k and the p1 of 9.6p1 add a part between 0 and 1,
+    which is above the plain version and below the next number."""
+    found = _VERSION.fullmatch(version.strip()) if version else None
+    if not found:
+        return None
+    parts, suffix = tuple(int(x) for x in found[1].split(".")), found[2]
+    if not suffix:
+        return parts
+    if len(suffix) > 1 and suffix[0] == "p":
+        return (*parts, int(suffix[1:]) / 100) if len(parts) > 1 else None
+    if len(parts) < 3:
+        return None  # 7x is a wildcard, not a release
+    return (*parts, sum((ord(c) - 96) / 100 ** (i + 1) for i, c in enumerate(suffix)))
+
+
+def upstream(version: str) -> str:
+    """The version of the original project inside the version of a Linux package."""
+    version = version.strip()
+    if "mariadb" in version.lower():
+        version = version.removeprefix("5.5.5-")  # MariaDB greets old MySQL clients with it
+    found = _PACKAGED.fullmatch(version)
+    return found[1] if found else version
 
 
 def unknown(version: str | None) -> bool:
     return version is None or version.strip().casefold() in UNKNOWN_VERSIONS
 
 
-def _key(parts: tuple[int, ...]) -> tuple[int, ...]:
+def _key(parts: tuple[float, ...]) -> tuple[float, ...]:
     """4.2 and 4.2.0 are the same point."""
     end = len(parts)
     while end and parts[end - 1] == 0:
@@ -45,7 +74,7 @@ def _key(parts: tuple[int, ...]) -> tuple[int, ...]:
     return parts[:end]
 
 
-def _bound(text: str) -> tuple[int, ...] | None | str:
+def _bound(text: str) -> tuple[float, ...] | None | str:
     """A parsed bound, "*" for no upper limit, or None when it cannot be compared."""
     text = text.strip()
     if text in ("*", "unspecified"):
@@ -60,7 +89,7 @@ class _Entry:
         self.affected = raw["status"] == "affected"
         self.unknown = raw["status"] == "unknown"
         self.ok = raw.get("type", "").casefold() in COMPARABLE
-        self.changes: list[tuple[tuple[int, ...], str]] = []
+        self.changes: list[tuple[tuple[float, ...], str]] = []
         self.inclusive = "through" in raw
         end = raw.get("before", raw.get("through"))
         self.single = end is None
@@ -70,7 +99,7 @@ class _Entry:
             if start in ("", "0", "*", "unspecified", "n/a") and not self.single
             else parse(start)
         )
-        self.end: tuple[int, ...] | None | str = None
+        self.end: tuple[float, ...] | None | str = None
         if self.single and start == "*":
             self.single, self.start, self.end = False, (), "*"
         elif not self.single:
@@ -90,7 +119,7 @@ class _Entry:
                 self.changes.append((_key(at), change["status"]))
         self.changes.sort()
 
-    def points(self, precision: int) -> list[tuple[int, ...]]:
+    def points(self, precision: int) -> list[tuple[float, ...]]:
         """Versions where the status can change, for a user version of the given length."""
         out = [self.start or ()]
         if isinstance(self.end, tuple):
@@ -99,7 +128,7 @@ class _Entry:
                 out.append((*self.end, 1))
         return out + [at for at, _ in self.changes]
 
-    def at(self, point: tuple[int, ...]) -> str | None:
+    def at(self, point: tuple[float, ...]) -> str | None:
         """Status at a version, or None when the entry does not cover it."""
         key = _key(point)
         if self.single:
@@ -136,6 +165,11 @@ def _row_status(version: str, row: dict) -> tuple[str, str]:
     user = parse(version)
     if user is None:
         return "unknown", "format"
+    if _PORTABLE.search(version) and not _PORTABLE.search(
+        " ".join(str(x) for e in entries for x in (e["from"], e.get("before"), e.get("through")))
+    ):
+        # Most sources write OpenSSH 9.6 and mean 9.6p1, its release for other systems.
+        user = user[:-1]
     parsed = [_Entry(e) for e in entries]
     if not parsed:
         return (default or "unknown"), "in_range" if default == "affected" else "unlisted"

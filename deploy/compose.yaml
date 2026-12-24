@@ -60,7 +60,7 @@ services:
     # Only the web server on this machine reaches it. That server adds HTTPS and must replace
     # an X-Forwarded-For header sent by the visitor, as Caddy does by default.
     command: >
-      uvicorn vm.app:app --host 0.0.0.0 --port 8787 --no-server-header
+      uvicorn vm.app:app --host 0.0.0.0 --port 8787 --no-server-header --no-access-log
       --proxy-headers --forwarded-allow-ips=*
     ports: ["127.0.0.1:${VM_PORT:-8787}:8787"]
     mem_limit: 384m

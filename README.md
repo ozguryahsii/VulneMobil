@@ -11,7 +11,7 @@ Kullandığın ürünlerin güvenlik açıklarını, önceliklerini ve doğrulan
 
 **Deneme sürümü.** Seçilmiş bir sunucu yok, Apple ve Google girişi ile APNs gerçek hesaplarla denenmedi. Demo kipi kurgusal verilerle çalışır. Gerçek envanter veya gizli anahtar girmeyin.
 
-[Claude devir belgesi](docs/CLAUDE_HANDOFF.md) · [Test sonuçları](docs/TEST_REPORT.md) · [Sunucu](backend/README.md) · [Sunucu teslim raporu](docs/BACKEND_RETURN.md) · [API 1.9.0](contracts/openapi.yaml) · [Mac kurulum notları](docs/MAC.md) · [İş akışları](https://github.com/ozguryahsii/VulneMobil/actions)
+[Claude devir belgesi](docs/CLAUDE_HANDOFF.md) · [Test sonuçları](docs/TEST_REPORT.md) · [Sunucu](backend/README.md) · [Sunucu teslim raporu](docs/BACKEND_RETURN.md) · [API 1.10.0](contracts/openapi.yaml) · [Mac kurulum notları](docs/MAC.md) · [İş akışları](https://github.com/ozguryahsii/VulneMobil/actions)
 
 ![Masaüstü demo karşılama ekranı](docs/screens/welcome.png)
 
@@ -64,6 +64,22 @@ Karşılamada Misafir olarak göz at ile kayıtları açın ve arayın. Kişisel
 ## Aktif istismar bildirimi
 
 Demo hesabında envanteri atlayın. Hesap sekmesinden Aktif istismar bildirimleri seçeneğini açın. CVSS uyarılarını kapalı bırakın. Demo olaylarından yeni CVE yayımlayıp Bilinen istismar seçeneğini açın. Uyarılar bölümünde tek doğrulama kaydı görünür. Gerçek kaynak doğrulaması ve APNs teslimatı sunucu entegrasyonunda sınanacaktır.
+
+## AnyAny ile birlikte kullanım
+
+AnyAny taramada bulduğu ürünü `vulnemobil://incele` bağlantısıyla burada açar. Uygulama o sürümün bilinen açıklarını listeler, kendiliğinden envantere eklemez ve takip başlatmaz. Bağlantıda yalnız ürün bilgisi bulunur. [Bağlantı biçimi ve ortak ürün listesi](docs/ANYANY.md).
+
+Simülatörde denemek için:
+
+```sh
+xcrun simctl openurl booted "vulnemobil://incele?v=1&urun=nginx&surum=1.18.0&kaynak=anyany"
+```
+
+Mac'te, paketlenmiş uygulamayla:
+
+```sh
+open "vulnemobil://incele?v=1&urun=openssh&surum=9.6p1&dagitim=ubuntu"
+```
 
 ## macOS üzerinde otomatik kabul
 

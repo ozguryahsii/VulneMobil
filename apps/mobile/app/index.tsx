@@ -6,6 +6,8 @@ import * as Secure from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Live from "../Live";
 import { Api, type Proof } from "../api";
+import LinkScreen, { Held } from "../LinkScreen";
+import { useLink } from "../link";
 import Legal from "../Legal";
 import { googleIdentity } from "../google";
 import SignInButtons from "../SignInButtons";
@@ -64,6 +66,7 @@ export default function Home() {
   const [guest, visit] = useState(false);
   const [en, language] = useState(false);
   const [legal, read] = useState(false);
+  const waiting = useLink();
   const [user, set] = useState<string | null>(null);
   const client = React.useRef<Api | null>(null);
   function feed() {
@@ -106,7 +109,7 @@ export default function Home() {
         Alert.alert("Giriş tamamlanamadı", String(e));
     }
   }
-  if (legal) return <Legal en={en} back={() => read(false)} />;
+  if (legal && !waiting) return <Legal en={en} back={() => read(false)} />;
   if (guest)
     return (
       <Guest mock={mock} en={en} login={() => visit(false)} client={api} />
@@ -138,8 +141,11 @@ export default function Home() {
         }}
       />
     );
+  if (waiting && !waiting.link.ok)
+    return <LinkScreen key={waiting.id} {...{ waiting, en }} />;
   return screen(
     <>
+      <Held {...{ waiting, en }} />
       <View style={{ alignItems: "center", paddingTop: 25, gap: 12 }}>
         {text("VULNE  /  MOBİL", 15, mint)}
         <Text
