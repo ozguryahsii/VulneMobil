@@ -49,9 +49,11 @@ vulnemobil://incele?v=1&urun=nginx&surum=1.18.0&cpe=cpe%3A2.3%3Aa%3Af5%3Anginx%3
 2. Sürümü etkileyen açıkları CVSS puanına göre, istismar edildiği bilinenleri işaretleyerek listeler. Kaynağın sürümü açıkça vermediği kayıtlar altta, ayrı başlıkta durur.
 3. **Envanterime ekle** ve **Takip et** ancak dokununca çalışır. Misafir önce giriş yapar ve aynı ürüne döner.
 
+Başlıkta ürünün `contracts/anyany-products.json` içindeki adı yazar (`microsoft-iis` yerine "Microsoft IIS"). Listede olmayan ürün, geldiği gibi yazılır. İstek başarısız olursa ekran nedenini söyler: sunucuya ulaşılamıyor, sunucu adresi ayarlanmamış, sunucu eski sürüm ya da sunucu hata verdi.
+
 Giriş ekranındayken gelen bağlantı bellekte bekler, kapatılan uygulamada saklanmaz. Arama ve liste istekleri hesap bilgisi taşımaz (`/v1/public/…`), sunucu sorulan ürünü kaydetmez. Envantere eklenen ürün hesapta, envanterin geri kalanı gibi saklanır.
 
-**Sınırlar:** Eski CVE kayıtlarının bir kısmında ürün ya da sürüm alanı boş, bunlar listede çıkmaz. Boş liste güvenli demek değildir, ekran da bunu yazar. Aynı ürün katalogda birden çok üretici adıyla durabilir. Her biri kendi kayıtlarını gösterir, en çok kaydı olan üsttedir.
+**Sınırlar:** Eski CVE kayıtlarının bir kısmında ürün ya da sürüm alanı boş, bunlar listede çıkmaz. Boş liste güvenli demek değildir, ekran da bunu yazar. Aynı ürün katalogda birden çok üretici adıyla durabilir. Her biri kendi kayıtlarını gösterir, en çok kaydı olan üsttedir. Adla aramada tam eşleşen adlar (üreticili ya da üreticisiz yazılmış) önce gelir.
 
 ## Simülatörde AnyAny ile birlikte deneme
 

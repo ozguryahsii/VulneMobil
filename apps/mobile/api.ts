@@ -1,4 +1,5 @@
 import type { components } from "./generated";
+import { noServer } from "./failure";
 import { isTrialOrigin } from "./trial";
 type S = components["schemas"];
 /** An identity token, or with Apple on the iPhone also the code of the same sign-in. */
@@ -48,11 +49,16 @@ export class Api implements Feed {
     private load: () => Promise<S["Session"] | null>,
     private save: (session: S["Session"] | null) => Promise<void>,
   ) {
+    if (!base) throw Error(noServer);
     if (
       !base.startsWith("https://") &&
       !(process.env.EXPO_PUBLIC_TRIAL === "1" && isTrialOrigin(base))
     )
       throw Error("HTTPS API gerekli");
+  }
+  /** Named when the server cannot be reached. */
+  get host() {
+    return this.base.replace(/^https?:\/\//, "");
   }
   async call<T>(
     path: string,

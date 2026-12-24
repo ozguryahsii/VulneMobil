@@ -89,6 +89,12 @@ if [ -n "$EXPO_PUBLIC_API_URL" ]; then
   echo "Sunucu: $EXPO_PUBLIC_API_URL"
   curl -fsS -m 15 -o /dev/null "$EXPO_PUBLIC_API_URL/healthz" ||
     echo "Uyarı: sunucu şu an yanıt vermiyor. Uygulama yine de kurulacak, sunucu açılınca çalışır."
+  curl -fsS -m 15 -o /dev/null "$EXPO_PUBLIC_API_URL/v1/public/products?q=nginx" ||
+    echo "Uyarı: sunucudaki VulneMobil AnyAny bağlantısını desteklemiyor ya da yanıt vermiyor. Sunucu güncellenmeli."
+elif [ "$mode" = mock ]; then
+  echo "Sunucu: yok. Bu kurulum yalnız örnek veri gösterir."
+else
+  echo "Sunucu adresi ayarlanmamış ($root/.env içinde VM_SERVER_URL yok). Uygulama Mac'teki deneme sunucusunun adresini soracak."
 fi
 echo "1/4 Bağımlılıklar kuruluyor"
 npm ci --no-audit --no-fund

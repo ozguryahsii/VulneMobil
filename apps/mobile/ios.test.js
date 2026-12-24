@@ -214,7 +214,7 @@ test("A link waits for the sign-in and fills the inventory form, never by itself
   arrive("urun=wordpress");
   await screen.findByText("Sürüm bilinmediği için hepsi listelendi");
   screen.getByText("Bağlantıdan geldi: ");
-  screen.getByText("wordpress (sürüm bilinmiyor)");
+  screen.getByText("WordPress (sürüm bilinmiyor)");
   tap("‹ Kapat");
   screen.getByText("1.18.0 · ubuntu");
 });

@@ -134,7 +134,7 @@ test("A link from another app opens the product and fills the form", async (t) =
     t,
     "vulnemobil://incele?v=1&urun=openssh&surum=9.6p1&dagitim=ubuntu",
   );
-  await page.getByText("Bağlantıdan geldi: openssh 9.6p1").waitFor();
+  await page.getByText("Bağlantıdan geldi: OpenSSH 9.6p1").waitFor();
   await shot("link-held");
   await click("Demo hesabıyla dene");
   await page.getByText("9.6p1 sürümünü etkileyen açıklar · 1").waitFor();

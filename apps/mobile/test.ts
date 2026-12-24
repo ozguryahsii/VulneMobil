@@ -513,7 +513,15 @@ test("typing narrows the version list", () => {
   assert.deepEqual(matching(versions, "3.1"), ["18.3.1", "8.3.1"]);
   assert.deepEqual(matching(versions, "9"), []);
 });
-import { known, locate, parseIncele, versionOf, type Incele } from "./incele";
+import { explain } from "./failure";
+import {
+  known,
+  locate,
+  parseIncele,
+  shown,
+  versionOf,
+  type Incele,
+} from "./incele";
 import { compare, shelf } from "./demo";
 const link = (query: string) => parseIncele("vulnemobil://incele?" + query);
 const good = (query: string) => {
@@ -685,4 +693,19 @@ test("Version order and the demo catalog", async () => {
       validate(await demo.affecting(id, { version: "1.18.0" })),
       JSON.stringify(validate.errors),
     );
+});
+test("The title shows the name of a listed product and any other name as sent", () => {
+  assert.equal(shown("jquery"), "jQuery");
+  assert.equal(shown("microsoft-iis"), "Microsoft IIS");
+  assert.equal(shown("F5 BIG-IP"), "F5 BIG-IP");
+  // An alias can be a product of its own.
+  assert.equal(shown("openresty"), "openresty");
+});
+test("A failed request names its cause", () => {
+  const say = (e: unknown) => explain(e, false, "vm.example");
+  assert.match(say(TypeError("Network request failed")), /ulaşılamıyor: vm/);
+  assert.match(say(Error("404 not_found")), /henüz desteklemiyor/);
+  assert.match(say(Error("429 rate_limited")), /çok fazla istek/);
+  assert.match(say(Error("502 undefined")), /hata oluştu \(502\)/);
+  assert.match(say(SyntaxError("<")), /yanıt verdi/);
 });

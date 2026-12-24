@@ -76,6 +76,14 @@ export function known(urun: string): Known | undefined {
     [p.id, p.name, ...p.aliases].some((a) => letters(a) === name),
   );
 }
+/** The name to show: an id of the shared list becomes its name. */
+export function shown(urun: string) {
+  const name = letters(urun);
+  return (
+    list.products.find((p) => [p.id, p.name].some((a) => letters(a) === name))
+      ?.name ?? urun
+  );
+}
 /** surum, or the version inside the CPE when the link has no other. */
 export function versionOf(link: Incele): string | undefined {
   const inside = link.cpe?.split(/(?<!\\):/)[5]?.replace(/\\(.)/g, "$1");
