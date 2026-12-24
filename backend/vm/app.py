@@ -1,4 +1,4 @@
-"""HTTP surface for contracts/openapi.yaml, API 1.10.0."""
+"""HTTP surface for contracts/openapi.yaml, API 1.11.0."""
 
 import hashlib
 import hmac
@@ -947,13 +947,19 @@ def finding(row: dict) -> dict:
 
 
 @app.get("/v1/findings")
-def findings(user: User, cursor: Cursor = None, limit: Limit = 30):
+def findings(
+    user: User,
+    cveId: Annotated[str | None, Query(max_length=40)] = None,
+    cursor: Cursor = None,
+    limit: Limit = 30,
+):
     with db.tx() as conn:
         return listing(
             conn,
             "SELECT f.*, i.created_at FROM findings f JOIN inventory i ON i.id = f.inventory_id"
-            " WHERE f.user_id = %(user)s AND (f.priority > 0 OR f.status <> 'open')",
-            {"user": user["user_id"]},
+            " WHERE f.user_id = %(user)s AND (f.priority > 0 OR f.status <> 'open')"
+            " AND (%(cve)s::text IS NULL OR f.cve_id = %(cve)s)",
+            {"user": user["user_id"], "cve": cveId},
             cursor,
             limit,
             "findings",

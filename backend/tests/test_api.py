@@ -94,6 +94,11 @@ def test_pagination_and_personal_order(guest, ann):
         keys = [(c["publishedAt"], c["cveId"]) for c in part]
         assert keys == sorted(sorted(keys, key=lambda k: k[1]), key=lambda k: k[0], reverse=True)
     assert len(walk(ann, "findings?limit=2")) == 10
+    every = walk(ann, "findings?limit=100")
+    mine = every[0]["cveId"]
+    one = walk(ann, "findings?limit=1&cveId=" + mine)
+    assert len(one) == 2 and one == [f for f in every if f["cveId"] == mine]
+    assert walk(ann, "findings?limit=2&cveId=CVE-1999-0001") == []
     cursor = ann("GET", "cves?limit=3")["nextCursor"]
     ann("GET", "cves?limit=3&q=x&cursor=" + cursor, expect=422)
     ann("GET", "cves?cursor=garbage", expect=422)

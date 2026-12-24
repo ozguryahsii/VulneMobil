@@ -9,6 +9,7 @@ import { Api, type Proof } from "../api";
 import LinkScreen, { Held } from "../LinkScreen";
 import { useLink } from "../link";
 import Legal from "../Legal";
+import { explain } from "../failure";
 import { googleIdentity } from "../google";
 import SignInButtons from "../SignInButtons";
 import TrialEntry, { type Target } from "../TrialEntry";
@@ -25,8 +26,8 @@ const trial = process.env.EXPO_PUBLIC_TRIAL === "1" && !mock && !address;
 const session = "vm-session";
 const trialKey = "vm-trial";
 let server: Target | null = null;
-const api = () =>
-  new Api(
+function api(en = false) {
+  const client = new Api(
     (trial ? server?.origin : address) || "",
     async () => JSON.parse((await Secure.getItemAsync(session)) || "null"),
     (s) =>
@@ -34,6 +35,10 @@ const api = () =>
         ? Secure.setItemAsync(session, JSON.stringify(s))
         : Secure.deleteItemAsync(session),
   );
+  // A new account starts in this language.
+  client.language = en ? "en" : "tr";
+  return client;
+}
 async function identity(
   provider: "apple" | "google",
   nonce: string,
@@ -102,11 +107,19 @@ export default function Home() {
         "Gerçek giriş için API kipini yapılandır.",
       );
     try {
-      await api().login(provider, (nonce) => identity(provider, nonce));
+      await api(en).login(provider, (nonce) => identity(provider, nonce));
       await feed();
     } catch (e) {
       if (!String(e).includes(canceled))
-        Alert.alert("Giriş tamamlanamadı", String(e));
+        Alert.alert(
+          en ? "Sign-in did not finish" : "Giriş tamamlanamadı",
+          // Apple's and Google's own failures say nothing about our server.
+          /^(TypeError|SyntaxError|Error: \d{3} )/.test(String(e))
+            ? explain(e, en)
+            : en
+              ? "The account could not be confirmed. Try again."
+              : "Hesap doğrulanamadı. Yeniden dene.",
+        );
     }
   }
   if (legal && !waiting) return <Legal en={en} back={() => read(false)} />;
@@ -170,7 +183,9 @@ export default function Home() {
           login={async (next, provider) => {
             await connect(next);
             try {
-              await api().login(provider, (nonce) => identity(provider, nonce));
+              await api(en).login(provider, (nonce) =>
+                identity(provider, nonce),
+              );
             } catch (e) {
               if (String(e).includes(canceled)) return;
               throw e;

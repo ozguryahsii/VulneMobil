@@ -4,7 +4,7 @@ Sunucu yazıldı ve iki istemciye bağlandı. Yerel testler geçti. Sunucu seçi
 
 | Başlık | Sonuç ve kanıt |
 |---|---|
-| Kod ve API sürümü | `backend/`, API 1.10.0, 47 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
+| Kod ve API sürümü | `backend/`, API 1.11.0, 47 işlemin tamamı. Sözleşme dışında `GET /healthz` ve yalnız test ortamında açılan `/trial/*` var |
 | Kurulum, geçiş, geri alma | [backend/README.md](../backend/README.md). `migrate` ve `migrate --to 0`. Geri alma bütün veriyi siler |
 | Test adresi | Yerel: `http://127.0.0.1:8787`. Mac uygulaması sunucuyu kendisi açar. Değişken adları backend/README.md içinde |
 | Misafir ve iki hesapla izolasyon | Geçti. Bir hesabın diğerine ait kayıtları okuması, değiştirmesi ve silmesi reddedildi. Misafir yanıtında kişisel eşleşme yok. Aynı ayrım iki uygulamanın ekranlarından da denendi |
@@ -141,3 +141,10 @@ Proje sahibi 24 Aralık'ta AnyAny'nin düğmesini gerçek telefonda denedi: Vuln
 ## Yayına geçmeden gerekenler
 
 Sunucu ve alan adı seçimi, ücretli Apple geliştirici hesabı, APNs anahtarı, Apple hizmet kimliği, Google istemci kimlikleri, gizlilik ve kullanım metinleri. Anahtarlar sohbete veya depoya yazılmamalı, sunucuda dosya olarak durmalı.
+
+## API 1.11.0 · Mağaza öncesi hata taraması
+
+- `GET /v1/findings` isteğe bağlı `cveId` alıyor. Uygulama artık bütün bulguları değil, yalnız açık kaydın bulgularını istiyor. 8.000 kayıtlık yapay Linux çekirdeği verisinde her yenileme 229 ek istek yapıyordu, şimdi kayıt başına 1 istek yapılıyor.
+- Eski uygulamalar yeni sunucuyla çalışır. Yeni uygulama eski sunucuda da çalışır, ancak kayıt açılırken bütün bulguları indirir. Bu yüzden önce sunucu güncellenmeli.
+- Uyarılar 100'lük sayfalarla açılıyor. Bildirime dokununca ve uygulamaya dönünce listeler sessizce yenileniyor. İlk ekranda seçilen dil girişe taşınıyor.
+- Bu davranışlar `apps/mobile/live.test.js` içinde sahte sunucuyla sınanıyor. Canlı sunucuda ve gerçek telefonda denenmedi.

@@ -4219,6 +4219,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Only the findings of this CVE. Since 1.11.0. */
+                    cveId?: string;
                     cursor?: string;
                     limit?: number;
                 };
