@@ -48,6 +48,7 @@ jest.mock("expo-notifications", () => ({
   clearLastNotificationResponseAsync: async () => {},
   getDevicePushTokenAsync: async () => ({ data: "ab".repeat(32) }),
   dismissAllNotificationsAsync: async () => {},
+  scheduleNotificationAsync: jest.fn(async () => "id"),
 }));
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: require("react-native").View,
@@ -91,7 +92,7 @@ const alertOf = (n) => ({
   snoozeUntil: null,
   revision: 1,
 });
-let asked, headers, alerts, down;
+let asked, headers, sent, alerts, down;
 beforeEach(() => {
   mockStore.clear();
   mockStore.set(
@@ -100,12 +101,14 @@ beforeEach(() => {
   );
   asked = [];
   headers = {};
+  sent = {};
   alerts = [alertOf(1)];
   down = false;
   global.fetch = async (url, options = {}) => {
     const path = url.split("/v1/")[1];
     asked.push(options.method + " " + path);
     headers[path] = options.headers;
+    if (options.body) sent[path] = options.body;
     if (down) throw TypeError("Network request failed");
     const [name, query] = path.split("?");
     const ask = new URLSearchParams(query);
@@ -275,6 +278,24 @@ test("The language of the first screen goes along with the sign-in", async () =>
   await waitFor(() => expect(asked).toContain("POST auth/apple"));
   expect(headers["auth/apple"]["Accept-Language"]).toBe("en");
   expect(await screen.findAllByText("Feed")).not.toHaveLength(0);
+});
+test("A notification sound is heard and saved with one tap", async () => {
+  const N = require("expo-notifications");
+  const [[{ handleNotification }]] = N.setNotificationHandler.mock.calls;
+  render(<Home />);
+  await tap("Account");
+  await screen.findByText("✓ Ghost");
+  await screen.findByText(/Tap one to hear it/);
+  await tap("○ Door");
+  await waitFor(() => expect(asked).toContain("PATCH preferences"));
+  expect(JSON.parse(sent.preferences).sound).toBe("door");
+  const [{ content }] = N.scheduleNotificationAsync.mock.calls[0];
+  expect(content.sound).toBe("door.wav");
+  // The open app plays samples only; real alerts stay quiet there.
+  const shown = (data) =>
+    handleNotification({ request: { content: { data } } });
+  expect((await shown(content.data)).shouldPlaySound).toBe(true);
+  expect((await shown({ alertId: "a1" })).shouldPlaySound).toBe(false);
 });
 test("A failed sign-in is explained", async () => {
   mockStore.clear();

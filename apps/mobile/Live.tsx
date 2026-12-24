@@ -22,7 +22,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { Alert, View, Linking } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { Api, type Proof } from "./api";
-import { observe, permission, register, unregister } from "./push";
+import { hear, observe, permission, register, unregister } from "./push";
+import { sounds } from "./sounds";
 import { canceled } from "./trial";
 import Storage from "@react-native-async-storage/async-storage";
 import type { components } from "./generated";
@@ -1162,6 +1163,33 @@ export default function Live({
                   await Linking.openSettings();
               }, false),
           )}
+          {t(l("Bildirim sesi", "Notification sound"), 20)}
+          {t(
+            notify
+              ? l(
+                  "Dokununca örnek bir bildirimle çalar.",
+                  "Tap one to hear it with a sample notification.",
+                )
+              : l(
+                  "Duymak için önce bildirimleri aç.",
+                  "Enable notifications to hear them.",
+                ),
+          )}
+          {sounds.map(([id, tr, en]) => {
+            const on = (prefs.sound ?? "ghost") === id;
+            return (
+              <React.Fragment key={id}>
+                {b(
+                  (on ? "✓ " : "○ ") + l(tr, en),
+                  () => {
+                    if (notify) hear(id, l(tr, en)).catch(() => {});
+                    if (!on) update({ sound: id });
+                  },
+                  on,
+                )}
+              </React.Fragment>
+            );
+          })}
           <AlertSettings
             light={light}
             en={api.language === "en"}

@@ -67,7 +67,8 @@ class Apns:
         body = {
             "aps": {
                 "alert": {"title": "VulneMobil", "body": pick(PUSH, job["language"])},
-                "sound": "default",
+                # A file in the app. A version without it plays the default sound.
+                "sound": job["sound"] + ".wav",
             },
             # expo-notifications exposes userInfo.body as content.data for remote pushes.
             "body": {"alertId": str(job["alert_id"])},
@@ -128,9 +129,10 @@ def _claim() -> dict | None:
     with db.tx() as conn:
         at = db.now(conn)
         job = conn.execute(
-            "SELECT d.*, v.token, v.environment, v.client_id, v.permission, u.language, a.user_id"
+            "SELECT d.*, v.token, v.environment, v.client_id, v.permission, u.language, a.user_id, p.sound"
             " FROM deliveries d JOIN devices v ON v.id = d.device_id"
             " JOIN alerts a ON a.id = d.alert_id JOIN users u ON u.id = a.user_id"
+            " JOIN preferences p ON p.user_id = a.user_id"
             " WHERE d.status IN ('pending', 'sending') AND d.due_at <= %s"
             " ORDER BY d.due_at, d.id LIMIT 1 FOR UPDATE OF d SKIP LOCKED",
             (at,),
