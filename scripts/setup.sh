@@ -160,3 +160,21 @@ find_phone() {
   rm -f "$list"
   stop "iPhone hazır olmadı. Kabloyu ve telefondaki izinleri kontrol edip betiği yeniden çalıştır."
 }
+
+# Uses the iPhone simulator that is already open, or opens the newest one. Sets sim and sim_name.
+find_simulator() {
+  local found
+  found=$(xcrun simctl list devices available -j | node -e '
+    const { devices } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const version = (runtime) => (runtime.match(/iOS-(\d+)-(\d+)/) ?? [0, 0, 0]).slice(1).map(Number);
+    const all = Object.entries(devices)
+      .filter(([runtime]) => /iOS-/.test(runtime))
+      .sort(([a], [b]) => version(b)[0] - version(a)[0] || version(b)[1] - version(a)[1])
+      .flatMap(([, list]) => list.filter((d) => d.name.startsWith("iPhone")));
+    const d = all.find((d) => d.state === "Booted") ?? all[0];
+    if (d) console.log(d.udid, d.name);') || true
+  [ -n "$found" ] || stop "iPhone simülatörü yok. Xcode > Settings > Components bölümünden iOS'u indir, sonra betiği yeniden çalıştır."
+  read -r sim sim_name <<<"$found"
+  open -a Simulator --args -CurrentDeviceUDID "$sim"
+  xcrun simctl bootstatus "$sim" -b >/dev/null
+}

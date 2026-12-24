@@ -53,6 +53,18 @@ Giriş ekranındayken gelen bağlantı bellekte bekler, kapatılan uygulamada sa
 
 **Sınırlar:** Eski CVE kayıtlarının bir kısmında ürün ya da sürüm alanı boş, bunlar listede çıkmaz. Boş liste güvenli demek değildir, ekran da bunu yazar. Aynı ürün katalogda birden çok üretici adıyla durabilir. Her biri kendi kayıtlarını gösterir, en çok kaydı olan üsttedir.
 
+## Simülatörde AnyAny ile birlikte deneme
+
+Mac'te, VulneMobil klasöründe:
+
+```sh
+./scripts/iphone.sh --simulator
+```
+
+Uygulamayı açık olan iPhone simülatörüne kurar, açık yoksa birini açar. Kablo, Apple hesabı ve sunucu gerekmez. AnyAny aynı simülatöre kurulmalı. Sonra VulneMobil'de **Misafir olarak göz at**'a ya da **Demo hesabıyla dene**'ye dokun ve AnyAny'deki düğmeye bas.
+
+Demo kipinde yalnız `nginx`, `openssh` ve `wordpress` bulunur, kayıtları uydurmadır. Diğer ürünlerde "Bu ürün katalogda yok" yazması doğrudur. Gerçek kayıtlarla denemek için `--simulator --real` kullan. Bu sürüm Mac uygulamasının içindeki sunucuya bağlanır, Mac uygulaması da güncel olmalı.
+
 ## Elle deneme
 
 iPhone simülatörü, uygulama kuruluyken:
