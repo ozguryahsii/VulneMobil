@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { Arrive, Page } from "../mobile/scenes";
+import { Arrive, Page, usePlace } from "../mobile/scenes";
 export const Alert = {
   alert(title, message = "", buttons = []) {
     // One button only confirms that the message was read.
@@ -36,13 +36,18 @@ export function Pressable({ children, onPress, accessibilityState }) {
     </button>
   );
 }
-/** Each page starts at its top, while Page keeps the direction it came from. */
-function Main({ id, children }) {
+/** A new page starts at its top, and coming back shows it where it was left. */
+function Main({ id, depth, children }) {
   const node = useRef(null);
+  const place = usePlace(id, depth);
   useLayoutEffect(() => {
-    node.current.scrollTo(0, 0);
+    node.current.scrollTo(0, place.y);
   }, [id]);
-  return <main ref={node}>{children}</main>;
+  return (
+    <main ref={node} onScroll={(e) => (place.y = e.currentTarget.scrollTop)}>
+      {children}
+    </main>
+  );
 }
 /** The marker slides to the chosen page. */
 function Tabs({ names, chosen, choose }) {
@@ -130,7 +135,7 @@ export function theme(light = false) {
                 : "API  ·  HTTPS"}
           </small>
         </aside>
-        <Main id={key}>
+        <Main id={key} depth={depth}>
           <Page id={key} depth={depth}>
             <div className="column">{children}</div>
           </Page>

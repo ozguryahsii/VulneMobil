@@ -174,6 +174,17 @@ def test_catalog(ann, seeded):
     # Products of different vendors can share a name.
     assert {(p["vendorName"], p["cveCount"]) for p in rest} == {("Acme", 1)}
     assert ann("GET", "products/" + rest[0]["id"])["vendorName"] == "Acme"
+    # Of a very short name too, however many others contain it.
+    with db.tx() as conn:
+        record["coverage"] = [
+            item | {"vendor": "Acme", "product": n} for n in ("Algo", "Cargo", "Go", "Go Fish")
+        ]
+        ingest.store(conn, record)
+    first = ann("GET", "products?q=go&limit=1")
+    assert [(p["name"], p["cveCount"]) for p in first["items"]] == [("Go", 1)]
+    rest = walk(ann, "products?q=go&limit=1")
+    assert len({p["id"] for p in rest}) == len(rest) == 4
+    assert ["cveCount" in p for p in rest] == [True, False, False, False]  # not counted, not 0
     ann("GET", "products/none", expect=404)
     assert ann("GET", "sources/status")["items"][0]["available"] is True
 

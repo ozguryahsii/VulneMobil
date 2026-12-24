@@ -110,6 +110,8 @@ jobs:
           open -a Simulator --args -CurrentDeviceUDID "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app"
+          # The app opens in the language of the phone and the flows read Turkish.
+          xcrun simctl spawn "$DEVICE" defaults write -g AppleLanguages -array tr
       - name: Install pinned Maestro CLI
         run: |
           cd "$RUNNER_TEMP"
@@ -184,6 +186,7 @@ jobs:
           xcrun simctl bootstatus "$small" -b
           xcrun simctl ui "$small" content_size accessibility-large
           xcrun simctl install "$small" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app"
+          xcrun simctl spawn "$small" defaults write -g AppleLanguages -array tr
           maestro --device "$small" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$lan" -e CODE="$(field code)" --format junit --output report-small.xml ../.maestro/ios-access.yaml
       - name: Describe the failed screen in the log
         if: failure() && env.DEVICE != ''
