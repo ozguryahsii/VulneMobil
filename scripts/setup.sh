@@ -175,6 +175,8 @@ find_simulator() {
     if (d) console.log(d.udid, d.name);') || true
   [ -n "$found" ] || stop "iPhone simülatörü yok. Xcode > Settings > Components bölümünden iOS'u indir, sonra betiği yeniden çalıştır."
   read -r sim sim_name <<<"$found"
+  # Booted before the window opens, because the Simulator app would boot it at the same time.
+  xcrun simctl boot "$sim" 2>/dev/null || true
+  xcrun simctl bootstatus "$sim" >/dev/null || stop "Simülatör açılmadı: $sim_name. Simulator uygulamasını kapatıp betiği yeniden çalıştır."
   open -a Simulator --args -CurrentDeviceUDID "$sim"
-  xcrun simctl bootstatus "$sim" -b >/dev/null
 }
