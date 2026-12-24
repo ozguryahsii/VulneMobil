@@ -11,7 +11,8 @@ N.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: false,
+    // Trial builds only notify while open, so the sound would never be heard.
+    shouldPlaySound: trial,
     shouldSetBadge: false,
   }),
 });
@@ -73,6 +74,8 @@ function poll(client: Api) {
                   ? "A new alert needs your attention."
                   : "Kontrol etmen gereken yeni bir uyarı var.",
               data: { alertId },
+              // The same file that the server names in its pushes.
+              sound: "alert.wav",
             },
             trigger: null,
           });

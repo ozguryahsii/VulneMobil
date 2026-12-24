@@ -1,9 +1,10 @@
+import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 import httpx
 import pytest
-from conftest import forward, make, run, sign_in
+from conftest import ROOT, forward, make, run, sign_in
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
@@ -413,6 +414,7 @@ def test_push_request(ann, phone):
     # The path expo-notifications reads on iOS.
     assert '"body": {"alertId": "' + alert in text
     assert "A new alert" in text
+    assert (ROOT / "assets" / json.loads(text)["aps"]["sound"]).is_file()
     for private in ("4.2.1", "CVE-", "DEMO", "Geçidi", "ann"):
         assert private not in text
 

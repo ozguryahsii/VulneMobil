@@ -20,6 +20,8 @@ HOSTS = {
     "sandbox": "https://api.sandbox.push.apple.com",
     "production": "https://api.push.apple.com",
 }
+# assets/alert.wav in the app. A version without the file plays the default sound.
+SOUND = "alert.wav"
 LEASE = timedelta(minutes=2)
 MAX_ATTEMPTS = 6
 EXPIRE = timedelta(hours=24)
@@ -67,7 +69,7 @@ class Apns:
         body = {
             "aps": {
                 "alert": {"title": "VulneMobil", "body": pick(PUSH, job["language"])},
-                "sound": "default",
+                "sound": SOUND,
             },
             # expo-notifications exposes userInfo.body as content.data for remote pushes.
             "body": {"alertId": str(job["alert_id"])},
