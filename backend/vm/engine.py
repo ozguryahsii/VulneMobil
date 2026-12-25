@@ -183,6 +183,8 @@ def absorb(cve_ids: list[str] | None) -> None:
                 f"SELECT {CVE_FIELDS} FROM cves WHERE cve_id = ANY(%s)", (r["cves"],)
             ).fetchall()
             evaluate_unit(conn, unit, cves, at)
+            # An alert that no longer applies goes away, an existing one shows the current level.
+            alerted(conn, r["user_id"], r["cves"], at, set())
             acknowledge(conn, r["user_id"], r["cves"])
 
 
