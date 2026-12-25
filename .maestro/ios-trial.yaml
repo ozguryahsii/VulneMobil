@@ -1,0 +1,131 @@
+appId: ${APP_ID}
+name: VulneMobil iOS trial with the local server
+---
+# Run against a fresh `python -m vm.local` server. Needs APP_ID, ORIGIN, CODE and CONTROL,
+# the server's loopback address: it takes trial events only from its own computer.
+- launchApp
+- scrollUntilVisible:
+    element: "Mac adresi"
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: trial-01-entry
+- tapOn: "Mac adresi"
+- inputText: ${ORIGIN}
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Eşleştirme kodu"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Eşleştirme kodu"
+- inputText: ${CODE}
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Test hesabı A ile gir"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Test hesabı A ile gir"
+# iOS may ask once for access to the local network.
+- tapOn:
+    text: "Allow|İzin Ver"
+    optional: true
+# The app says why before iOS asks about notifications.
+- extendedWaitUntil:
+    visible: "Devam"
+    timeout: 60000
+- takeScreenshot: trial-01-why
+- tapOn: "Devam"
+- tapOn:
+    text: "Allow|İzin Ver"
+    optional: true
+- extendedWaitUntil:
+    visible: "Hesap"
+    timeout: 60000
+# These screens fit without scrolling. While a request runs the title is "…" and
+# taps are ignored.
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 30000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Envanter"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 30000
+- tapOn: "Envanter"
+- tapOn: "Ürün"
+- inputText: "Bulut"
+- pressKey: Enter
+- tapOn: "Katalogda ara"
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 30000
+- tapOn: "Kullanıyorum"
+- extendedWaitUntil:
+    visible: "Sürümüm listede yok, elle gireyim"
+    timeout: 30000
+- tapOn: "Sürümüm listede yok, elle gireyim"
+- tapOn: "Kullandığın sürüm"
+- inputText: "4.2.1"
+- pressKey: Enter
+- tapOn: "Envantere ekle"
+- extendedWaitUntil:
+    visible: "DEMO.*4\\.2\\.1"
+    timeout: 30000
+- takeScreenshot: trial-02-inventory
+- evalScript: "${output.step = http.post(CONTROL + '/trial/step', {headers: {'Content-Type': 'application/json'}, body: JSON.stringify({step: 'publish', code: CODE})}).ok}"
+- assertTrue: ${output.step}
+# The banner belongs to iOS and stays a few seconds, so it is photographed, not asserted.
+- takeScreenshot: trial-banner-1
+- takeScreenshot: trial-banner-2
+- takeScreenshot: trial-banner-3
+- takeScreenshot: trial-banner-4
+- takeScreenshot: trial-banner-5
+- takeScreenshot: trial-banner-6
+- takeScreenshot: trial-banner-7
+- takeScreenshot: trial-banner-8
+- tapOn: "Uyarılar"
+- tapOn: "Yenile"
+- extendedWaitUntil:
+    visible: ".*CVE-2099-1002.*"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 30000
+- tapOn: "Aç"
+- extendedWaitUntil:
+    visible: ".*4.2.1 · Etkileniyor.*"
+    timeout: 30000
+- takeScreenshot: trial-04-detail
+- scrollUntilVisible:
+    element: "Planladım"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Planladım"
+- extendedWaitUntil:
+    visible: "Hangi sürümü, kaç ortamda kullanıyorsun?"
+    timeout: 30000
+- takeScreenshot: trial-05-affected
+- scrollUntilVisible:
+    element: "Plana ekle"
+    centerElement: true
+    timeout: 60000
+- tapOn: "Plana ekle"
+- extendedWaitUntil:
+    visible: "İlerleme"
+    timeout: 30000
+- takeScreenshot: trial-06-plan
+# The session survives a restart.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Envanter"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 30000
+- tapOn: "Envanter"
+- extendedWaitUntil:
+    visible: "DEMO.*4\\.2\\.1"
+    timeout: 30000

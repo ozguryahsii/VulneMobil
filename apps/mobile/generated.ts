@@ -1485,6 +1485,8 @@ export interface paths {
             parameters: {
                 query?: {
                     q?: string;
+                    /** @description CPE 2.3 name, at least up to the product. Only its vendor and product are used, and q is then ignored. Added in 1.10.0. */
+                    cpe?: string;
                     cursor?: string;
                     limit?: number;
                 };
@@ -1702,6 +1704,195 @@ export interface paths {
                          *     }
                          */
                         "application/json": components["schemas"]["Product"];
+                    };
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Versions to choose from when a product is added, newest first. A version that is not listed can still be entered by hand. Added in 1.9.0. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "source": "releases",
+                         *       "versions": [
+                         *         "8.3.2",
+                         *         "8.3.1"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ProductVersions"];
                     };
                 };
                 /** @description Error */
@@ -3366,10 +3557,12 @@ export interface paths {
                     severity?: string;
                     priority?: string;
                     kev?: boolean;
+                    /** @description true: exploitation is confirmed by CISA KEV or by the vendor. false: no confirmation is known, which does not mean that the vulnerability cannot be exploited. Added in 1.8.0. */
+                    exploited?: boolean;
                     fixStatus?: string;
                     bookmarked?: boolean;
                     since?: string;
-                    /** @description personal orders open affected, possible and general records before pagination. Within each group use priority, then publication date and CVE ID. */
+                    /** @description personal orders open affected, possible and general records before pagination. Within each group use priority, then publication date and CVE ID. published, modified, cve and score put the newest, highest number or highest score first. cve and score were added in 1.8.0. */
                     sort?: string;
                     cursor?: string;
                     limit?: number;
@@ -4026,6 +4219,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Only the findings of this CVE. Since 1.11.0. */
+                    cveId?: string;
                     cursor?: string;
                     limit?: number;
                 };
@@ -5561,7 +5756,8 @@ export interface paths {
                          *       "solutions": true,
                          *       "generalMinCvss": null,
                          *       "verifyCritical": true,
-                         *       "activeExploitation": false
+                         *       "activeExploitation": false,
+                         *       "sound": "ghost"
                          *     }
                          */
                         "application/json": components["schemas"]["Preferences"];
@@ -5736,7 +5932,8 @@ export interface paths {
                      *       "solutions": true,
                      *       "generalMinCvss": null,
                      *       "verifyCritical": true,
-                     *       "activeExploitation": false
+                     *       "activeExploitation": false,
+                     *       "sound": "ghost"
                      *     }
                      */
                     "application/json": components["schemas"]["Preferences"];
@@ -5760,7 +5957,8 @@ export interface paths {
                          *       "solutions": true,
                          *       "generalMinCvss": null,
                          *       "verifyCritical": true,
-                         *       "activeExploitation": false
+                         *       "activeExploitation": false,
+                         *       "sound": "ghost"
                          *     }
                          */
                         "application/json": components["schemas"]["Preferences"];
@@ -6481,7 +6679,7 @@ export interface paths {
                      *       "nonce": "demo"
                      *     }
                      */
-                    "application/json": components["schemas"]["Login"];
+                    "application/json": components["schemas"]["Reauth"];
                 };
             };
             responses: {
@@ -6731,6 +6929,381 @@ export interface paths {
                          *     }
                          */
                         "application/json": components["schemas"]["PublicPage"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The product catalog without an account. Requests are rate limited and never tied to an account. Added in 1.10.0. */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    /** @description CPE 2.3 name, at least up to the product. Only its vendor and product are used, and q is then ignored. Added in 1.10.0. */
+                    cpe?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "items": [
+                         *         {
+                         *           "id": "demo",
+                         *           "name": "demo",
+                         *           "vendorId": "demo",
+                         *           "vendorName": "demo",
+                         *           "cveCount": 2
+                         *         }
+                         *       ],
+                         *       "nextCursor": null,
+                         *       "asOf": "2026-01-01T12:00:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ProductPage"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/products/{id}/vulnerabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Vulnerabilities of one product version, worst first, for anybody. Without a version every record of the product is listed as possible. The answer is not stored and not tied to an account; matches in each record stay empty. Added in 1.10.0. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Version as the product reports it, for example 1.18.0 or 9.6p1. */
+                    version?: string;
+                    /** @description Linux distribution, for example ubuntu. Rules out records about other platforms. It does not reveal patches that the distribution added without a new version number. */
+                    distro?: string;
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "product": {
+                         *         "id": "demo",
+                         *         "name": "demo",
+                         *         "vendorId": "demo"
+                         *       },
+                         *       "version": "4.2.1",
+                         *       "affected": 1,
+                         *       "possible": 0,
+                         *       "items": [
+                         *         {
+                         *           "cve": {
+                         *             "cveId": "CVE-2099-1002",
+                         *             "title": "DEMO • Örnek Bulut Geçidi",
+                         *             "summary": "DEMO",
+                         *             "publishedAt": "2026-01-01T12:00:00Z",
+                         *             "modifiedAt": "2026-01-01T12:00:00Z",
+                         *             "status": "published",
+                         *             "products": [
+                         *               {
+                         *                 "productId": "demo",
+                         *                 "fromInclusive": "4.2.0",
+                         *                 "untilExclusive": "4.2.4",
+                         *                 "platform": null
+                         *               }
+                         *             ],
+                         *             "cvss": [
+                         *               {
+                         *                 "score": 9.4,
+                         *                 "version": "3.1",
+                         *                 "sourceId": "demo"
+                         *               }
+                         *             ],
+                         *             "epss": null,
+                         *             "epssAt": null,
+                         *             "kev": null,
+                         *             "sources": [
+                         *               {
+                         *                 "id": "demo",
+                         *                 "title": "DEMO",
+                         *                 "url": null,
+                         *                 "checkedAt": "2026-01-01T12:00:00Z",
+                         *                 "available": true
+                         *               }
+                         *             ],
+                         *             "matches": [],
+                         *             "remediation": {
+                         *               "status": "not_available",
+                         *               "fixedVersions": [],
+                         *               "patchIds": [],
+                         *               "steps": [],
+                         *               "workarounds": [],
+                         *               "verification": [],
+                         *               "sourceRefs": [],
+                         *               "checkedAt": "2026-01-01T12:00:00Z"
+                         *             }
+                         *           },
+                         *           "impact": "affected",
+                         *           "exploited": false,
+                         *           "reasons": [
+                         *             "demo"
+                         *           ]
+                         *         }
+                         *       ],
+                         *       "nextCursor": null,
+                         *       "asOf": "2026-01-01T12:00:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["ProductVulnerabilities"];
                     };
                 };
                 /** @description Error */
@@ -7312,7 +7885,8 @@ export interface paths {
                          *       "asOf": "2026-01-01T12:00:00Z",
                          *       "alertIds": [
                          *         "demo"
-                         *       ]
+                         *       ],
+                         *       "sound": "ghost"
                          *     }
                          */
                         "application/json": components["schemas"]["DesktopNotifications"];
@@ -7468,6 +8042,796 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "items": [
+                         *         {
+                         *           "id": "demo",
+                         *           "cveId": "CVE-2099-1002",
+                         *           "title": "DEMO",
+                         *           "cveStatus": "published",
+                         *           "inventoryId": "demo",
+                         *           "productId": "demo",
+                         *           "productName": "DEMO",
+                         *           "version": "4.2.1",
+                         *           "newVersion": null,
+                         *           "environments": 8,
+                         *           "fixed": 3,
+                         *           "status": "open",
+                         *           "impact": "affected",
+                         *           "priority": "high",
+                         *           "fixedVersions": [
+                         *             "4.2.4"
+                         *           ],
+                         *           "newVersionCveIds": [],
+                         *           "newVersionCveCount": 0,
+                         *           "createdAt": "2026-01-01T12:00:00Z",
+                         *           "completedAt": null,
+                         *           "revision": 1
+                         *         }
+                         *       ],
+                         *       "nextCursor": null,
+                         *       "asOf": "2026-01-01T12:00:00Z"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["PlanPage"];
+                    };
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Accept-Language"?: string;
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "cveId": "CVE-2099-1002",
+                     *       "productId": "demo",
+                     *       "inventoryId": null,
+                     *       "version": "4.2.1",
+                     *       "environments": 8
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PlanStart"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "id": "demo",
+                         *       "cveId": "CVE-2099-1002",
+                         *       "title": "DEMO",
+                         *       "cveStatus": "published",
+                         *       "inventoryId": "demo",
+                         *       "productId": "demo",
+                         *       "productName": "DEMO",
+                         *       "version": "4.2.1",
+                         *       "newVersion": null,
+                         *       "environments": 8,
+                         *       "fixed": 3,
+                         *       "status": "open",
+                         *       "impact": "affected",
+                         *       "priority": "high",
+                         *       "fixedVersions": [
+                         *         "4.2.4"
+                         *       ],
+                         *       "newVersionCveIds": [],
+                         *       "newVersionCveCount": 0,
+                         *       "createdAt": "2026-01-01T12:00:00Z",
+                         *       "completedAt": null,
+                         *       "revision": 1
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Plan"];
+                    };
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "Accept-Language"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "environments": 8,
+                     *       "fixed": 3,
+                     *       "revision": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PlanEdit"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "id": "demo",
+                         *       "cveId": "CVE-2099-1002",
+                         *       "title": "DEMO",
+                         *       "cveStatus": "published",
+                         *       "inventoryId": "demo",
+                         *       "productId": "demo",
+                         *       "productName": "DEMO",
+                         *       "version": "4.2.1",
+                         *       "newVersion": null,
+                         *       "environments": 8,
+                         *       "fixed": 3,
+                         *       "status": "open",
+                         *       "impact": "affected",
+                         *       "priority": "high",
+                         *       "fixedVersions": [
+                         *         "4.2.4"
+                         *       ],
+                         *       "newVersionCveIds": [],
+                         *       "newVersionCveCount": 0,
+                         *       "createdAt": "2026-01-01T12:00:00Z",
+                         *       "completedAt": null,
+                         *       "revision": 2
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Plan"];
+                    };
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "code": "demo",
+                         *       "message": "demo",
+                         *       "requestId": "demo",
+                         *       "retryAfter": 1,
+                         *       "fieldErrors": [
+                         *         "demo"
+                         *       ]
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7485,6 +8849,12 @@ export interface components {
         Login: {
             idToken: string;
             nonce: string;
+        };
+        Reauth: {
+            idToken: string;
+            nonce: string;
+            /** @description Apple's code from the same sign-in. The server uses it to withdraw the app's access when the account is deleted. Added in 1.7.0. */
+            authorizationCode?: string;
         };
         Refresh: {
             refreshToken: string;
@@ -7519,6 +8889,18 @@ export interface components {
             id: string;
             name: string;
             vendorId: string;
+            /** @description Tells apart products that share a name. Added in 1.8.0. */
+            vendorName?: string;
+            /** @description Known records for this product. Only in search results for three or more characters and, since 1.11.0, for a shorter exact name. Added in 1.8.0. */
+            cveCount?: number;
+        };
+        ProductVersions: {
+            /**
+             * @description releases: the published releases of the product. records: only versions that vulnerability records name, so some are missing.
+             * @enum {string}
+             */
+            source: "releases" | "records";
+            versions: string[];
         };
         Installation: {
             productId: string;
@@ -7527,6 +8909,8 @@ export interface components {
             internet: boolean | null;
             critical: boolean | null;
             muted: boolean;
+            /** @description Environments running this installation. null when not stated. Added in 1.6.0. */
+            environments?: number | null;
         };
         Subscription: {
             /** @enum {string} */
@@ -7581,6 +8965,12 @@ export interface components {
              * @default false
              */
             activeExploitation: boolean;
+            /**
+             * @description Notification sound. A push names the file <sound>.wav in the app, and iOS plays its default sound if the app has no such file. Left out of a change, it stays as it is. Since 1.12.0.
+             * @default ghost
+             * @enum {string}
+             */
+            sound: "ghost" | "door" | "bell" | "wolf";
         };
         Device: {
             token: string;
@@ -7598,9 +8988,15 @@ export interface components {
         };
         Range: {
             productId: string;
+            /** @description Empty when the source gives no lower limit. */
             fromInclusive: string;
+            /** @description Empty when there is no such limit. See untilInclusive. */
             untilExclusive: string;
             platform: string | null;
+            /** @description Display name. Added in 1.5.0. */
+            productName?: string;
+            /** @description Last affected version, when the source names it instead of the first unaffected one. Absent otherwise. Added in 1.5.0. */
+            untilInclusive?: string;
         };
         CVSS: {
             score: number;
@@ -7616,6 +9012,11 @@ export interface components {
             /** @enum {string} */
             priority: "urgent" | "high" | "check" | "review" | "info";
             ruleVersion: string;
+            /**
+             * @description Finding status of this installation. A deferral that has ended is open. Added in 1.5.0.
+             * @enum {string}
+             */
+            status?: "open" | "resolved" | "deferred";
         };
         Fix: {
             /** @enum {string} */
@@ -7656,6 +9057,7 @@ export interface components {
         FindingEdit: {
             /** @enum {string} */
             status: "open" | "resolved" | "deferred";
+            /** @description Free text. "not_affected" with status resolved means that the user says it does not apply. */
             reason: string;
             until: string | null;
             revision: number;
@@ -7669,6 +9071,10 @@ export interface components {
             internet: boolean | null;
             critical: boolean | null;
             muted: boolean;
+            /** @description Display name. Added in 1.5.0. */
+            productName?: string;
+            /** @description Environments running this installation. null when not stated. Added in 1.6.0. */
+            environments?: number | null;
         };
         Interest: {
             id: string;
@@ -7694,6 +9100,10 @@ export interface components {
             internet: boolean | null;
             critical: boolean | null;
             muted: boolean;
+            /** @description Accepted so that a client can send back an Inventory. Ignored. */
+            productName?: string;
+            /** @description Environments running this installation. null when not stated. Added in 1.6.0. */
+            environments?: number | null;
         };
         ProductPage: {
             items: components["schemas"]["Product"][];
@@ -7801,6 +9211,91 @@ export interface components {
             /** Format: date-time */
             asOf: string;
             alertIds: string[];
+            /**
+             * @description The account's notification sound. Since 1.12.0.
+             * @enum {string}
+             */
+            sound?: "ghost" | "door" | "bell" | "wolf";
+        };
+        Plan: {
+            id: string;
+            cveId: string;
+            title: string;
+            /** @enum {string} */
+            cveStatus: "published" | "withdrawn";
+            inventoryId: string;
+            productId: string;
+            productName: string;
+            /** @description Version being replaced. */
+            version: string | null;
+            /** @description Set on completion. null when the version did not change. */
+            newVersion: string | null;
+            environments: number;
+            /** @description Environments already fixed. Equal to environments while the new version is still to be entered. */
+            fixed: number;
+            /** @enum {string} */
+            status: "open" | "done";
+            /** @enum {string} */
+            impact: "affected" | "possible" | "excluded" | "none";
+            /** @enum {string} */
+            priority: "urgent" | "high" | "check" | "review" | "info";
+            fixedVersions: string[];
+            /** @description Open vulnerabilities affecting the version moved to, without those already planned. */
+            newVersionCveIds: string[];
+            newVersionCveCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            completedAt: string | null;
+            revision: number;
+        };
+        PlanStart: {
+            cveId: string;
+            productId: string;
+            /** @description null adds a new installation. */
+            inventoryId: string | null;
+            version: string | null;
+            environments: number;
+            /** @description Keep a version the sources exclude. Without it the answer is 409 not_affected. */
+            accept?: boolean;
+        };
+        PlanEdit: {
+            environments: number;
+            fixed: number;
+            /** @description Requires fixed to equal environments. */
+            complete?: boolean;
+            /** @description Used with complete. null means fixed without a version change. */
+            newVersion?: string | null;
+            /** @description Keep a new version that is affected too. The plan then starts over for it. Without it the answer is 409 still_affected. */
+            accept?: boolean;
+            revision: number;
+        };
+        PlanPage: {
+            items: components["schemas"]["Plan"][];
+            nextCursor: string | null;
+            /** Format: date-time */
+            asOf: string;
+        };
+        ProductVulnerability: {
+            cve: components["schemas"]["PublicCve"];
+            /**
+             * @description possible: the version is missing, or the sources do not settle it.
+             * @enum {string}
+             */
+            impact: "affected" | "possible";
+            /** @description Confirmed by CISA KEV or the vendor. false means that nobody reported it. */
+            exploited: boolean;
+            reasons: string[];
+        };
+        ProductVulnerabilities: {
+            product: components["schemas"]["Product"];
+            version: string | null;
+            /** @description Number of affected records on all pages. */
+            affected: number;
+            possible: number;
+            items: components["schemas"]["ProductVulnerability"][];
+            nextCursor: string | null;
+            /** Format: date-time */
+            asOf: string;
         };
     };
     responses: never;

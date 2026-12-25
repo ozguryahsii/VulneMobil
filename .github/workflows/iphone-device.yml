@@ -1,0 +1,99 @@
+name: iPhone device build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/mobile/**'
+      - 'backend/vm/legal.json'
+      - 'contracts/**'
+      - 'scripts/ios-xcode.sh'
+      - 'scripts/iphone.sh'
+      - 'scripts/setup.sh'
+      - 'scripts/store.sh'
+      - '.github/workflows/iphone-device.yml'
+permissions:
+  contents: read
+concurrency:
+  group: iphone-device-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  device:
+    runs-on: macos-15-intel
+    timeout-minutes: 65
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Find the signing team as on a user's Mac
+        # A certificate and an account list made up here. The real ones need an Apple account.
+        run: |
+          find() { /bin/bash -c '. scripts/setup.sh; find_team; echo "$team $team_kind"'; }
+          test "$(find)" = " unknown"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout /dev/null -out "$RUNNER_TEMP/ci.pem" \
+            -subj "/UID=X/CN=Apple Development: CI (AAAAAAAAAA)/OU=CITEAM0001/O=CI/C=US"
+          security create-keychain -p ci ci.keychain
+          security list-keychains -d user -s ci.keychain $(security list-keychains -d user | tr -d '"')
+          security add-certificates -k ci.keychain "$RUNNER_TEMP/ci.pem"
+          test "$(find)" = "CITEAM0001 unknown"
+          defaults write com.apple.dt.Xcode IDEProvisioningTeamByIdentifier -dict account '(
+            {isFreeProvisioningTeam = 1; teamID = CITEAM0001; teamName = Free;},
+            {isFreeProvisioningTeam = 0; teamID = CITEAM0002; teamName = Paid;})'
+          test "$(find)" = "CITEAM0002 paid"
+          defaults delete com.apple.dt.Xcode IDEProvisioningTeamByIdentifier
+          security delete-keychain ci.keychain
+      - name: Remember the server address
+        run: |
+          server() { /bin/bash -c '. scripts/setup.sh; save_server "$1"; setting VM_SERVER_URL' _ "$1"; }
+          echo 'VM_BUNDLE_ID=com.example.ci' > .env
+          test "$(server https://vm.example/)" = https://vm.example
+          test "$(server https://vm.example:8443)" = https://vm.example:8443
+          ! server http://vm.example
+          test -z "$(server mac)"
+          grep -qx VM_BUNDLE_ID=com.example.ci .env
+          rm .env
+      - name: Prepare the Xcode project as a user would
+        # Made-up IDs, as a user would keep them in .env.
+        run: |
+          echo 'EXPO_PUBLIC_GOOGLE_IOS_ID=1234-ci.apps.googleusercontent.com' > .env
+          echo 'VM_APPLE_TEAM_ID="CITEAM0000"' >> .env
+          scripts/iphone.sh --no-open
+      - name: Compile for a real iPhone without signing
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          # As in the Xcode app, none of the script's variables are set here.
+          xcodebuild -workspace VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO -quiet build 2>&1 | tee "$RUNNER_TEMP/compile.log" || { grep -n 'error:' "$RUNNER_TEMP/compile.log" | head -40; exit 1; }
+      - name: Check the built app
+        working-directory: apps/mobile/ios
+        run: |
+          app="$RUNNER_TEMP/build/Build/Products/Release-iphoneos/VulneMobil.app"
+          lipo -archs "$app/VulneMobil" | grep -qx arm64
+          test -s "$app/main.jsbundle"
+          plutil -p "$app/Info.plist" | tee "$RUNNER_TEMP/info.txt"
+          grep -q com.vulnemobil.deneme "$RUNNER_TEMP/info.txt"
+          grep -q 192.168.0.0/16 "$RUNNER_TEMP/info.txt"
+          grep -q com.apple.developer.applesignin VulneMobil/VulneMobil.entitlements
+          grep -q 'DEVELOPMENT_TEAM = "*CITEAM0000' VulneMobil.xcodeproj/project.pbxproj
+          grep -aq 1234-ci.apps.googleusercontent.com "$app/main.jsbundle"
+          grep -aq 'Limits of the results' "$app/main.jsbundle"
+          grep -A2 '<LaunchAction' VulneMobil.xcodeproj/xcshareddata/xcschemes/VulneMobil.xcscheme | grep -q Release
+      - name: Prepare the App Store version
+        # Everything up to the archive, which needs the Apple account.
+        run: |
+          bash -n scripts/store.sh
+          VM_SERVER_URL= scripts/iphone.sh --store --no-open && exit 1
+          VM_SERVER_URL=https://vm.example scripts/iphone.sh --store --no-open
+          cd apps/mobile/ios
+          grep -q 'PRODUCT_BUNDLE_IDENTIFIER = "*com.vulnemobil.app"*;' VulneMobil.xcodeproj/project.pbxproj
+          plutil -extract CFBundleVersion raw VulneMobil/Info.plist | grep -qE '^20[0-9]{10}$'
+          plutil -extract ITSAppUsesNonExemptEncryption raw VulneMobil/Info.plist | grep -qx false
+          ! grep -qE 'NSLocalNetworkUsageDescription|NSFaceIDUsageDescription|192.168' VulneMobil/Info.plist
+          # Apple refuses an app that does not state why it uses certain functions of iOS.
+          find . -name PrivacyInfo.xcprivacy -path './VulneMobil*' | grep -q .
+          . ./.xcode.env.local
+          test -z "$EXPO_PUBLIC_TRIAL" && test "$EXPO_PUBLIC_API_URL" = https://vm.example
+      - name: Leave no change in the user's checkout
+        run: git diff --exit-code

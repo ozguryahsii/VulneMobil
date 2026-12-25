@@ -1,0 +1,84 @@
+{
+  "updated": "2026-12-24",
+  "operator": "Özgür Adnan Yahşi",
+  "contact": "destek@campulator.com.tr",
+  "country": "DE",
+  "tr": {
+    "draft": "TASLAK · Yayımlayanın adı, iletişim adresi ve sunucunun bulunduğu ülke yayından önce eklenecek.",
+    "by": "Veri sorumlusu ve yayımlayan",
+    "date": "Son güncelleme",
+    "privacy": {
+      "title": "Gizlilik",
+      "parts": [
+        ["Kısaca", "VulneMobil reklam göstermez, seni izlemez, analiz aracı kullanmaz ve bilgilerini satmaz. Hesabın olmadan da güvenlik açıklarına göz atabilirsin."],
+        ["Saklanan bilgiler", "Giriş yaparsan sunucu şunları saklar: Apple veya Google'ın verdiği hesap kimliği, dil ve saat dilimi, envanterine eklediğin ürünler, sürümler ve ortam sayıları, kayıtlarla ilgili kararların ve notların, giderme planların, takiplerin, uyarıların ve bildirim tercihlerin. Bildirimleri açarsan telefonunun bildirim adresi de saklanır. Adını ve e-posta adresini saklamayız. Google girişte adını ve profil görselini iletebilir, bunlar kaydedilmez."],
+        ["Neden saklanıyor", "Yalnız istediğin hizmeti vermek için: seni etkileyen açıkları bulmak, uyarı göndermek ve cihazlarında aynı listeyi göstermek."],
+        ["Kimlerle paylaşılıyor", "Giriş için Apple veya Google, iPhone bildirimleri için Apple kullanılır. Bildirimde ürün adı ve açık numarası yer almaz. Güvenlik açığı kaynaklarına envanterin, hesabın veya aramaların gönderilmez."],
+        ["Nerede saklanıyor", "Kayıtlar Almanya'nın Frankfurt şehrindeki bir sunucuda durur. Sunucu Bluehost'tan kiralanır. Türkiye'den kullanıyorsan bilgilerin yurt dışında saklanır."],
+        ["Ne kadar süre", "Hesap bilgilerin hesabın durduğu sürece saklanır. Kullanılmayan oturum 60 gün sonra kapanır. Bildirim gönderim kayıtları 30 gün sonra silinir. Kötüye kullanımı önlemek için ağ adresinden üretilen bir özet en çok yaklaşık bir gün tutulur. Sunucunun teknik günlüklerinde istek zamanı ve ağ adresi kısa süre bulunabilir. Sunucunun günlük yedekleri yaklaşık 7 gün saklanır, sildiğin hesap bu yedeklerden de bu süre içinde çıkar."],
+        ["Cihazındaki bilgiler", "Oturumun Apple'ın Anahtar Zinciri ile korunur. Son görülen genel kayıtlar internet yokken de açılsın diye cihazda tutulur."],
+        ["Silme ve hakların", "Hesap > Hesabımı sil ile hesabını ve ona bağlı bütün kayıtları hemen ve kalıcı olarak silebilirsin. Yalnız sunucunun günlük yedeklerindeki kopya yaklaşık 7 gün içinde silinir. Apple ile girdiysen uygulamanın Apple hesabına erişimi de kaldırılır. 6698 sayılı Kanun ve geçerli olduğu yerde GDPR uyarınca bilgilerine erişmeyi, düzeltilmesini veya silinmesini isteyebilir, Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsin."]
+      ]
+    },
+    "terms": {
+      "title": "Kullanım koşulları",
+      "parts": [
+        ["Uygulama ne yapar", "VulneMobil herkese açık güvenlik açığı kayıtlarını eklediğin ürünlerle karşılaştırır ve seni etkileyebilecekleri gösterir."],
+        ["Sonuçların sınırı", "Kaynaklar geç, eksik veya hatalı olabilir. Bir kaydın görünmemesi ürününün güvenli olduğu anlamına gelmez. Güncelleme yapmadan önce üreticinin duyurusunu kontrol et ve yedek al. Uygulama profesyonel güvenlik hizmetinin yerini tutmaz."],
+        ["Bildirimler", "Bildirimler gecikebilir veya ulaşmayabilir. Kritik sistemlerde tek uyarı yolun VulneMobil olmasın."],
+        ["Senden beklenenler", "Hesabını kendin için kullan. Hizmeti bozmaya, başkalarının verisine ulaşmaya veya kayıtları saldırı amacıyla kullanmaya çalışma."],
+        ["Kaynaklar ve markalar", "Kayıtlar CVE Programı, CISA KEV, FIRST EPSS ve NVD'den gelir. CVE, The MITRE Corporation'ın tescilli markasıdır. This product uses the NVD API but is not endorsed or certified by the NVD. Ürün adları ve markalar sahiplerine aittir. Bu kurumlar VulneMobil'i desteklemez veya onaylamaz."],
+        ["Sorumluluk", "Uygulama olduğu gibi sunulur. Yasanın izin verdiği ölçüde, kayıtlardaki hatalardan veya hizmetin kesilmesinden doğan zararlardan sorumluluk kabul edilmez. Tüketici olarak yasadan doğan hakların saklıdır."],
+        ["Değişiklik ve sona erme", "Koşullar değişirse yeni metin tarihiyle birlikte burada yayımlanır. Hesabını silerek kullanımı istediğin zaman bitirebilirsin. Türkiye Cumhuriyeti hukuku uygulanır, yaşadığın yerin zorunlu tüketici kuralları saklıdır."]
+      ]
+    },
+    "support": {
+      "title": "Destek",
+      "parts": [
+        ["Bize ulaş", "Soruların ve hata bildirimlerin için yukarıdaki adrese yaz. Kullandığın ürünleri veya sunucu bilgilerini göndermene gerek yok."],
+        ["Bildirim gelmiyor", "Uygulamada Hesap > Bildirimleri aç düğmesine dokun. İzni daha önce kapattıysan iPhone'da Ayarlar > VulneMobil > Bildirimler bölümünden aç."],
+        ["Bir açık görünmüyor veya yanlış eşleşiyor", "Envanter'de ürünün üreticisini ve sürümünü kontrol et. Kaynaklar bir kaydı geç veya eksik yayımlayabilir. CVE numarasını yazarsan bakarız."],
+        ["Hesabı silme", "Hesap > Hesabımı sil. Hesabın ve ona bağlı bütün kayıtlar hemen, günlük yedeklerdeki kopya yaklaşık 7 gün içinde silinir."]
+      ]
+    }
+  },
+  "en": {
+    "draft": "DRAFT · The publisher's name, contact address and the server's country will be added before release.",
+    "by": "Data controller and publisher",
+    "date": "Last updated",
+    "privacy": {
+      "title": "Privacy",
+      "parts": [
+        ["In short", "VulneMobil shows no ads, does not track you, uses no analytics and does not sell your data. You can browse vulnerabilities without an account."],
+        ["What is stored", "If you sign in, the server stores: the account identifier from Apple or Google, your language and time zone, the products, versions and environment counts you add, your decisions and notes on records, your fix plans, what you follow, your alerts and your notification preferences. If you turn notifications on, your phone's push address is stored too. We do not store your name or email address. Google may pass on your name and picture during sign-in; they are not saved."],
+        ["Why", "Only to provide what you asked for: finding vulnerabilities that affect you, sending alerts and showing the same list on your devices."],
+        ["Who receives it", "Apple or Google for sign-in, and Apple for iPhone notifications. A notification never contains a product name or a CVE number. Your inventory, account and searches are not sent to the vulnerability sources."],
+        ["Where it is stored", "Records are kept on a server in Frankfurt, Germany, rented from Bluehost. If you use the app outside Germany, your data is stored abroad."],
+        ["How long", "Account data is kept while the account exists. An unused session ends after 60 days. Delivery records of notifications are deleted after 30 days. To prevent abuse, a digest made from the network address is kept for about a day at most. The server's technical logs may hold the time and network address of a request for a short while. Daily backups of the server are kept for about 7 days, and a deleted account leaves them within that time."],
+        ["On your device", "Your session is protected by Apple's Keychain. The last public records are kept on the device so that they open without a connection."],
+        ["Deletion and your rights", "Account > Delete my account permanently deletes your account and everything linked to it at once. Only the copy in the server's daily backups takes about 7 days to go. If you signed in with Apple, the app's access to your Apple account is withdrawn as well. Under Turkish Law No. 6698 and, where it applies, the GDPR, you may ask for access, correction or deletion and complain to your data protection authority."]
+      ]
+    },
+    "terms": {
+      "title": "Terms of use",
+      "parts": [
+        ["What the app does", "VulneMobil compares public vulnerability records with the products you add and shows the ones that may affect you."],
+        ["Limits of the results", "Sources can be late, incomplete or wrong. A missing record does not mean that your product is safe. Check the vendor's notice and make a backup before you update. The app does not replace professional security services."],
+        ["Notifications", "Notifications may be delayed or not arrive. Do not rely on VulneMobil as the only warning for critical systems."],
+        ["What we expect", "Use your account for yourself. Do not try to disrupt the service, reach other people's data or use the records for attacks."],
+        ["Sources and trademarks", "Records come from the CVE Program, CISA KEV, FIRST EPSS and NVD. CVE is a registered trademark of The MITRE Corporation. This product uses the NVD API but is not endorsed or certified by the NVD. Product names and trademarks belong to their owners. None of these organisations endorses VulneMobil."],
+        ["Liability", "The app is provided as is. To the extent the law allows, no liability is accepted for damage caused by errors in the records or interruptions of the service. Your statutory rights as a consumer remain."],
+        ["Changes and ending", "If the terms change, the new text appears here with its date. You can end your use at any time by deleting your account. Turkish law applies, without affecting mandatory consumer rules where you live."]
+      ]
+    },
+    "support": {
+      "title": "Support",
+      "parts": [
+        ["Contact", "Write to the address above with questions and problem reports. There is no need to send the products or servers that you use."],
+        ["No notifications", "Tap Account > Enable notifications in the app. If you refused permission before, turn it on in iPhone Settings > VulneMobil > Notifications."],
+        ["A vulnerability is missing or matched wrongly", "Check the vendor and version of the product in Inventory. Sources can publish a record late or incompletely. Send us the CVE number and we will look."],
+        ["Deleting the account", "Account > Delete my account. The account and everything linked to it are deleted at once, and the copy in the daily backups within about 7 days."]
+      ]
+    }
+  }
+}

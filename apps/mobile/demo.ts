@@ -1,9 +1,14 @@
 import { qualifies } from "./alerts";
 import type { components } from "./generated";
+import { known, letters } from "./incele";
+import type { Source } from "./LinkScreen";
 type S = components["schemas"];
 export type Unit = {
   id: number;
+  /** Absent for the sample gateway, which the demo events are about. */
+  product?: { id: string; name: string };
   version: string;
+  platform?: string;
   internet?: boolean;
   critical?: boolean;
   findings?: Record<
@@ -80,6 +85,7 @@ export const fresh = () => ({
   now: Date.parse("2026-01-01T12:00:00Z"),
   watch: false,
   follow: false,
+  follows: [] as string[],
   saved: [] as number[],
   events: [] as {
     key: string;
@@ -103,6 +109,8 @@ export const fresh = () => ({
 export type State = ReturnType<typeof fresh>;
 export function evaluate(a: State, u: Unit, id: number) {
   const second = id === 2;
+  // The demo events are about the sample gateway only.
+  if (u.product) return { impact: "none", priority: "info" } as const;
   if (second && a.scenario === "withdrawn")
     return { impact: "none", priority: "info" } as const;
   return decide({
@@ -295,4 +303,203 @@ export function delivery(a: State, key: string) {
     !(a.bypass && key === "urgent")
     ? "later"
     : "now";
+}
+
+type Flaw = {
+  id: string;
+  title: [string, string];
+  from: string;
+  /** Without it no release fixes the flaw. */
+  before?: string;
+  score: number;
+  exploited?: boolean;
+};
+/** Real product names with invented records, for links from another app. */
+const shelves: {
+  id: string;
+  vendor: string;
+  versions: string[];
+  flaws: Flaw[];
+}[] = [
+  {
+    id: "nginx",
+    vendor: "F5",
+    versions: ["1.20.1", "1.20.0", "1.18.10", "1.18.0", "1.16.0"],
+    flaws: [
+      {
+        id: "CVE-2099-2001",
+        title: ["Bellek taşması", "Memory overflow"],
+        from: "1.16.0",
+        before: "1.18.10",
+        score: 9.8,
+        exploited: true,
+      },
+      {
+        id: "CVE-2099-2002",
+        title: ["İstek ayrıştırma hatası", "Request parsing flaw"],
+        from: "0",
+        before: "1.20.1",
+        score: 7.5,
+      },
+      {
+        id: "CVE-2099-2003",
+        title: ["Günlük bilgisinin sızması", "Log disclosure"],
+        from: "0",
+        before: "1.18.0",
+        score: 5.3,
+      },
+      {
+        id: "CVE-2099-2004",
+        title: ["Yavaş istekle hizmet kesintisi", "Slow request denial"],
+        from: "0",
+        score: 4.3,
+      },
+    ],
+  },
+  {
+    id: "openssh",
+    vendor: "OpenBSD",
+    versions: ["9.7p1", "9.6p1", "9.5p1"],
+    flaws: [
+      {
+        id: "CVE-2099-2011",
+        title: ["Oturum açma yarış durumu", "Sign-in race condition"],
+        from: "8.5",
+        before: "9.7",
+        score: 8.1,
+      },
+      {
+        id: "CVE-2099-2012",
+        title: ["Anahtar aracısı hatası", "Key agent flaw"],
+        from: "0",
+        before: "9.6",
+        score: 6.5,
+      },
+    ],
+  },
+  {
+    id: "wordpress",
+    vendor: "WordPress",
+    versions: ["6.5", "6.4.3", "6.4.2"],
+    flaws: [
+      {
+        id: "CVE-2099-2021",
+        title: ["Yetkisiz içerik değiştirme", "Unauthorized content change"],
+        from: "0",
+        before: "6.5",
+        score: 8.8,
+      },
+      {
+        id: "CVE-2099-2022",
+        title: ["Yorumda betik çalıştırma", "Script in a comment"],
+        from: "6.0",
+        before: "6.4.3",
+        score: 5.4,
+      },
+    ],
+  },
+];
+/** Negative when a is older. 9.6p1 counts as 9.6; null when one is no version number. */
+export function compare(a: string, b: string): number | null {
+  const [x, y] = [a, b].map((v) =>
+    /^\d+(\.\d+)*(p\d+)?$/.test(v)
+      ? v.replace(/p\d+$/, "").split(".").map(Number)
+      : null,
+  );
+  if (!x || !y) return null;
+  for (let i = 0; i < Math.max(x.length, y.length); i++)
+    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
+  return 0;
+}
+export const versionsOf = (id: string) =>
+  shelves.find((s) => "demo-" + s.id === id)?.versions ?? [];
+/** Stands in for the server behind a link. */
+export function shelf(en: boolean): Source {
+  const base = require("../../contracts/fixtures/cve.json") as S["Cve"];
+  const products = shelves.map((s) => ({
+    id: "demo-" + s.id,
+    name: known(s.id)!.name,
+    vendorId: "demo-" + letters(s.vendor),
+    vendorName: s.vendor,
+    cveCount: s.flaws.length,
+  }));
+  return {
+    find: async ({ q = "", cpe }) =>
+      products.filter((p, i) =>
+        cpe
+          ? (cpe + ":").startsWith(known(shelves[i].id)!.cpe + ":")
+          : letters(q) && letters(p.vendorName + p.name).includes(letters(q)),
+      ),
+    affecting: async (id, { version }) => {
+      const at = products.findIndex((p) => p.id === id);
+      if (at < 0) throw Error("404 not_found");
+      const items = shelves[at].flaws
+        .map((f) => {
+          const start = version ? compare(version, f.from) : null;
+          const end = version && f.before ? compare(version, f.before) : -1;
+          const impact =
+            start === null || end === null
+              ? ("possible" as const)
+              : start >= 0 && end < 0
+                ? ("affected" as const)
+                : null;
+          return { f, impact };
+        })
+        .flatMap(({ f, impact }) =>
+          impact
+            ? [
+                {
+                  impact,
+                  exploited: !!f.exploited,
+                  reasons: [],
+                  cve: {
+                    ...base,
+                    cveId: f.id,
+                    title: "DEMO · " + f.title[+en],
+                    summary: en
+                      ? "Invented record for the demo."
+                      : "Demo için uydurulmuş kayıt.",
+                    kev: f.exploited ? true : null,
+                    cvss: [{ ...base.cvss[0], score: f.score }],
+                    products: [
+                      {
+                        ...base.products[0],
+                        productId: id,
+                        productName: products[at].name,
+                        fromInclusive: f.from,
+                        untilExclusive: f.before ?? "",
+                      },
+                    ],
+                    remediation: f.before
+                      ? {
+                          ...base.remediation,
+                          status: "fixed" as const,
+                          fixedVersions: [f.before],
+                          steps: [
+                            en
+                              ? "Update to " + f.before + "."
+                              : f.before + " sürümüne güncelle.",
+                          ],
+                          sourceRefs: ["demo"],
+                        }
+                      : base.remediation,
+                    matches: [] as [],
+                  },
+                },
+              ]
+            : [],
+        );
+      const count = (kind: string) =>
+        items.filter((i) => i.impact === kind).length;
+      return {
+        product: products[at],
+        version: version ?? null,
+        affected: count("affected"),
+        possible: count("possible"),
+        items,
+        nextCursor: null,
+        asOf: "2026-01-01T12:00:00Z",
+      };
+    },
+  };
 }

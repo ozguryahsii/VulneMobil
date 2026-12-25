@@ -2,16 +2,22 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Api } from "../mobile/api";
 import Guest from "../mobile/Guest";
+import LinkScreen, { Held } from "../mobile/LinkScreen";
+import { receive, useLink } from "../mobile/link";
+import Legal from "../mobile/Legal";
 import Live from "../mobile/Live";
+import { Chase } from "../mobile/scenes";
 if (!__DEV__)
   window.fetch = async (url, opts) => {
     const r = await window.vm.request(url, opts);
     return new Response(r.status === 204 ? null : r.body, { status: r.status });
   };
 const Demo = __DEV__ ? require("../mobile/DemoScreen").default : null;
+const trial = process.env.EXPO_PUBLIC_TRIAL === "1";
+let origin = process.env.EXPO_PUBLIC_API_URL;
 const api = () =>
   new Api(
-    process.env.EXPO_PUBLIC_API_URL,
+    origin,
     () => window.vm.load(),
     (s) => window.vm.save(s),
   );
@@ -19,17 +25,25 @@ function Desktop() {
   const [en, language] = useState(localStorage.language === "en"),
     [user, set] = useState(__DEV__ ? localStorage.active || "" : "loading"),
     [guest, visit] = useState(false),
+    [legal, read] = useState(false),
     [busy, wait] = useState(false),
-    [client, connect] = useState(null);
+    [client, connect] = useState(null),
+    [providers, offer] = useState({});
+  const waiting = useLink();
   const l = (tr, eng) => (en ? eng : tr);
+  useEffect(() => window.vm?.links?.(receive), []);
   useEffect(() => {
     if (!__DEV__) {
-      const a = api();
-      connect(a);
-      window.vm
-        .load()
-        .then((s) => set(s ? "api" : ""))
-        .catch(() => set(""));
+      (async () => {
+        if (trial) {
+          origin = await window.vm.endpoint();
+          if (localStorage.account)
+            await window.vm.account(localStorage.account);
+        }
+        offer(await window.vm.providers());
+        connect(api());
+        set((await window.vm.load()) ? "api" : "");
+      })().catch(() => set(""));
     }
     function keys(e) {
       if (!e.metaKey && !e.ctrlKey) return;
@@ -37,7 +51,7 @@ function Desktop() {
         e.preventDefault();
         document.querySelector("main input")?.focus();
       }
-      if (/^[1-4]$/.test(e.key)) {
+      if (/^[1-5]$/.test(e.key)) {
         document.querySelectorAll("nav button")[Number(e.key) - 1]?.click();
       }
     }
@@ -48,20 +62,27 @@ function Desktop() {
     localStorage.active = id;
     set(id);
   }
-  async function login(provider) {
+  async function login(provider, account) {
     wait(true);
     try {
+      if (trial) {
+        await window.vm.account(account ?? null);
+        if (account) localStorage.account = account;
+        else localStorage.removeItem("account");
+      }
       await client.login(provider, (nonce) =>
         window.vm.identity(provider, nonce),
       );
       set("api");
-    } catch {
-      alert(l("Giriş tamamlanamadı.", "Sign-in failed."));
+    } catch (e) {
+      if (!/Cancelled/.test(String(e)))
+        alert(l("Giriş tamamlanamadı.", "Sign-in failed."));
     } finally {
       wait(false);
     }
   }
   if (user === "loading") return <main>VulneMobil…</main>;
+  if (legal && !waiting) return <Legal en={en} back={() => read(false)} />;
   if (guest)
     return (
       <Guest mock={__DEV__} en={en} login={() => visit(false)} client={api} />
@@ -79,13 +100,18 @@ function Desktop() {
         }}
       />
     );
+  if (waiting && !waiting.link.ok)
+    return <LinkScreen key={waiting.id} {...{ waiting, en }} />;
   return (
     <div className="landing">
-      <div className="art" />
+      <div className="art">
+        <Chase />
+      </div>
       <section className="entry" inert={busy}>
         <div className="brand">
           <img src="icon.png" alt="" /> VulneMobil
         </div>
+        <Held {...{ waiting, en }} />
         <h1>
           {l(
             "Kullandığın ürünlerdeki açıkları takip et.",
@@ -101,6 +127,14 @@ function Desktop() {
         <button className="primary" onClick={() => visit(true)}>
           {l("Misafir olarak göz at", "Browse as guest")}
         </button>
+        {["apple", "google"]
+          .filter((p) => !__DEV__ && providers[p])
+          .map((p) => (
+            <button key={p} onClick={() => login(p)}>
+              {p === "apple" ? "Apple" : "Google"}
+              {l(" ile devam et", " sign-in")}
+            </button>
+          ))}
         {__DEV__ ? (
           <>
             <button
@@ -120,12 +154,22 @@ function Desktop() {
             </small>
           </>
         ) : (
-          ["apple", "google"].map((p) => (
-            <button key={p} onClick={() => login(p)}>
-              {p === "apple" ? "Apple" : "Google"}
-              {l(" ile devam et", " sign-in")}
-            </button>
-          ))
+          trial && (
+            <>
+              <button onClick={() => login("apple", "a")}>
+                {l("Test hesabı A ile gir", "Sign in as test account A")}
+              </button>
+              <button onClick={() => login("apple", "b")}>
+                {l("Test hesabı B ile gir", "Sign in as test account B")}
+              </button>
+              <small>
+                {l(
+                  "DENEME · GERÇEK CVE KAYITLARI · SUNUCU BU MAC'TE",
+                  "TRIAL · REAL CVE RECORDS · SERVER ON THIS MAC",
+                )}
+              </small>
+            </>
+          )
         )}
         <button
           className="lang"
@@ -135,6 +179,9 @@ function Desktop() {
           }}
         >
           Türkçe / English
+        </button>
+        <button className="lang" onClick={() => read(true)}>
+          {l("Gizlilik ve kullanım koşulları", "Privacy and terms")}
         </button>
       </section>
     </div>

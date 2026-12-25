@@ -1,7 +1,12 @@
 import Storage from "@react-native-async-storage/async-storage";
 import { publicSnapshot, restorePublic } from "./publicCache";
-import React, { useState, useEffect } from "react";
-import { theme } from "./ui";
+import React, { useEffect, useMemo, useState } from "react";
+import CveCard from "./CveCard";
+import CveDetail from "./CveDetail";
+import LinkScreen, { type Source } from "./LinkScreen";
+import { useLink } from "./link";
+import { Scan } from "./scenes";
+import { localTime, theme } from "./ui";
 import type { Api } from "./api";
 import type { components } from "./generated";
 type Page = components["schemas"]["PublicPage"];
@@ -39,7 +44,7 @@ export default function Guest({
     fail(false);
     try {
       let result: Page;
-      if (__DEV__ && mock) {
+      if ((__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") && mock) {
         const { record } = require("./demo") as typeof import("./demo");
         result = {
           items: [2, 1]
@@ -101,6 +106,28 @@ export default function Guest({
   useEffect(() => {
     load();
   }, []);
+  const waiting = useLink();
+  const source = useMemo((): Source => {
+    if ((__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") && mock)
+      return (require("./demo") as typeof import("./demo")).shelf(en);
+    try {
+      const api = client();
+      api.language = en ? "en" : "tr";
+      return api;
+    } catch (e) {
+      // Without a server address there is no client. The screen says so.
+      const fail = () => Promise.reject(e);
+      return { find: fail, affecting: fail };
+    }
+  }, [mock, en]);
+  if (waiting)
+    return (
+      <LinkScreen
+        key={waiting.id}
+        {...{ waiting, source, en }}
+        signIn={login}
+      />
+    );
   return screen(
     <>
       {t(
@@ -117,33 +144,21 @@ export default function Guest({
           l(
             "Çevrimdışı · Son genel kayıtlar ",
             "Offline · Last public records ",
-          ) + new Date(page.asOf).toLocaleString(en ? "en-US" : "tr-TR"),
+          ) + localTime(page.asOf, en),
           15,
           "#FFD128",
         )}
       {detail ? (
         <>
           {b("‹ " + l("Genel akış", "General feed"), () => open(undefined))}
-          {t(detail.cveId, 16, mint)}
-          {t(detail.title, 25)}
-          {t(detail.summary)}
-          {t("CVSS " + (detail.cvss[0]?.score ?? "—"))}
-          {t(l("Çözüm", "Remediation"), 20)}
-          {t(
-            [
-              ...detail.remediation.fixedVersions,
-              ...detail.remediation.steps,
-              ...detail.remediation.workarounds,
-              ...detail.remediation.verification,
-            ].join("\n") || l("Doğrulanmış çözüm yok.", "No verified fix."),
-          )}
-          {t(detail.modifiedAt, 14)}
+          <CveDetail cve={detail} en={en} />
         </>
       ) : (
         <>
           {t(l("Genel akış", "General feed"), 30)}
           {field(l("CVE veya ürün ara", "Search CVE or product"), q, search)}
           {b(busy ? "…" : l("Ara", "Search"), () => load())}
+          <Scan on={busy} />
           {failed &&
             t(
               l(
@@ -151,21 +166,19 @@ export default function Guest({
                 "Unable to update. Retry.",
               ),
             )}
-          {page && t(page.asOf, 13)}
+          {page && t(localTime(page.asOf, en), 13)}
           {page &&
             !page.items.length &&
             t(l("Kayıt bulunamadı.", "No results."))}
-          {page?.items.map((c) =>
-            card(
-              <>
-                {t(c.cveId, 15, mint)}
-                {t(c.title, 20)}
-                {t("CVSS " + (c.cvss[0]?.score ?? "—"))}
-                {b(l("Ayrıntılar", "Details"), () => open(c))}
-              </>,
-              c.cveId,
-            ),
-          )}
+          {page?.items.map((c) => (
+            <CveCard
+              key={c.cveId}
+              cve={c}
+              light={false}
+              en={en}
+              open={() => open(c)}
+            />
+          ))}
           {page?.nextCursor && b(l("Daha fazla", "More"), () => load(true))}
         </>
       )}
@@ -189,5 +202,6 @@ export default function Guest({
           </>,
         ),
     detail?.cveId ?? "feed",
+    detail ? 20 : 0,
   );
 }

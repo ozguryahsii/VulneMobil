@@ -20,6 +20,7 @@ const list = [
   "subscriptions",
   "cves",
   "findings",
+  "plans",
   "bookmarks",
   "alerts",
   "preferences",
@@ -79,6 +80,7 @@ async function main() {
   const checks = [
     ["public/cves", false, "tr"],
     ["public/cves", false, "en"],
+    ["public/products", false, "tr"],
     ...(token ? list.map((p) => [p, true, "tr"]) : []),
   ];
   for (const args of checks) {

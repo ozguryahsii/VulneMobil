@@ -1,0 +1,3091 @@
+{
+ "records": [
+  {
+   "dataType": "CVE_RECORD",
+   "dataVersion": "5.2",
+   "cveMetadata": {
+    "cveId": "CVE-2025-14847",
+    "assignerOrgId": "a39b4221-9bd0-4244-95fc-f3e2e07f1deb",
+    "state": "PUBLISHED",
+    "assignerShortName": "mongodb",
+    "dateReserved": "2025-12-17T18:56:21.301Z",
+    "datePublished": "2025-12-19T11:00:22.465Z",
+    "dateUpdated": "2026-02-26T16:07:25.054Z"
+   },
+   "containers": {
+    "cna": {
+     "affected": [
+      {
+       "defaultStatus": "unaffected",
+       "product": "MongoDB Server",
+       "vendor": "MongoDB Inc.",
+       "versions": [
+        {
+         "lessThan": "8.2.3",
+         "status": "affected",
+         "version": "8.2",
+         "versionType": "custom"
+        },
+        {
+         "lessThan": "8.0.17",
+         "status": "affected",
+         "version": "8.0",
+         "versionType": "custom"
+        },
+        {
+         "lessThan": "7.0.28",
+         "status": "affected",
+         "version": "7.0",
+         "versionType": "custom"
+        },
+        {
+         "lessThan": "6.0.27",
+         "status": "affected",
+         "version": "6.0",
+         "versionType": "custom"
+        },
+        {
+         "lessThan": "5.0.32",
+         "status": "affected",
+         "version": "5.0",
+         "versionType": "custom"
+        },
+        {
+         "lessThan": "4.4.30",
+         "status": "affected",
+         "version": "4.4",
+         "versionType": "custom"
+        },
+        {
+         "status": "affected",
+         "version": "4.2",
+         "versionType": "custom"
+        },
+        {
+         "status": "affected",
+         "version": "4.0",
+         "versionType": "custom"
+        },
+        {
+         "status": "affected",
+         "version": "3.6",
+         "versionType": "custom"
+        }
+       ]
+      }
+     ],
+     "descriptions": [
+      {
+       "lang": "en",
+       "supportingMedia": [
+        {
+         "base64": false,
+         "type": "text/html",
+         "value": "<p><span style=\"background-color: transparent;\">Mismatched length fields in Zlib compressed protocol headers may allow a read of uninitialized heap memory by an unauthenticated client. This issue affects all MongoDB Server v7.0 prior to 7.0.28 versions, MongoDB Server v8.0 versions prior to 8.0.17, MongoDB Server v8.2 versions prior to 8.2.3, MongoDB Server v6.0 versions prior to 6.0.27, MongoDB Server v5.0 versions prior to 5.0.32, MongoDB Server v4.4 versions prior to 4.4.30, MongoDB Server v4.2 versions greater than or equal to 4.2.0, MongoDB Server v4.0 versions greater than or equal to 4.0.0, and MongoDB Server v3.6 versions greater than or equal to 3.6.0.</span></p>"
+        }
+       ],
+       "value": "Mismatched length fields in Zlib compressed protocol headers may allow a read of uninitialized heap memory by an unauthenticated client. This issue affects all MongoDB Server v7.0 prior to 7.0.28 versions, MongoDB Server v8.0 versions prior to 8.0.17, MongoDB Server v8.2 versions prior to 8.2.3, MongoDB Server v6.0 versions prior to 6.0.27, MongoDB Server v5.0 versions prior to 5.0.32, MongoDB Server v4.4 versions prior to 4.4.30, MongoDB Server v4.2 versions greater than or equal to 4.2.0, MongoDB Server v4.0 versions greater than or equal to 4.0.0, and MongoDB Server v3.6 versions greater than or equal to 3.6.0."
+      }
+     ],
+     "metrics": [
+      {
+       "cvssV4_0": {
+        "Automatable": "NOT_DEFINED",
+        "Recovery": "NOT_DEFINED",
+        "Safety": "NOT_DEFINED",
+        "attackComplexity": "LOW",
+        "attackRequirements": "NONE",
+        "attackVector": "NETWORK",
+        "baseScore": 8.7,
+        "baseSeverity": "HIGH",
+        "exploitMaturity": "NOT_DEFINED",
+        "privilegesRequired": "NONE",
+        "providerUrgency": "NOT_DEFINED",
+        "subAvailabilityImpact": "NONE",
+        "subConfidentialityImpact": "NONE",
+        "subIntegrityImpact": "NONE",
+        "userInteraction": "NONE",
+        "valueDensity": "NOT_DEFINED",
+        "vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        "version": "4.0",
+        "vulnAvailabilityImpact": "NONE",
+        "vulnConfidentialityImpact": "HIGH",
+        "vulnIntegrityImpact": "NONE",
+        "vulnerabilityResponseEffort": "NOT_DEFINED"
+       },
+       "format": "CVSS",
+       "scenarios": [
+        {
+         "lang": "en",
+         "value": "GENERAL"
+        }
+       ]
+      },
+      {
+       "cvssV3_1": {
+        "attackComplexity": "LOW",
+        "attackVector": "NETWORK",
+        "availabilityImpact": "NONE",
+        "baseScore": 7.5,
+        "baseSeverity": "HIGH",
+        "confidentialityImpact": "HIGH",
+        "integrityImpact": "NONE",
+        "privilegesRequired": "NONE",
+        "scope": "UNCHANGED",
+        "userInteraction": "NONE",
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+        "version": "3.1"
+       },
+       "format": "CVSS",
+       "scenarios": [
+        {
+         "lang": "en",
+         "value": "GENERAL"
+        }
+       ]
+      }
+     ],
+     "problemTypes": [
+      {
+       "descriptions": [
+        {
+         "cweId": "CWE-130",
+         "description": "CWE-130: Improper Handling of Length Parameter Inconsistency",
+         "lang": "en",
+         "type": "CWE"
+        }
+       ]
+      }
+     ],
+     "providerMetadata": {
+      "orgId": "a39b4221-9bd0-4244-95fc-f3e2e07f1deb",
+      "shortName": "mongodb",
+      "dateUpdated": "2025-12-19T11:00:22.465Z"
+     },
+     "references": [
+      {
+       "url": "https://jira.mongodb.org/browse/SERVER-115508"
+      }
+     ],
+     "source": {
+      "discovery": "INTERNAL"
+     },
+     "title": "Zlib compressed protocol header length confusion may allow memory read",
+     "x_generator": {
+      "engine": "Vulnogram 0.5.0"
+     }
+    },
+    "adp": [
+     {
+      "metrics": [
+       {
+        "other": {
+         "type": "ssvc",
+         "content": {
+          "id": "CVE-2025-14847",
+          "role": "CISA Coordinator",
+          "options": [
+           {
+            "Exploitation": "active"
+           },
+           {
+            "Automatable": "yes"
+           },
+           {
+            "Technical Impact": "partial"
+           }
+          ],
+          "version": "2.0.3",
+          "timestamp": "2025-12-30T04:55:27.463830Z"
+         }
+        }
+       },
+       {
+        "other": {
+         "type": "kev",
+         "content": {
+          "dateAdded": "2025-12-29",
+          "reference": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-14847"
+         }
+        }
+       }
+      ],
+      "references": [
+       {
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-14847",
+        "tags": [
+         "government-resource"
+        ]
+       }
+      ],
+      "title": "CISA ADP Vulnrichment",
+      "providerMetadata": {
+       "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "shortName": "CISA-ADP",
+       "dateUpdated": "2026-02-26T16:07:25.054Z"
+      }
+     },
+     {
+      "providerMetadata": {
+       "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+       "shortName": "CVE",
+       "dateUpdated": "2026-01-12T16:53:51.797Z"
+      },
+      "references": [
+       {
+        "url": "http://www.openwall.com/lists/oss-security/2025/12/29/21"
+       },
+       {
+        "url": "https://www.vicarius.io/vsociety/posts/cve-2025-14847-detection-script-heap-memory-exposure-in-mongodb-server"
+       },
+       {
+        "url": "https://www.vicarius.io/vsociety/posts/cve-2025-14847-mitigation-script-heap-memory-exposure-in-mongodb-server"
+       },
+       {
+        "url": "https://www.smartkeyss.com/post/mongobleed-pre-auth-memory-disclosure-via-op_compressed-in-mongodb-cve-2025-14847"
+       }
+      ],
+      "title": "CVE Program Container",
+      "x_generator": {
+       "engine": "ADPogram 0.0.1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "dataType": "CVE_RECORD",
+   "dataVersion": "5.2",
+   "cveMetadata": {
+    "cveId": "CVE-2025-49844",
+    "assignerOrgId": "a0819718-46f1-4df5-94e2-005712e83aaa",
+    "state": "PUBLISHED",
+    "assignerShortName": "GitHub_M",
+    "dateReserved": "2025-06-11T14:33:57.800Z",
+    "datePublished": "2025-10-03T19:27:23.609Z",
+    "dateUpdated": "2026-03-20T14:08:37.823Z"
+   },
+   "containers": {
+    "cna": {
+     "title": "Redis Lua Use-After-Free may lead to remote code execution",
+     "problemTypes": [
+      {
+       "descriptions": [
+        {
+         "cweId": "CWE-416",
+         "lang": "en",
+         "description": "CWE-416: Use After Free",
+         "type": "CWE"
+        }
+       ]
+      }
+     ],
+     "metrics": [
+      {
+       "cvssV3_1": {
+        "attackComplexity": "LOW",
+        "attackVector": "NETWORK",
+        "availabilityImpact": "HIGH",
+        "baseScore": 10,
+        "baseSeverity": "CRITICAL",
+        "confidentialityImpact": "HIGH",
+        "integrityImpact": "HIGH",
+        "privilegesRequired": "LOW",
+        "scope": "CHANGED",
+        "userInteraction": "NONE",
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H",
+        "version": "3.1"
+       }
+      }
+     ],
+     "references": [
+      {
+       "name": "https://github.com/redis/redis/security/advisories/GHSA-4789-qfc9-5f9q",
+       "tags": [
+        "x_refsource_CONFIRM"
+       ],
+       "url": "https://github.com/redis/redis/security/advisories/GHSA-4789-qfc9-5f9q"
+      },
+      {
+       "name": "https://github.com/redis/redis/commit/d5728cb5795c966c5b5b1e0f0ac576a7e69af539",
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "https://github.com/redis/redis/commit/d5728cb5795c966c5b5b1e0f0ac576a7e69af539"
+      },
+      {
+       "name": "https://github.com/redis/redis/releases/tag/8.2.2",
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "https://github.com/redis/redis/releases/tag/8.2.2"
+      }
+     ],
+     "affected": [
+      {
+       "vendor": "redis",
+       "product": "redis",
+       "versions": [
+        {
+         "version": "< 8.2.2",
+         "status": "affected"
+        }
+       ]
+      }
+     ],
+     "providerMetadata": {
+      "orgId": "a0819718-46f1-4df5-94e2-005712e83aaa",
+      "shortName": "GitHub_M",
+      "dateUpdated": "2025-10-03T19:27:23.609Z"
+     },
+     "descriptions": [
+      {
+       "lang": "en",
+       "value": "Redis is an open source, in-memory database that persists on disk. Versions 8.2.1 and below allow an authenticated user to use a specially crafted Lua script to manipulate the garbage collector, trigger a use-after-free and potentially lead to remote code execution. The problem exists in all versions of Redis with Lua scripting. This issue is fixed in version 8.2.2. To workaround this issue without patching the redis-server executable is to prevent users from executing Lua scripts. This can be done using ACL to restrict EVAL and EVALSHA commands."
+      }
+     ],
+     "source": {
+      "advisory": "GHSA-4789-qfc9-5f9q",
+      "discovery": "UNKNOWN"
+     }
+    },
+    "adp": [
+     {
+      "references": [
+       {
+        "url": "https://github.com/lastvocher/redis-CVE-2025-49844",
+        "tags": [
+         "exploit"
+        ]
+       }
+      ],
+      "metrics": [
+       {
+        "other": {
+         "type": "ssvc",
+         "content": {
+          "timestamp": "2026-03-20T03:55:40.030296Z",
+          "id": "CVE-2025-49844",
+          "options": [
+           {
+            "Exploitation": "poc"
+           },
+           {
+            "Automatable": "no"
+           },
+           {
+            "Technical Impact": "total"
+           }
+          ],
+          "role": "CISA Coordinator",
+          "version": "2.0.3"
+         }
+        }
+       }
+      ],
+      "title": "CISA ADP Vulnrichment",
+      "providerMetadata": {
+       "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "shortName": "CISA-ADP",
+       "dateUpdated": "2026-03-20T14:08:37.823Z"
+      }
+     },
+     {
+      "title": "CVE Program Container",
+      "references": [
+       {
+        "url": "http://www.openwall.com/lists/oss-security/2025/10/07/2"
+       }
+      ],
+      "providerMetadata": {
+       "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+       "shortName": "CVE",
+       "dateUpdated": "2025-11-04T21:11:33.153Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "dataType": "CVE_RECORD",
+   "dataVersion": "5.2",
+   "cveMetadata": {
+    "cveId": "CVE-2025-53770",
+    "assignerOrgId": "f38d906d-7342-40ea-92c1-6c4a2c6478c8",
+    "state": "PUBLISHED",
+    "assignerShortName": "microsoft",
+    "dateReserved": "2025-07-09T13:25:25.500Z",
+    "datePublished": "2025-07-20T01:06:33.607Z",
+    "dateUpdated": "2026-08-04T03:55:52.588Z"
+   },
+   "containers": {
+    "cna": {
+     "title": "Microsoft SharePoint Server Remote Code Execution Vulnerability",
+     "datePublic": "2025-07-19T07:00:00.000Z",
+     "cpeApplicability": [
+      {
+       "nodes": [
+        {
+         "operator": "OR",
+         "negate": false,
+         "cpeMatch": [
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:microsoft:sharepoint_server_2016:*:*:*:*:enterprise:*:*:*",
+           "versionStartIncluding": "16.0.0",
+           "versionEndExcluding": "16.0.5513.1001"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:microsoft:sharepoint_server_2019:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "16.0.0",
+           "versionEndExcluding": "16.0.10417.20037"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:microsoft:sharepoint_server:*:*:*:*:subscription:*:*:*",
+           "versionStartIncluding": "16.0.0",
+           "versionEndExcluding": "16.0.18526.20508"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "affected": [
+      {
+       "vendor": "Microsoft",
+       "product": "Microsoft SharePoint Enterprise Server 2016",
+       "platforms": [
+        "x64-based Systems"
+       ],
+       "versions": [
+        {
+         "version": "16.0.0",
+         "lessThan": "16.0.5513.1001",
+         "versionType": "custom",
+         "status": "affected"
+        }
+       ]
+      },
+      {
+       "vendor": "Microsoft",
+       "product": "Microsoft SharePoint Server 2019",
+       "platforms": [
+        "x64-based Systems"
+       ],
+       "versions": [
+        {
+         "version": "16.0.0",
+         "lessThan": "16.0.10417.20037",
+         "versionType": "custom",
+         "status": "affected"
+        }
+       ]
+      },
+      {
+       "vendor": "Microsoft",
+       "product": "Microsoft SharePoint Server Subscription Edition",
+       "platforms": [
+        "x64-based Systems"
+       ],
+       "versions": [
+        {
+         "version": "16.0.0",
+         "lessThan": "16.0.18526.20508",
+         "versionType": "custom",
+         "status": "affected"
+        }
+       ]
+      }
+     ],
+     "descriptions": [
+      {
+       "value": "Deserialization of untrusted data in on-premises Microsoft SharePoint Server allows an unauthorized attacker to execute code over a network.\nMicrosoft is aware that an exploit for CVE-2025-53770 exists in the wild.\nMicrosoft is preparing and fully testing a comprehensive update to address this vulnerability.  In the meantime, please make sure that the mitigation provided in this CVE documentation is in place so that you are protected from exploitation.",
+       "lang": "en-US"
+      }
+     ],
+     "problemTypes": [
+      {
+       "descriptions": [
+        {
+         "description": "CWE-502: Deserialization of Untrusted Data",
+         "lang": "en-US",
+         "type": "CWE",
+         "cweId": "CWE-502"
+        }
+       ]
+      }
+     ],
+     "providerMetadata": {
+      "orgId": "f38d906d-7342-40ea-92c1-6c4a2c6478c8",
+      "shortName": "microsoft",
+      "dateUpdated": "2026-02-13T19:07:56.860Z"
+     },
+     "references": [
+      {
+       "name": "Microsoft SharePoint Server Remote Code Execution Vulnerability",
+       "tags": [
+        "vendor-advisory",
+        "patch"
+       ],
+       "url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-53770"
+      }
+     ],
+     "metrics": [
+      {
+       "format": "CVSS",
+       "scenarios": [
+        {
+         "lang": "en-US",
+         "value": "GENERAL"
+        }
+       ],
+       "cvssV3_1": {
+        "version": "3.1",
+        "baseSeverity": "CRITICAL",
+        "baseScore": 9.8,
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:F/RL:W/RC:C"
+       }
+      }
+     ]
+    },
+    "adp": [
+     {
+      "metrics": [
+       {
+        "other": {
+         "type": "kev",
+         "content": {
+          "dateAdded": "2025-07-20",
+          "reference": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-53770"
+         }
+        }
+       },
+       {
+        "other": {
+         "type": "ssvc",
+         "content": {
+          "timestamp": "2025-07-20T00:00:00+00:00",
+          "options": [
+           {
+            "Exploitation": "active"
+           },
+           {
+            "Automatable": "yes"
+           },
+           {
+            "Technical Impact": "total"
+           }
+          ],
+          "role": "CISA Coordinator",
+          "version": "2.0.3",
+          "id": "CVE-2025-53770"
+         }
+        }
+       }
+      ],
+      "references": [
+       {
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-53770",
+        "tags": [
+         "government-resource"
+        ]
+       }
+      ],
+      "timeline": [
+       {
+        "time": "2025-07-20T00:00:00.000Z",
+        "lang": "en",
+        "value": "CVE-2025-53770 added to CISA KEV"
+       }
+      ],
+      "title": "CISA ADP Vulnrichment",
+      "providerMetadata": {
+       "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "shortName": "CISA-ADP",
+       "dateUpdated": "2026-08-04T03:55:52.588Z"
+      }
+     },
+     {
+      "providerMetadata": {
+       "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+       "shortName": "CVE",
+       "dateUpdated": "2025-07-22T02:51:48.226Z"
+      },
+      "references": [
+       {
+        "url": "https://msrc.microsoft.com/blog/2025/07/customer-guidance-for-sharepoint-vulnerability-cve-2025-53770/"
+       },
+       {
+        "url": "https://www.cisa.gov/news-events/alerts/2025/07/20/microsoft-releases-guidance-exploitation-sharepoint-vulnerability-cve-2025-53770"
+       },
+       {
+        "url": "https://research.eye.security/sharepoint-under-siege/"
+       },
+       {
+        "url": "https://www.bleepingcomputer.com/news/microsoft/microsoft-sharepoint-zero-day-exploited-in-rce-attacks-no-patch-available/"
+       },
+       {
+        "url": "https://www.forbes.com/sites/daveywinder/2025/07/20/microsoft-confirms-ongoing-mass-sharepoint-attack---no-patch-available/"
+       },
+       {
+        "url": "https://x.com/Shadowserver/status/1946900837306868163"
+       },
+       {
+        "url": "https://github.com/kaizensecurity/CVE-2025-53770"
+       },
+       {
+        "url": "https://therecord.media/microsoft-sharepoint-zero-day-vulnerability-exploited-globally"
+       },
+       {
+        "url": "https://news.ycombinator.com/item?id=44629710"
+       },
+       {
+        "url": "https://arstechnica.com/security/2025/07/sharepoint-vulnerability-with-9-8-severity-rating-is-under-exploit-across-the-globe/"
+       },
+       {
+        "url": "https://www.darkreading.com/remote-workforce/microsoft-rushes-emergency-fix-exploited-sharepoint-toolshell-flaw"
+       }
+      ],
+      "title": "CVE Program Container",
+      "x_generator": {
+       "engine": "ADPogram 0.0.1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "dataType": "CVE_RECORD",
+   "dataVersion": "5.2",
+   "cveMetadata": {
+    "cveId": "CVE-2025-29927",
+    "assignerOrgId": "a0819718-46f1-4df5-94e2-005712e83aaa",
+    "state": "PUBLISHED",
+    "assignerShortName": "GitHub_M",
+    "dateReserved": "2025-03-12T13:42:22.136Z",
+    "datePublished": "2025-03-21T14:34:49.570Z",
+    "dateUpdated": "2026-12-21T16:55:46.884Z"
+   },
+   "containers": {
+    "cna": {
+     "title": "Authorization Bypass in Next.js Middleware",
+     "problemTypes": [
+      {
+       "descriptions": [
+        {
+         "cweId": "CWE-285",
+         "lang": "en",
+         "description": "CWE-285: Improper Authorization",
+         "type": "CWE"
+        }
+       ]
+      }
+     ],
+     "metrics": [
+      {
+       "cvssV3_1": {
+        "attackComplexity": "LOW",
+        "attackVector": "NETWORK",
+        "availabilityImpact": "NONE",
+        "baseScore": 9.1,
+        "baseSeverity": "CRITICAL",
+        "confidentialityImpact": "HIGH",
+        "integrityImpact": "HIGH",
+        "privilegesRequired": "NONE",
+        "scope": "UNCHANGED",
+        "userInteraction": "NONE",
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+        "version": "3.1"
+       }
+      }
+     ],
+     "references": [
+      {
+       "name": "https://github.com/vercel/next.js/security/advisories/GHSA-f82v-jwr5-mffw",
+       "tags": [
+        "x_refsource_CONFIRM"
+       ],
+       "url": "https://github.com/vercel/next.js/security/advisories/GHSA-f82v-jwr5-mffw"
+      },
+      {
+       "name": "https://github.com/vercel/next.js/commit/52a078da3884efe6501613c7834a3d02a91676d2",
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "https://github.com/vercel/next.js/commit/52a078da3884efe6501613c7834a3d02a91676d2"
+      },
+      {
+       "name": "https://github.com/vercel/next.js/commit/5fd3ae8f8542677c6294f32d18022731eab6fe48",
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "https://github.com/vercel/next.js/commit/5fd3ae8f8542677c6294f32d18022731eab6fe48"
+      },
+      {
+       "name": "https://github.com/vercel/next.js/releases/tag/v12.3.5",
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "https://github.com/vercel/next.js/releases/tag/v12.3.5"
+      },
+      {
+       "name": "https://github.com/vercel/next.js/releases/tag/v13.5.9",
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "https://github.com/vercel/next.js/releases/tag/v13.5.9"
+      }
+     ],
+     "affected": [
+      {
+       "vendor": "vercel",
+       "product": "next.js",
+       "versions": [
+        {
+         "version": ">= 11.1.4, < 12.3.5",
+         "status": "affected"
+        },
+        {
+         "version": ">= 14.0.0, < 14.2.25",
+         "status": "affected"
+        },
+        {
+         "version": ">= 15.0.0, < 15.2.3",
+         "status": "affected"
+        },
+        {
+         "version": ">= 13.0.0, < 13.5.9",
+         "status": "affected"
+        }
+       ]
+      }
+     ],
+     "providerMetadata": {
+      "orgId": "a0819718-46f1-4df5-94e2-005712e83aaa",
+      "shortName": "GitHub_M",
+      "dateUpdated": "2025-04-08T13:59:00.478Z"
+     },
+     "descriptions": [
+      {
+       "lang": "en",
+       "value": "Next.js is a React framework for building full-stack web applications. Starting in version 1.11.4 and prior to versions 12.3.5, 13.5.9, 14.2.25, and 15.2.3, it is possible to bypass authorization checks within a Next.js application, if the authorization check occurs in middleware. If patching to a safe version is infeasible, it is recommend that you prevent external user requests which contain the x-middleware-subrequest header from reaching your Next.js application. This vulnerability is fixed in 12.3.5, 13.5.9, 14.2.25, and 15.2.3."
+      }
+     ],
+     "source": {
+      "advisory": "GHSA-f82v-jwr5-mffw",
+      "discovery": "UNKNOWN"
+     }
+    },
+    "adp": [
+     {
+      "references": [
+       {
+        "url": "https://csirt.regione.toscana.it/impiego-di-agenti-di-ia-in-campagne-di-compromissione-automatizzate-bl01-261123-csirt-ita/",
+        "tags": [
+         "third-party-advisory"
+        ]
+       },
+       {
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-29927",
+        "tags": [
+         "government-resource"
+        ]
+       }
+      ],
+      "metrics": [
+       {
+        "other": {
+         "type": "ssvc",
+         "content": {
+          "timestamp": "2026-12-17T04:55:45.747240Z",
+          "id": "CVE-2025-29927",
+          "options": [
+           {
+            "Exploitation": "active"
+           },
+           {
+            "Automatable": "yes"
+           },
+           {
+            "Technical Impact": "total"
+           }
+          ],
+          "role": "CISA Coordinator",
+          "version": "2.0.3"
+         }
+        }
+       },
+       {
+        "other": {
+         "type": "kev",
+         "content": {
+          "dateAdded": "2026-12-16",
+          "reference": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-29927"
+         }
+        }
+       }
+      ],
+      "title": "CISA ADP Vulnrichment",
+      "providerMetadata": {
+       "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "shortName": "CISA-ADP",
+       "dateUpdated": "2026-12-21T16:55:46.884Z"
+      }
+     },
+     {
+      "title": "CVE Program Container",
+      "references": [
+       {
+        "url": "http://www.openwall.com/lists/oss-security/2025/03/23/3"
+       },
+       {
+        "url": "http://www.openwall.com/lists/oss-security/2025/03/23/4"
+       },
+       {
+        "url": "https://security.netapp.com/advisory/ntap-20250328-0002/"
+       }
+      ],
+      "providerMetadata": {
+       "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+       "shortName": "CVE",
+       "dateUpdated": "2025-03-28T15:03:09.597Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "dataType": "CVE_RECORD",
+   "dataVersion": "5.1",
+   "cveMetadata": {
+    "cveId": "CVE-2025-24813",
+    "assignerOrgId": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+    "state": "PUBLISHED",
+    "assignerShortName": "apache",
+    "dateReserved": "2025-01-24T08:51:50.296Z",
+    "datePublished": "2025-03-10T16:44:03.715Z",
+    "dateUpdated": "2025-10-29T11:49:44.413Z"
+   },
+   "containers": {
+    "cna": {
+     "affected": [
+      {
+       "defaultStatus": "unaffected",
+       "product": "Apache Tomcat",
+       "vendor": "Apache Software Foundation",
+       "versions": [
+        {
+         "lessThanOrEqual": "11.0.2",
+         "status": "affected",
+         "version": "11.0.0-M1",
+         "versionType": "semver"
+        },
+        {
+         "lessThanOrEqual": "10.1.34",
+         "status": "affected",
+         "version": "10.1.0-M1",
+         "versionType": "semver"
+        },
+        {
+         "lessThanOrEqual": "9.0.98",
+         "status": "affected",
+         "version": "9.0.0.M1",
+         "versionType": "semver"
+        },
+        {
+         "lessThanOrEqual": "8.5.100",
+         "status": "affected",
+         "version": "8.5.0",
+         "versionType": "semver"
+        },
+        {
+         "lessThan": "8.5.0",
+         "status": "unknown",
+         "version": "3",
+         "versionType": "semver"
+        },
+        {
+         "lessThanOrEqual": "10.0.27",
+         "status": "unknown",
+         "version": "10.0.0-M1",
+         "versionType": "semver"
+        }
+       ]
+      }
+     ],
+     "credits": [
+      {
+       "lang": "en",
+       "type": "finder",
+       "value": "COSCO Shipping Lines DIC"
+      },
+      {
+       "lang": "en",
+       "type": "finder",
+       "value": "sw0rd1ight (https://github.com/sw0rd1ight)"
+      }
+     ],
+     "descriptions": [
+      {
+       "lang": "en",
+       "supportingMedia": [
+        {
+         "base64": false,
+         "type": "text/html",
+         "value": "<p>Path Equivalence: 'file.Name' (Internal Dot) leading to&nbsp;<span style=\"background-color: var(--wht);\">Remote Code Execution and/or Information disclosure&nbsp;</span><span style=\"background-color: var(--wht);\">and/or malicious content added to uploaded files via write enabled&nbsp;</span><span style=\"background-color: var(--wht);\">Default Servlet</span>&nbsp;in Apache Tomcat.</p><p>This issue affects Apache Tomcat: from 11.0.0-M1 through 11.0.2, from 10.1.0-M1 through 10.1.34, from 9.0.0.M1 through 9.0.98.<br>The following versions were EOL at the time the CVE was created but are \nknown to be affected: 8.5.0 though 8.5.100. Other, older, EOL versions \nmay also be affected.<br></p><div><p>If all of the following were true, a malicious user was able to view       security sensitive files and/or inject content into those files:<br>-&nbsp;<span style=\"background-color: var(--wht);\">writes enabled for the default servlet (disabled by default)<br></span><span style=\"background-color: var(--wht);\">- support for partial PUT (enabled by default)<br></span><span style=\"background-color: var(--wht);\">- a target URL for security sensitive uploads that was a sub-directory of&nbsp;</span><span style=\"background-color: var(--wht);\">a target URL for public uploads<br>-&nbsp;</span><span style=\"background-color: var(--wht);\">attacker knowledge of the names of security sensitive files being&nbsp;</span><span style=\"background-color: var(--wht);\">uploaded<br>-&nbsp;</span><span style=\"background-color: var(--wht);\">the security sensitive files also being uploaded via partial PUT</span></p><p><span style=\"background-color: var(--wht);\">If all of the following were true, a malicious user was able to</span>       perform remote code execution:<br><span style=\"background-color: var(--wht);\">- writes enabled for the default servlet (disabled by default)<br>-&nbsp;</span><span style=\"background-color: var(--wht);\">support for partial PUT (enabled by default)<br>-&nbsp;</span><span style=\"background-color: var(--wht);\">application was using Tomcat's file based session persistence with the&nbsp;</span><span style=\"background-color: var(--wht);\">default storage location<br>-&nbsp;</span><span style=\"background-color: var(--wht);\">application included a library that may be leveraged in a&nbsp;</span><span style=\"background-color: var(--wht);\">deserialization attack</span></p><p><span style=\"background-color: var(--wht);\">Users are recommended to upgrade to version 11.0.3, 10.1.35 or 9.0.99, which fixes the issue.</span></p></div>"
+        }
+       ],
+       "value": "Path Equivalence: 'file.Name' (Internal Dot) leading to Remote Code Execution and/or Information disclosure and/or malicious content added to uploaded files via write enabled Default Servlet in Apache Tomcat.\n\nThis issue affects Apache Tomcat: from 11.0.0-M1 through 11.0.2, from 10.1.0-M1 through 10.1.34, from 9.0.0.M1 through 9.0.98.\nThe following versions were EOL at the time the CVE was created but are \nknown to be affected: 8.5.0 though 8.5.100. Other, older, EOL versions \nmay also be affected.\n\n\nIf all of the following were true, a malicious user was able to view       security sensitive files and/or inject content into those files:\n- writes enabled for the default servlet (disabled by default)\n- support for partial PUT (enabled by default)\n- a target URL for security sensitive uploads that was a sub-directory of a target URL for public uploads\n- attacker knowledge of the names of security sensitive files being uploaded\n- the security sensitive files also being uploaded via partial PUT\n\nIf all of the following were true, a malicious user was able to       perform remote code execution:\n- writes enabled for the default servlet (disabled by default)\n- support for partial PUT (enabled by default)\n- application was using Tomcat's file based session persistence with the default storage location\n- application included a library that may be leveraged in a deserialization attack\n\nUsers are recommended to upgrade to version 11.0.3, 10.1.35 or 9.0.99, which fixes the issue."
+      }
+     ],
+     "metrics": [
+      {
+       "other": {
+        "content": {
+         "text": "important"
+        },
+        "type": "Textual description of severity"
+       }
+      }
+     ],
+     "problemTypes": [
+      {
+       "descriptions": [
+        {
+         "cweId": "CWE-44",
+         "description": "CWE-44 Path Equivalence: 'file.name' (Internal Dot)",
+         "lang": "en",
+         "type": "CWE"
+        }
+       ]
+      },
+      {
+       "descriptions": [
+        {
+         "cweId": "CWE-502",
+         "description": "CWE-502 Deserialization of Untrusted Data",
+         "lang": "en",
+         "type": "CWE"
+        }
+       ]
+      }
+     ],
+     "providerMetadata": {
+      "orgId": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+      "shortName": "apache",
+      "dateUpdated": "2025-10-29T11:49:44.413Z"
+     },
+     "references": [
+      {
+       "tags": [
+        "vendor-advisory"
+       ],
+       "url": "https://lists.apache.org/thread/j5fkjv2k477os90nczf2v9l61fb0kkgq"
+      }
+     ],
+     "source": {
+      "discovery": "UNKNOWN"
+     },
+     "title": "Apache Tomcat: Potential RCE and/or information disclosure and/or information corruption with partial PUT",
+     "x_generator": {
+      "engine": "Vulnogram 0.2.0"
+     }
+    },
+    "adp": [
+     {
+      "providerMetadata": {
+       "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+       "shortName": "CVE",
+       "dateUpdated": "2025-07-21T17:13:17.168Z"
+      },
+      "references": [
+       {
+        "url": "http://www.openwall.com/lists/oss-security/2025/03/10/5"
+       },
+       {
+        "url": "https://www.vicarius.io/vsociety/posts/cve-2025-24813-detect-apache-tomcat-rce"
+       },
+       {
+        "url": "https://www.vicarius.io/vsociety/posts/cve-2025-24813-mitigate-apache-tomcat-rce"
+       },
+       {
+        "url": "https://security.netapp.com/advisory/ntap-20250321-0001/"
+       },
+       {
+        "url": "https://lists.debian.org/debian-lts-announce/2025/04/msg00003.html"
+       },
+       {
+        "url": "https://www.vicarius.io/vsociety/posts/cve-2025-24813-tomcat-detect-vulnerability"
+       },
+       {
+        "url": "https://www.vicarius.io/vsociety/posts/cve-2025-24813-tomcat-mitigation-vulnerability"
+       }
+      ],
+      "title": "CVE Program Container",
+      "x_generator": {
+       "engine": "ADPogram 0.0.1"
+      }
+     },
+     {
+      "metrics": [
+       {
+        "cvssV3_1": {
+         "scope": "CHANGED",
+         "version": "3.1",
+         "baseScore": 10,
+         "attackVector": "NETWORK",
+         "baseSeverity": "CRITICAL",
+         "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
+         "integrityImpact": "HIGH",
+         "userInteraction": "NONE",
+         "attackComplexity": "LOW",
+         "availabilityImpact": "HIGH",
+         "privilegesRequired": "NONE",
+         "confidentialityImpact": "HIGH"
+        }
+       },
+       {
+        "other": {
+         "type": "ssvc",
+         "content": {
+          "id": "CVE-2025-24813",
+          "role": "CISA Coordinator",
+          "options": [
+           {
+            "Exploitation": "active"
+           },
+           {
+            "Automatable": "no"
+           },
+           {
+            "Technical Impact": "total"
+           }
+          ],
+          "version": "2.0.3",
+          "timestamp": "2025-04-01T19:37:06.207441Z"
+         }
+        }
+       },
+       {
+        "other": {
+         "type": "kev",
+         "content": {
+          "dateAdded": "2025-04-01",
+          "reference": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-24813"
+         }
+        }
+       }
+      ],
+      "references": [
+       {
+        "url": "https://github.com/absholi7ly/POC-CVE-2025-24813/blob/main/README.md",
+        "tags": [
+         "exploit"
+        ]
+       },
+       {
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-24813",
+        "tags": [
+         "government-resource"
+        ]
+       }
+      ],
+      "timeline": [
+       {
+        "time": "2025-04-01T00:00:00.000Z",
+        "lang": "en",
+        "value": "CVE-2025-24813 added to CISA KEV"
+       }
+      ],
+      "title": "CISA ADP Vulnrichment",
+      "providerMetadata": {
+       "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "shortName": "CISA-ADP",
+       "dateUpdated": "2025-10-21T22:55:25.563Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "dataType": "CVE_RECORD",
+   "dataVersion": "5.2",
+   "cveMetadata": {
+    "cveId": "CVE-2025-1094",
+    "assignerOrgId": "f86ef6dc-4d3a-42ad-8f28-e6d5547a5007",
+    "state": "PUBLISHED",
+    "assignerShortName": "PostgreSQL",
+    "dateReserved": "2025-02-06T20:43:07.911Z",
+    "datePublished": "2025-02-13T13:00:02.061Z",
+    "dateUpdated": "2026-11-03T21:52:48.556Z"
+   },
+   "containers": {
+    "cna": {
+     "providerMetadata": {
+      "orgId": "f86ef6dc-4d3a-42ad-8f28-e6d5547a5007",
+      "shortName": "PostgreSQL",
+      "dateUpdated": "2025-02-13T13:00:02.061Z"
+     },
+     "title": "PostgreSQL quoting APIs miss neutralizing quoting syntax in text that fails encoding validation",
+     "descriptions": [
+      {
+       "lang": "en",
+       "value": "Improper neutralization of quoting syntax in PostgreSQL libpq functions PQescapeLiteral(), PQescapeIdentifier(), PQescapeString(), and PQescapeStringConn() allows a database input provider to achieve SQL injection in certain usage patterns.  Specifically, SQL injection requires the application to use the function result to construct input to psql, the PostgreSQL interactive terminal.  Similarly, improper neutralization of quoting syntax in PostgreSQL command line utility programs allows a source of command line arguments to achieve SQL injection when client_encoding is BIG5 and server_encoding is one of EUC_TW or MULE_INTERNAL.  Versions before PostgreSQL 17.3, 16.7, 15.11, 14.16, and 13.19 are affected."
+      }
+     ],
+     "affected": [
+      {
+       "defaultStatus": "unaffected",
+       "product": "PostgreSQL",
+       "vendor": "n/a",
+       "versions": [
+        {
+         "lessThan": "17.3",
+         "status": "affected",
+         "version": "17",
+         "versionType": "rpm"
+        },
+        {
+         "lessThan": "16.7",
+         "status": "affected",
+         "version": "16",
+         "versionType": "rpm"
+        },
+        {
+         "lessThan": "15.11",
+         "status": "affected",
+         "version": "15",
+         "versionType": "rpm"
+        },
+        {
+         "lessThan": "14.16",
+         "status": "affected",
+         "version": "14",
+         "versionType": "rpm"
+        },
+        {
+         "lessThan": "13.19",
+         "status": "affected",
+         "version": "0",
+         "versionType": "rpm"
+        }
+       ]
+      }
+     ],
+     "problemTypes": [
+      {
+       "descriptions": [
+        {
+         "lang": "en",
+         "cweId": "CWE-149",
+         "type": "CWE",
+         "description": "Improper Neutralization of Quoting Syntax"
+        }
+       ]
+      }
+     ],
+     "references": [
+      {
+       "url": "https://www.postgresql.org/support/security/CVE-2025-1094/"
+      }
+     ],
+     "metrics": [
+      {
+       "format": "CVSS",
+       "cvssV3_1": {
+        "version": "3.1",
+        "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "baseScore": 8.1,
+        "baseSeverity": "HIGH"
+       }
+      }
+     ],
+     "workarounds": [
+      {
+       "lang": "en",
+       "value": "Confirm input passes encoding validation before quoting it."
+      }
+     ],
+     "credits": [
+      {
+       "lang": "en",
+       "value": "The PostgreSQL project thanks Stephen Fewer, Principal Security Researcher, Rapid7 for reporting this problem."
+      }
+     ]
+    },
+    "adp": [
+     {
+      "metrics": [
+       {
+        "other": {
+         "type": "ssvc",
+         "content": {
+          "id": "CVE-2025-1094",
+          "role": "CISA Coordinator",
+          "options": [
+           {
+            "Exploitation": "none"
+           },
+           {
+            "Automatable": "no"
+           },
+           {
+            "Technical Impact": "total"
+           }
+          ],
+          "version": "2.0.3",
+          "timestamp": "2025-10-16T14:36:36.249886Z"
+         }
+        }
+       }
+      ],
+      "title": "CISA ADP Vulnrichment",
+      "providerMetadata": {
+       "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "shortName": "CISA-ADP",
+       "dateUpdated": "2026-11-03T21:52:48.556Z"
+      }
+     },
+     {
+      "title": "CVE Program Container",
+      "references": [
+       {
+        "url": "https://lists.debian.org/debian-lts-announce/2025/02/msg00015.html"
+       },
+       {
+        "url": "http://www.openwall.com/lists/oss-security/2025/02/16/3"
+       },
+       {
+        "url": "http://www.openwall.com/lists/oss-security/2025/02/20/1"
+       },
+       {
+        "url": "https://lists.debian.org/debian-lts-announce/2025/02/msg00024.html"
+       },
+       {
+        "url": "https://security.netapp.com/advisory/ntap-20250221-0010/"
+       }
+      ],
+      "providerMetadata": {
+       "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+       "shortName": "CVE",
+       "dateUpdated": "2025-02-21T18:03:35.235Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "dataType": "CVE_RECORD",
+   "dataVersion": "5.2",
+   "cveMetadata": {
+    "cveId": "CVE-2025-23419",
+    "assignerOrgId": "9dacffd4-cb11-413f-8451-fbbfd4ddc0ab",
+    "state": "PUBLISHED",
+    "assignerShortName": "f5",
+    "dateReserved": "2025-01-22T00:17:16.444Z",
+    "datePublished": "2025-02-05T17:31:07.316Z",
+    "dateUpdated": "2026-01-23T20:09:28.384Z"
+   },
+   "containers": {
+    "cna": {
+     "providerMetadata": {
+      "orgId": "9dacffd4-cb11-413f-8451-fbbfd4ddc0ab",
+      "shortName": "f5",
+      "dateUpdated": "2026-01-23T20:09:28.384Z"
+     },
+     "title": "TLS Session Resumption Vulnerability",
+     "datePublic": "2025-02-05T15:00:00.000Z",
+     "problemTypes": [
+      {
+       "descriptions": [
+        {
+         "lang": "en",
+         "cweId": "CWE-863",
+         "description": "CWE-863 Incorrect Authorization",
+         "type": "CWE"
+        }
+       ]
+      }
+     ],
+     "affected": [
+      {
+       "vendor": "F5",
+       "product": "NGINX Open Source",
+       "versions": [
+        {
+         "status": "affected",
+         "version": "1.11.4",
+         "lessThan": "*",
+         "changes": [
+          {
+           "at": "1.27.4",
+           "status": "unaffected"
+          },
+          {
+           "at": "1.26.3",
+           "status": "unaffected"
+          }
+         ],
+         "versionType": "semver"
+        }
+       ],
+       "defaultStatus": "unknown"
+      },
+      {
+       "vendor": "F5",
+       "product": "NGINX Plus",
+       "versions": [
+        {
+         "status": "affected",
+         "version": "R17",
+         "lessThan": "*",
+         "changes": [
+          {
+           "at": "R32 P2",
+           "status": "unaffected"
+          },
+          {
+           "at": "R33 P2",
+           "status": "unaffected"
+          }
+         ],
+         "versionType": "custom"
+        }
+       ],
+       "defaultStatus": "unaffected"
+      }
+     ],
+     "descriptions": [
+      {
+       "lang": "en",
+       "value": "When multiple server blocks are configured to share the same IP address and port, an attacker can use session resumption to bypass client certificate authentication requirements on these servers. This vulnerability arises when  TLS Session Tickets https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_session_ticket_key  are used and/or the  SSL session cache https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_session_cache  are used in the default server and the default server is performing client certificate authentication.  \n\nNote: Software versions which have reached End of Technical Support (EoTS) are not evaluated.",
+       "supportingMedia": [
+        {
+         "type": "text/html",
+         "base64": false,
+         "value": "<p>When multiple server blocks are configured to share the same IP address and port, an attacker can use session resumption to bypass client certificate authentication requirements on these servers. This vulnerability arises when <a target=\"_blank\" rel=\"nofollow\" href=\"https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_session_ticket_key\">TLS Session Tickets</a> are used and/or the <a target=\"_blank\" rel=\"nofollow\" href=\"https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_session_cache\">SSL session cache</a> are used in the default server and the default server is performing client certificate authentication.&nbsp;&nbsp;\n\nNote: Software versions which have reached End of Technical Support (EoTS) are not evaluated.\n\n</p><br><br>"
+        }
+       ]
+      }
+     ],
+     "references": [
+      {
+       "url": "https://my.f5.com/manage/s/article/K000149173",
+       "tags": [
+        "vendor-advisory"
+       ]
+      }
+     ],
+     "metrics": [
+      {
+       "format": "CVSS",
+       "scenarios": [
+        {
+         "lang": "en",
+         "value": "GENERAL"
+        }
+       ],
+       "cvssV3_1": {
+        "version": "3.1",
+        "attackVector": "NETWORK",
+        "attackComplexity": "LOW",
+        "privilegesRequired": "LOW",
+        "userInteraction": "NONE",
+        "scope": "UNCHANGED",
+        "confidentialityImpact": "LOW",
+        "integrityImpact": "NONE",
+        "availabilityImpact": "NONE",
+        "baseSeverity": "MEDIUM",
+        "baseScore": 4.3,
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N"
+       }
+      },
+      {
+       "format": "CVSS",
+       "scenarios": [
+        {
+         "lang": "en",
+         "value": "GENERAL"
+        }
+       ],
+       "cvssV4_0": {
+        "version": "4.0",
+        "attackVector": "NETWORK",
+        "attackComplexity": "LOW",
+        "attackRequirements": "NONE",
+        "privilegesRequired": "LOW",
+        "userInteraction": "NONE",
+        "vulnConfidentialityImpact": "LOW",
+        "subConfidentialityImpact": "NONE",
+        "vulnIntegrityImpact": "NONE",
+        "subIntegrityImpact": "NONE",
+        "vulnAvailabilityImpact": "NONE",
+        "subAvailabilityImpact": "NONE",
+        "Safety": "NOT_DEFINED",
+        "Automatable": "NOT_DEFINED",
+        "Recovery": "NOT_DEFINED",
+        "valueDensity": "NOT_DEFINED",
+        "vulnerabilityResponseEffort": "NOT_DEFINED",
+        "providerUrgency": "NOT_DEFINED",
+        "baseSeverity": "MEDIUM",
+        "baseScore": 5.3,
+        "vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N"
+       }
+      }
+     ],
+     "credits": [
+      {
+       "lang": "en",
+       "value": "Sven Hebrok",
+       "type": "finder"
+      },
+      {
+       "lang": "en",
+       "value": "Felix Cramer",
+       "type": "finder"
+      },
+      {
+       "lang": "en",
+       "value": "Tim Storm",
+       "type": "finder"
+      },
+      {
+       "lang": "en",
+       "value": "Maximilian Radoy",
+       "type": "finder"
+      },
+      {
+       "lang": "en",
+       "value": "Juraj Somorovsky",
+       "type": "finder"
+      }
+     ],
+     "source": {
+      "discovery": "EXTERNAL"
+     },
+     "x_generator": {
+      "engine": "F5 SIRTBot v1.0"
+     }
+    },
+    "adp": [
+     {
+      "title": "CVE Program Container",
+      "references": [
+       {
+        "url": "http://www.openwall.com/lists/oss-security/2025/02/05/8"
+       },
+       {
+        "url": "https://lists.debian.org/debian-lts-announce/2025/03/msg00017.html"
+       }
+      ],
+      "providerMetadata": {
+       "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+       "shortName": "CVE",
+       "dateUpdated": "2025-11-03T21:00:19.099Z"
+      }
+     },
+     {
+      "metrics": [
+       {
+        "other": {
+         "type": "ssvc",
+         "content": {
+          "id": "CVE-2025-23419",
+          "role": "CISA Coordinator",
+          "options": [
+           {
+            "Exploitation": "none"
+           },
+           {
+            "Automatable": "no"
+           },
+           {
+            "Technical Impact": "partial"
+           }
+          ],
+          "version": "2.0.3",
+          "timestamp": "2025-02-05T18:12:47.047226Z"
+         }
+        }
+       }
+      ],
+      "title": "CISA ADP Vulnrichment",
+      "providerMetadata": {
+       "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "shortName": "CISA-ADP",
+       "dateUpdated": "2025-02-12T19:41:06.184Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "dataType": "CVE_RECORD",
+   "cveMetadata": {
+    "cveId": "CVE-2024-4577",
+    "assignerOrgId": "dd77f84a-d19a-4638-8c3d-a322d820ed2b",
+    "state": "PUBLISHED",
+    "assignerShortName": "php",
+    "dateReserved": "2024-05-06T22:21:01.742Z",
+    "datePublished": "2024-06-09T19:42:36.464Z",
+    "dateUpdated": "2025-10-21T23:05:16.089Z"
+   },
+   "containers": {
+    "cna": {
+     "affected": [
+      {
+       "defaultStatus": "affected",
+       "modules": [
+        "CGI"
+       ],
+       "platforms": [
+        "Windows"
+       ],
+       "product": "PHP",
+       "repo": "https://github.com/php/php-src",
+       "vendor": "PHP Group",
+       "versions": [
+        {
+         "lessThan": "8.1.29",
+         "status": "affected",
+         "version": "8.1.*",
+         "versionType": "semver"
+        },
+        {
+         "lessThan": "8.2.20",
+         "status": "affected",
+         "version": "8.2.*",
+         "versionType": "semver"
+        },
+        {
+         "lessThan": "8.3.8",
+         "status": "affected",
+         "version": "8.3.*",
+         "versionType": "semver"
+        }
+       ]
+      }
+     ],
+     "configurations": [
+      {
+       "lang": "en",
+       "supportingMedia": [
+        {
+         "base64": false,
+         "type": "text/html",
+         "value": "This problem is only present in Windows versions of PHP running in CGI mode, in systems where a codepage using \"Best Fit\" strategy is enabled.&nbsp;<br>"
+        }
+       ],
+       "value": "This problem is only present in Windows versions of PHP running in CGI mode, in systems where a codepage using \"Best Fit\" strategy is enabled."
+      }
+     ],
+     "credits": [
+      {
+       "lang": "en",
+       "type": "reporter",
+       "value": "Orange Tsai, DEVCORE Research Team"
+      }
+     ],
+     "datePublic": "2024-06-09T19:30:00.000Z",
+     "descriptions": [
+      {
+       "lang": "en",
+       "supportingMedia": [
+        {
+         "base64": false,
+         "type": "text/html",
+         "value": "In PHP versions<span style=\"background-color: var(--wht);\">&nbsp;8.1.* before 8.1.29, 8.2.* before 8.2.20, 8.3.* before 8.3.8, when using Apache and PHP-CGI on Windows, if the system is set up to use certain code pages, Windows may use \"<span style=\"background-color: rgb(255, 255, 255);\">Best-Fit\" behavior to replace characters in command line given to&nbsp;<span style=\"background-color: rgb(255, 255, 255);\">Win32 API functions. PHP CGI module may misinterpret those characters as PHP options, which may allow a malicious user to pass options to PHP binary being run, and thus reveal the source code of scripts, run arbitrary PHP code on the server, etc.&nbsp;</span></span></span><span style=\"background-color: var(--wht);\"><br></span>"
+        }
+       ],
+       "value": "In PHP versions 8.1.* before 8.1.29, 8.2.* before 8.2.20, 8.3.* before 8.3.8, when using Apache and PHP-CGI on Windows, if the system is set up to use certain code pages, Windows may use \"Best-Fit\" behavior to replace characters in command line given to Win32 API functions. PHP CGI module may misinterpret those characters as PHP options, which may allow a malicious user to pass options to PHP binary being run, and thus reveal the source code of scripts, run arbitrary PHP code on the server, etc."
+      }
+     ],
+     "metrics": [
+      {
+       "cvssV3_1": {
+        "attackComplexity": "LOW",
+        "attackVector": "NETWORK",
+        "availabilityImpact": "HIGH",
+        "baseScore": 9.8,
+        "baseSeverity": "CRITICAL",
+        "confidentialityImpact": "HIGH",
+        "integrityImpact": "HIGH",
+        "privilegesRequired": "NONE",
+        "scope": "UNCHANGED",
+        "userInteraction": "NONE",
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "version": "3.1"
+       },
+       "format": "CVSS",
+       "scenarios": [
+        {
+         "lang": "en",
+         "value": "GENERAL"
+        }
+       ]
+      }
+     ],
+     "problemTypes": [
+      {
+       "descriptions": [
+        {
+         "cweId": "CWE-78",
+         "description": "CWE-78 Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')",
+         "lang": "en",
+         "type": "CWE"
+        }
+       ]
+      }
+     ],
+     "providerMetadata": {
+      "orgId": "dd77f84a-d19a-4638-8c3d-a322d820ed2b",
+      "shortName": "php",
+      "dateUpdated": "2024-06-21T19:08:41.387Z"
+     },
+     "references": [
+      {
+       "url": "https://github.com/php/php-src/security/advisories/GHSA-3qgc-jrrr-25jv"
+      },
+      {
+       "url": "https://blog.orange.tw/2024/06/cve-2024-4577-yet-another-php-rce.html"
+      },
+      {
+       "url": "https://devco.re/blog/2024/06/06/security-alert-cve-2024-4577-php-cgi-argument-injection-vulnerability-en/"
+      },
+      {
+       "url": "https://arstechnica.com/security/2024/06/php-vulnerability-allows-attackers-to-run-malicious-code-on-windows-servers/"
+      },
+      {
+       "url": "https://www.imperva.com/blog/imperva-protects-against-critical-php-vulnerability-cve-2024-4577/"
+      },
+      {
+       "url": "https://github.com/11whoami99/CVE-2024-4577"
+      },
+      {
+       "url": "https://github.com/xcanwin/CVE-2024-4577-PHP-RCE"
+      },
+      {
+       "url": "https://github.com/rapid7/metasploit-framework/pull/19247"
+      },
+      {
+       "url": "https://labs.watchtowr.com/no-way-php-strikes-again-cve-2024-4577/"
+      },
+      {
+       "url": "https://github.com/watchtowrlabs/CVE-2024-4577"
+      },
+      {
+       "url": "https://www.php.net/ChangeLog-8.php#8.1.29"
+      },
+      {
+       "url": "https://www.php.net/ChangeLog-8.php#8.2.20"
+      },
+      {
+       "url": "https://www.php.net/ChangeLog-8.php#8.3.8"
+      },
+      {
+       "url": "https://cert.be/en/advisory/warning-php-remote-code-execution-patch-immediately"
+      },
+      {
+       "url": "https://isc.sans.edu/diary/30994"
+      },
+      {
+       "url": "http://www.openwall.com/lists/oss-security/2024/06/07/1"
+      },
+      {
+       "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/PKGTQUOA2NTZ3RXN22CSAUJPIRUYRB4B/"
+      },
+      {
+       "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/W45DBOH56NQDRTOM2DN2LNA2FZIMC3PK/"
+      },
+      {
+       "url": "https://security.netapp.com/advisory/ntap-20240621-0008/"
+      }
+     ],
+     "source": {
+      "advisory": "GHSA-3qgc-jrrr-25jv",
+      "discovery": "EXTERNAL"
+     },
+     "title": "Argument Injection in PHP-CGI",
+     "x_generator": {
+      "engine": "Vulnogram 0.2.0"
+     }
+    },
+    "adp": [
+     {
+      "metrics": [
+       {
+        "other": {
+         "type": "ssvc",
+         "content": {
+          "id": "CVE-2024-4577",
+          "role": "CISA Coordinator",
+          "options": [
+           {
+            "Exploitation": "active"
+           },
+           {
+            "Automatable": "yes"
+           },
+           {
+            "Technical Impact": "total"
+           }
+          ],
+          "version": "2.0.3",
+          "timestamp": "2024-06-15T03:55:28.430189Z"
+         }
+        }
+       },
+       {
+        "other": {
+         "type": "kev",
+         "content": {
+          "dateAdded": "2024-06-12",
+          "reference": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2024-4577"
+         }
+        }
+       }
+      ],
+      "affected": [
+       {
+        "cpes": [
+         "cpe:2.3:a:php_group:php:8.1.0:*:*:*:*:*:*:*"
+        ],
+        "vendor": "php_group",
+        "product": "php",
+        "versions": [
+         {
+          "status": "affected",
+          "version": "8.1.0",
+          "lessThan": "8.1.29",
+          "versionType": "custom"
+         }
+        ],
+        "defaultStatus": "affected"
+       },
+       {
+        "cpes": [
+         "cpe:2.3:a:php_group:php:8.2.0:*:*:*:*:*:*:*"
+        ],
+        "vendor": "php_group",
+        "product": "php",
+        "versions": [
+         {
+          "status": "affected",
+          "version": "8.2.0",
+          "lessThan": "8.2.20",
+          "versionType": "custom"
+         }
+        ],
+        "defaultStatus": "affected"
+       },
+       {
+        "cpes": [
+         "cpe:2.3:a:php_group:php:8.3.0:*:*:*:*:*:*:*"
+        ],
+        "vendor": "php_group",
+        "product": "php",
+        "versions": [
+         {
+          "status": "affected",
+          "version": "8.3.0",
+          "lessThan": "8.3.8",
+          "versionType": "custom"
+         }
+        ],
+        "defaultStatus": "affected"
+       }
+      ],
+      "references": [
+       {
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2024-4577",
+        "tags": [
+         "government-resource"
+        ]
+       }
+      ],
+      "timeline": [
+       {
+        "time": "2024-06-12T00:00:00.000Z",
+        "lang": "en",
+        "value": "CVE-2024-4577 added to CISA KEV"
+       }
+      ],
+      "title": "CISA ADP Vulnrichment",
+      "providerMetadata": {
+       "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "shortName": "CISA-ADP",
+       "dateUpdated": "2025-10-21T23:05:16.089Z"
+      }
+     },
+     {
+      "providerMetadata": {
+       "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+       "shortName": "CVE",
+       "dateUpdated": "2025-03-14T01:24:54.997Z"
+      },
+      "references": [
+       {
+        "url": "https://www.vicarius.io/vsociety/posts/php-cgi-os-command-injection-vulnerability-cve-2024-4577"
+       },
+       {
+        "url": "https://www.vicarius.io/vsociety/posts/php-cgi-argument-injection-to-rce-cve-2024-4577"
+       },
+       {
+        "url": "https://blog.talosintelligence.com/new-persistent-attacks-japan/"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://github.com/php/php-src/security/advisories/GHSA-3qgc-jrrr-25jv"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://blog.orange.tw/2024/06/cve-2024-4577-yet-another-php-rce.html"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://devco.re/blog/2024/06/06/security-alert-cve-2024-4577-php-cgi-argument-injection-vulnerability-en/"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://arstechnica.com/security/2024/06/php-vulnerability-allows-attackers-to-run-malicious-code-on-windows-servers/"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://www.imperva.com/blog/imperva-protects-against-critical-php-vulnerability-cve-2024-4577/"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://github.com/11whoami99/CVE-2024-4577"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://github.com/xcanwin/CVE-2024-4577-PHP-RCE"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://github.com/rapid7/metasploit-framework/pull/19247"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://labs.watchtowr.com/no-way-php-strikes-again-cve-2024-4577/"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://github.com/watchtowrlabs/CVE-2024-4577"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://www.php.net/ChangeLog-8.php#8.1.29"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://www.php.net/ChangeLog-8.php#8.2.20"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://www.php.net/ChangeLog-8.php#8.3.8"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://cert.be/en/advisory/warning-php-remote-code-execution-patch-immediately"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://isc.sans.edu/diary/30994"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2024/06/07/1"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/PKGTQUOA2NTZ3RXN22CSAUJPIRUYRB4B/"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/W45DBOH56NQDRTOM2DN2LNA2FZIMC3PK/"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://security.netapp.com/advisory/ntap-20240621-0008/"
+       }
+      ],
+      "title": "CVE Program Container",
+      "x_generator": {
+       "engine": "ADPogram 0.0.1"
+      }
+     }
+    ]
+   },
+   "dataVersion": "5.1"
+  },
+  {
+   "dataType": "CVE_RECORD",
+   "cveMetadata": {
+    "cveId": "CVE-2024-38475",
+    "assignerOrgId": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+    "state": "PUBLISHED",
+    "assignerShortName": "apache",
+    "dateReserved": "2024-06-17T11:09:56.096Z",
+    "datePublished": "2024-07-01T18:15:12.292Z",
+    "dateUpdated": "2025-11-03T21:55:40.951Z"
+   },
+   "containers": {
+    "cna": {
+     "affected": [
+      {
+       "defaultStatus": "unaffected",
+       "product": "Apache HTTP Server",
+       "vendor": "Apache Software Foundation",
+       "versions": [
+        {
+         "lessThanOrEqual": "2.4.59",
+         "status": "affected",
+         "version": "2.4.0",
+         "versionType": "semver"
+        }
+       ]
+      }
+     ],
+     "credits": [
+      {
+       "lang": "en",
+       "type": "finder",
+       "value": "Orange Tsai (@orange_8361) from DEVCORE"
+      }
+     ],
+     "descriptions": [
+      {
+       "lang": "en",
+       "supportingMedia": [
+        {
+         "base64": false,
+         "type": "text/html",
+         "value": "Improper escaping of output in mod_rewrite in Apache HTTP Server 2.4.59 and earlier allows an attacker to map URLs to filesystem locations that are&nbsp;permitted to be served by the server but are not intentionally/directly reachable by any URL, resulting in code execution or source code disclosure. <br><br>Substitutions in&nbsp;server context that use a backreferences or variables as the first segment of the substitution are affected.&nbsp; Some unsafe RewiteRules will be broken by this change and the rewrite flag \"UnsafePrefixStat\" can be used to opt back in once ensuring the substitution is appropriately constrained."
+        }
+       ],
+       "value": "Improper escaping of output in mod_rewrite in Apache HTTP Server 2.4.59 and earlier allows an attacker to map URLs to filesystem locations that are permitted to be served by the server but are not intentionally/directly reachable by any URL, resulting in code execution or source code disclosure. \n\nSubstitutions in server context that use a backreferences or variables as the first segment of the substitution are affected.  Some unsafe RewiteRules will be broken by this change and the rewrite flag \"UnsafePrefixStat\" can be used to opt back in once ensuring the substitution is appropriately constrained."
+      }
+     ],
+     "metrics": [
+      {
+       "other": {
+        "content": {
+         "text": "important"
+        },
+        "type": "Textual description of severity"
+       }
+      }
+     ],
+     "problemTypes": [
+      {
+       "descriptions": [
+        {
+         "cweId": "CWE-116",
+         "description": "CWE-116 Improper Encoding or Escaping of Output",
+         "lang": "en",
+         "type": "CWE"
+        }
+       ]
+      }
+     ],
+     "providerMetadata": {
+      "orgId": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+      "shortName": "apache",
+      "dateUpdated": "2024-07-12T14:06:09.772Z"
+     },
+     "references": [
+      {
+       "tags": [
+        "vendor-advisory"
+       ],
+       "url": "https://httpd.apache.org/security/vulnerabilities_24.html"
+      },
+      {
+       "url": "https://security.netapp.com/advisory/ntap-20240712-0001/"
+      }
+     ],
+     "source": {
+      "discovery": "UNKNOWN"
+     },
+     "timeline": [
+      {
+       "lang": "en",
+       "time": "2024-04-01T12:00:00.000Z",
+       "value": "reported"
+      }
+     ],
+     "title": "Apache HTTP Server weakness in mod_rewrite when first segment of substitution matches filesystem path.",
+     "x_generator": {
+      "engine": "Vulnogram 0.1.0-dev"
+     }
+    },
+    "adp": [
+     {
+      "metrics": [
+       {
+        "cvssV3_1": {
+         "scope": "UNCHANGED",
+         "version": "3.1",
+         "baseScore": 9.1,
+         "attackVector": "NETWORK",
+         "baseSeverity": "CRITICAL",
+         "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+         "integrityImpact": "HIGH",
+         "userInteraction": "NONE",
+         "attackComplexity": "LOW",
+         "availabilityImpact": "NONE",
+         "privilegesRequired": "NONE",
+         "confidentialityImpact": "HIGH"
+        }
+       },
+       {
+        "other": {
+         "type": "ssvc",
+         "content": {
+          "id": "CVE-2024-38475",
+          "role": "CISA Coordinator",
+          "options": [
+           {
+            "Exploitation": "active"
+           },
+           {
+            "Automatable": "yes"
+           },
+           {
+            "Technical Impact": "total"
+           }
+          ],
+          "version": "2.0.3",
+          "timestamp": "2025-05-02T03:55:18.245532Z"
+         }
+        }
+       },
+       {
+        "other": {
+         "type": "kev",
+         "content": {
+          "dateAdded": "2025-05-01",
+          "reference": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2024-38475"
+         }
+        }
+       }
+      ],
+      "affected": [
+       {
+        "cpes": [
+         "cpe:2.3:a:apache:http_server:2.4.0:*:*:*:*:*:*:*"
+        ],
+        "vendor": "apache",
+        "product": "http_server",
+        "versions": [
+         {
+          "status": "affected",
+          "version": "2.4.0",
+          "versionType": "custom",
+          "lessThanOrEqual": "2.4.59"
+         }
+        ],
+        "defaultStatus": "unaffected"
+       },
+       {
+        "cpes": [
+         "cpe:2.3:a:netapp:ontap_9:-:*:*:*:*:*:*:*"
+        ],
+        "vendor": "netapp",
+        "product": "ontap_9",
+        "versions": [
+         {
+          "status": "affected",
+          "version": "0",
+          "lessThan": "*",
+          "versionType": "custom"
+         }
+        ],
+        "defaultStatus": "unknown"
+       }
+      ],
+      "references": [
+       {
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2024-38475",
+        "tags": [
+         "government-resource"
+        ]
+       }
+      ],
+      "timeline": [
+       {
+        "time": "2025-05-01T00:00:00.000Z",
+        "lang": "en",
+        "value": "CVE-2024-38475 added to CISA KEV"
+       }
+      ],
+      "title": "CISA ADP Vulnrichment",
+      "providerMetadata": {
+       "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "shortName": "CISA-ADP",
+       "dateUpdated": "2025-10-21T22:55:50.372Z"
+      }
+     },
+     {
+      "title": "CVE Program Container",
+      "references": [
+       {
+        "url": "https://www.blackhat.com/us-24/briefings/schedule/index.html#confusion-attacks-exploiting-hidden-semantic-ambiguity-in-apache-http-server-pre-recorded-40227"
+       },
+       {
+        "url": "https://github.com/apache/httpd/commit/9a6157d1e2f7ab15963020381054b48782bc18cf"
+       },
+       {
+        "tags": [
+         "vendor-advisory",
+         "x_transferred"
+        ],
+        "url": "https://httpd.apache.org/security/vulnerabilities_24.html"
+       },
+       {
+        "tags": [
+         "x_transferred"
+        ],
+        "url": "https://security.netapp.com/advisory/ntap-20240712-0001/"
+       },
+       {
+        "url": "http://www.openwall.com/lists/oss-security/2024/07/01/8"
+       },
+       {
+        "url": "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2024-0018"
+       }
+      ],
+      "providerMetadata": {
+       "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+       "shortName": "CVE",
+       "dateUpdated": "2025-11-03T21:55:40.951Z"
+      }
+     }
+    ]
+   },
+   "dataVersion": "5.2"
+  },
+  {
+   "containers": {
+    "cna": {
+     "affected": [
+      {
+       "product": "Apache HTTP Server",
+       "vendor": "Apache Software Foundation",
+       "versions": [
+        {
+         "status": "affected",
+         "version": "Apache HTTP Server 2.4 2.4.49"
+        }
+       ]
+      }
+     ],
+     "credits": [
+      {
+       "lang": "en",
+       "value": "This issue was reported by Ash Daulton along with the cPanel Security Team"
+      }
+     ],
+     "descriptions": [
+      {
+       "lang": "en",
+       "value": "A flaw was found in a change made to path normalization in Apache HTTP Server 2.4.49. An attacker could use a path traversal attack to map URLs to files outside the directories configured by Alias-like directives. If files outside of these directories are not protected by the usual default configuration \"require all denied\", these requests can succeed. If CGI scripts are also enabled for these aliased pathes, this could allow for remote code execution. This issue is known to be exploited in the wild. This issue only affects Apache 2.4.49 and not earlier versions. The fix in Apache HTTP Server 2.4.50 was found to be incomplete, see CVE-2021-42013."
+      }
+     ],
+     "metrics": [
+      {
+       "other": {
+        "content": {
+         "other": "critical"
+        },
+        "type": "unknown"
+       }
+      }
+     ],
+     "problemTypes": [
+      {
+       "descriptions": [
+        {
+         "cweId": "CWE-22",
+         "description": "CWE-22 Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')",
+         "lang": "en",
+         "type": "CWE"
+        }
+       ]
+      }
+     ],
+     "providerMetadata": {
+      "dateUpdated": "2022-08-14T01:06:21.000Z",
+      "orgId": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+      "shortName": "apache"
+     },
+     "references": [
+      {
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "https://httpd.apache.org/security/vulnerabilities_24.html"
+      },
+      {
+       "name": "[httpd-users] 20211005 [users@httpd] CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "https://lists.apache.org/thread.html/r6abf5f2ba6f1aa8b1030f95367aaf17660c4e4c78cb2338aee18982f%40%3Cusers.httpd.apache.org%3E"
+      },
+      {
+       "name": "[announce] 20211005 CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "https://lists.apache.org/thread.html/r98d704ed4377ed889d40479db79ed1ee2f43b2ebdd79ce84b042df45%40%3Cannounce.apache.org%3E"
+      },
+      {
+       "name": "[oss-security] 20211005 CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/05/2"
+      },
+      {
+       "name": "[oss-security] 20211007 RE: CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/07/1"
+      },
+      {
+       "name": "[announce] 20211007 CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "https://lists.apache.org/thread.html/r7c795cd45a3384d4d27e57618a215b0ed19cb6ca8eb070061ad5d837%40%3Cannounce.apache.org%3E"
+      },
+      {
+       "name": "[httpd-users] 20211007 [users@httpd] CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "https://lists.apache.org/thread.html/rb5b0e46f179f60b0c70204656bc52fcb558e961cb4d06a971e9e3efb%40%3Cusers.httpd.apache.org%3E"
+      },
+      {
+       "name": "[oss-security] 20211007 CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/07/6"
+      },
+      {
+       "name": "20211007 Apache HTTP Server Vulnerabilties: October 2021",
+       "tags": [
+        "vendor-advisory",
+        "x_refsource_CISCO"
+       ],
+       "url": "https://tools.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-apache-httpd-pathtrv-LAzg68cZ"
+      },
+      {
+       "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/08/1"
+      },
+      {
+       "name": "[httpd-cvs] 20211008 [httpd-site] branch main updated: * Align with CVE-2021-42013 based on the latest findings",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "https://lists.apache.org/thread.html/r17a4c6ce9aff662efd9459e9d1850ab4a611cb23392fc68264c72cb3%40%3Ccvs.httpd.apache.org%3E"
+      },
+      {
+       "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/08/2"
+      },
+      {
+       "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/08/3"
+      },
+      {
+       "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/08/4"
+      },
+      {
+       "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/08/6"
+      },
+      {
+       "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/08/5"
+      },
+      {
+       "name": "[oss-security] 20211009 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/09/1"
+      },
+      {
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "http://packetstormsecurity.com/files/164418/Apache-HTTP-Server-2.4.49-Path-Traversal.html"
+      },
+      {
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "http://packetstormsecurity.com/files/164418/Apache-HTTP-Server-2.4.49-Path-Traversal-Remote-Code-Execution.html"
+      },
+      {
+       "name": "[oss-security] 20211011 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/11/4"
+      },
+      {
+       "name": "FEDORA-2021-2a10bc68a4",
+       "tags": [
+        "vendor-advisory",
+        "x_refsource_FEDORA"
+       ],
+       "url": "https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/RMIIEFINL6FUIOPD2A3M5XC6DH45Y3CC/"
+      },
+      {
+       "name": "FEDORA-2021-aaf90ef84a",
+       "tags": [
+        "vendor-advisory",
+        "x_refsource_FEDORA"
+       ],
+       "url": "https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/WS5RVHOIIRECG65ZBTZY7IEJVWQSQPG3/"
+      },
+      {
+       "name": "[oss-security] 20211015 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/15/3"
+      },
+      {
+       "name": "[oss-security] 20211016 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+       "tags": [
+        "mailing-list",
+        "x_refsource_MLIST"
+       ],
+       "url": "http://www.openwall.com/lists/oss-security/2021/10/16/1"
+      },
+      {
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "https://www.oracle.com/security-alerts/cpujan2022.html"
+      },
+      {
+       "tags": [
+        "x_refsource_CONFIRM"
+       ],
+       "url": "https://security.netapp.com/advisory/ntap-20211029-0009/"
+      },
+      {
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "http://packetstormsecurity.com/files/164629/Apache-2.4.49-2.4.50-Traversal-Remote-Code-Execution.html"
+      },
+      {
+       "tags": [
+        "x_refsource_MISC"
+       ],
+       "url": "http://packetstormsecurity.com/files/164941/Apache-HTTP-Server-2.4.50-Remote-Code-Execution.html"
+      },
+      {
+       "name": "GLSA-202208-20",
+       "tags": [
+        "vendor-advisory",
+        "x_refsource_GENTOO"
+       ],
+       "url": "https://security.gentoo.org/glsa/202208-20"
+      }
+     ],
+     "source": {
+      "discovery": "UNKNOWN"
+     },
+     "timeline": [
+      {
+       "lang": "en",
+       "time": "2021-09-29T00:00:00.000Z",
+       "value": "reported"
+      },
+      {
+       "lang": "en",
+       "time": "2021-10-01T00:00:00.000Z",
+       "value": "fixed by r1893775 in 2.4.50"
+      }
+     ],
+     "title": "Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+     "x_generator": {
+      "engine": "Vulnogram 0.0.9"
+     },
+     "x_legacyV4Record": {
+      "CVE_data_meta": {
+       "ASSIGNER": "security@apache.org",
+       "ID": "CVE-2021-41773",
+       "STATE": "PUBLIC",
+       "TITLE": "Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49"
+      },
+      "affects": {
+       "vendor": {
+        "vendor_data": [
+         {
+          "product": {
+           "product_data": [
+            {
+             "product_name": "Apache HTTP Server",
+             "version": {
+              "version_data": [
+               {
+                "version_affected": "=",
+                "version_name": "Apache HTTP Server 2.4",
+                "version_value": "2.4.49"
+               }
+              ]
+             }
+            }
+           ]
+          },
+          "vendor_name": "Apache Software Foundation"
+         }
+        ]
+       }
+      },
+      "credit": [
+       {
+        "lang": "eng",
+        "value": "This issue was reported by Ash Daulton along with the cPanel Security Team"
+       }
+      ],
+      "data_format": "MITRE",
+      "data_type": "CVE",
+      "data_version": "4.0",
+      "description": {
+       "description_data": [
+        {
+         "lang": "eng",
+         "value": "A flaw was found in a change made to path normalization in Apache HTTP Server 2.4.49. An attacker could use a path traversal attack to map URLs to files outside the directories configured by Alias-like directives. If files outside of these directories are not protected by the usual default configuration \"require all denied\", these requests can succeed. If CGI scripts are also enabled for these aliased pathes, this could allow for remote code execution. This issue is known to be exploited in the wild. This issue only affects Apache 2.4.49 and not earlier versions. The fix in Apache HTTP Server 2.4.50 was found to be incomplete, see CVE-2021-42013."
+        }
+       ]
+      },
+      "generator": {
+       "engine": "Vulnogram 0.0.9"
+      },
+      "impact": [
+       {
+        "other": "critical"
+       }
+      ],
+      "problemtype": {
+       "problemtype_data": [
+        {
+         "description": [
+          {
+           "lang": "eng",
+           "value": "CWE-22 Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')"
+          }
+         ]
+        }
+       ]
+      },
+      "references": {
+       "reference_data": [
+        {
+         "name": "https://httpd.apache.org/security/vulnerabilities_24.html",
+         "refsource": "MISC",
+         "url": "https://httpd.apache.org/security/vulnerabilities_24.html"
+        },
+        {
+         "name": "[httpd-users] 20211005 [users@httpd] CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+         "refsource": "MLIST",
+         "url": "https://lists.apache.org/thread.html/r6abf5f2ba6f1aa8b1030f95367aaf17660c4e4c78cb2338aee18982f@%3Cusers.httpd.apache.org%3E"
+        },
+        {
+         "name": "[announce] 20211005 CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+         "refsource": "MLIST",
+         "url": "https://lists.apache.org/thread.html/r98d704ed4377ed889d40479db79ed1ee2f43b2ebdd79ce84b042df45@%3Cannounce.apache.org%3E"
+        },
+        {
+         "name": "[oss-security] 20211005 CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/05/2"
+        },
+        {
+         "name": "[oss-security] 20211007 RE: CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/07/1"
+        },
+        {
+         "name": "[announce] 20211007 CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "https://lists.apache.org/thread.html/r7c795cd45a3384d4d27e57618a215b0ed19cb6ca8eb070061ad5d837@%3Cannounce.apache.org%3E"
+        },
+        {
+         "name": "[httpd-users] 20211007 [users@httpd] CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "https://lists.apache.org/thread.html/rb5b0e46f179f60b0c70204656bc52fcb558e961cb4d06a971e9e3efb@%3Cusers.httpd.apache.org%3E"
+        },
+        {
+         "name": "[oss-security] 20211007 CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/07/6"
+        },
+        {
+         "name": "20211007 Apache HTTP Server Vulnerabilties: October 2021",
+         "refsource": "CISCO",
+         "url": "https://tools.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-apache-httpd-pathtrv-LAzg68cZ"
+        },
+        {
+         "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/08/1"
+        },
+        {
+         "name": "[httpd-cvs] 20211008 [httpd-site] branch main updated: * Align with CVE-2021-42013 based on the latest findings",
+         "refsource": "MLIST",
+         "url": "https://lists.apache.org/thread.html/r17a4c6ce9aff662efd9459e9d1850ab4a611cb23392fc68264c72cb3@%3Ccvs.httpd.apache.org%3E"
+        },
+        {
+         "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/08/2"
+        },
+        {
+         "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/08/3"
+        },
+        {
+         "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/08/4"
+        },
+        {
+         "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/08/6"
+        },
+        {
+         "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/08/5"
+        },
+        {
+         "name": "[oss-security] 20211009 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/09/1"
+        },
+        {
+         "name": "http://packetstormsecurity.com/files/164418/Apache-HTTP-Server-2.4.49-Path-Traversal.html",
+         "refsource": "MISC",
+         "url": "http://packetstormsecurity.com/files/164418/Apache-HTTP-Server-2.4.49-Path-Traversal.html"
+        },
+        {
+         "name": "http://packetstormsecurity.com/files/164418/Apache-HTTP-Server-2.4.49-Path-Traversal-Remote-Code-Execution.html",
+         "refsource": "MISC",
+         "url": "http://packetstormsecurity.com/files/164418/Apache-HTTP-Server-2.4.49-Path-Traversal-Remote-Code-Execution.html"
+        },
+        {
+         "name": "[oss-security] 20211011 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/11/4"
+        },
+        {
+         "name": "FEDORA-2021-2a10bc68a4",
+         "refsource": "FEDORA",
+         "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/RMIIEFINL6FUIOPD2A3M5XC6DH45Y3CC/"
+        },
+        {
+         "name": "FEDORA-2021-aaf90ef84a",
+         "refsource": "FEDORA",
+         "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/WS5RVHOIIRECG65ZBTZY7IEJVWQSQPG3/"
+        },
+        {
+         "name": "[oss-security] 20211015 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/15/3"
+        },
+        {
+         "name": "[oss-security] 20211016 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+         "refsource": "MLIST",
+         "url": "http://www.openwall.com/lists/oss-security/2021/10/16/1"
+        },
+        {
+         "name": "https://www.oracle.com/security-alerts/cpujan2022.html",
+         "refsource": "MISC",
+         "url": "https://www.oracle.com/security-alerts/cpujan2022.html"
+        },
+        {
+         "name": "https://security.netapp.com/advisory/ntap-20211029-0009/",
+         "refsource": "CONFIRM",
+         "url": "https://security.netapp.com/advisory/ntap-20211029-0009/"
+        },
+        {
+         "name": "http://packetstormsecurity.com/files/164629/Apache-2.4.49-2.4.50-Traversal-Remote-Code-Execution.html",
+         "refsource": "MISC",
+         "url": "http://packetstormsecurity.com/files/164629/Apache-2.4.49-2.4.50-Traversal-Remote-Code-Execution.html"
+        },
+        {
+         "name": "http://packetstormsecurity.com/files/164941/Apache-HTTP-Server-2.4.50-Remote-Code-Execution.html",
+         "refsource": "MISC",
+         "url": "http://packetstormsecurity.com/files/164941/Apache-HTTP-Server-2.4.50-Remote-Code-Execution.html"
+        },
+        {
+         "name": "GLSA-202208-20",
+         "refsource": "GENTOO",
+         "url": "https://security.gentoo.org/glsa/202208-20"
+        }
+       ]
+      },
+      "source": {
+       "discovery": "UNKNOWN"
+      },
+      "timeline": [
+       {
+        "lang": "en",
+        "time": "2021-09-29T00:00:00.000Z",
+        "value": "reported"
+       },
+       {
+        "lang": "en",
+        "time": "2021-10-01T00:00:00.000Z",
+        "value": "fixed by r1893775 in 2.4.50"
+       }
+      ]
+     }
+    },
+    "adp": [
+     {
+      "providerMetadata": {
+       "orgId": "af854a3a-2127-422b-91ae-364da2661108",
+       "shortName": "CVE",
+       "dateUpdated": "2024-08-04T03:15:29.280Z"
+      },
+      "title": "CVE Program Container",
+      "references": [
+       {
+        "tags": [
+         "x_refsource_MISC",
+         "x_transferred"
+        ],
+        "url": "https://httpd.apache.org/security/vulnerabilities_24.html"
+       },
+       {
+        "name": "[httpd-users] 20211005 [users@httpd] CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "https://lists.apache.org/thread.html/r6abf5f2ba6f1aa8b1030f95367aaf17660c4e4c78cb2338aee18982f%40%3Cusers.httpd.apache.org%3E"
+       },
+       {
+        "name": "[announce] 20211005 CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "https://lists.apache.org/thread.html/r98d704ed4377ed889d40479db79ed1ee2f43b2ebdd79ce84b042df45%40%3Cannounce.apache.org%3E"
+       },
+       {
+        "name": "[oss-security] 20211005 CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/05/2"
+       },
+       {
+        "name": "[oss-security] 20211007 RE: CVE-2021-41773: Path traversal and file disclosure vulnerability in Apache HTTP Server 2.4.49",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/07/1"
+       },
+       {
+        "name": "[announce] 20211007 CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "https://lists.apache.org/thread.html/r7c795cd45a3384d4d27e57618a215b0ed19cb6ca8eb070061ad5d837%40%3Cannounce.apache.org%3E"
+       },
+       {
+        "name": "[httpd-users] 20211007 [users@httpd] CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "https://lists.apache.org/thread.html/rb5b0e46f179f60b0c70204656bc52fcb558e961cb4d06a971e9e3efb%40%3Cusers.httpd.apache.org%3E"
+       },
+       {
+        "name": "[oss-security] 20211007 CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/07/6"
+       },
+       {
+        "name": "20211007 Apache HTTP Server Vulnerabilties: October 2021",
+        "tags": [
+         "vendor-advisory",
+         "x_refsource_CISCO",
+         "x_transferred"
+        ],
+        "url": "https://tools.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-apache-httpd-pathtrv-LAzg68cZ"
+       },
+       {
+        "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/08/1"
+       },
+       {
+        "name": "[httpd-cvs] 20211008 [httpd-site] branch main updated: * Align with CVE-2021-42013 based on the latest findings",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "https://lists.apache.org/thread.html/r17a4c6ce9aff662efd9459e9d1850ab4a611cb23392fc68264c72cb3%40%3Ccvs.httpd.apache.org%3E"
+       },
+       {
+        "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/08/2"
+       },
+       {
+        "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/08/3"
+       },
+       {
+        "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/08/4"
+       },
+       {
+        "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/08/6"
+       },
+       {
+        "name": "[oss-security] 20211008 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/08/5"
+       },
+       {
+        "name": "[oss-security] 20211009 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/09/1"
+       },
+       {
+        "tags": [
+         "x_refsource_MISC",
+         "x_transferred"
+        ],
+        "url": "http://packetstormsecurity.com/files/164418/Apache-HTTP-Server-2.4.49-Path-Traversal.html"
+       },
+       {
+        "tags": [
+         "x_refsource_MISC",
+         "x_transferred"
+        ],
+        "url": "http://packetstormsecurity.com/files/164418/Apache-HTTP-Server-2.4.49-Path-Traversal-Remote-Code-Execution.html"
+       },
+       {
+        "name": "[oss-security] 20211011 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/11/4"
+       },
+       {
+        "name": "FEDORA-2021-2a10bc68a4",
+        "tags": [
+         "vendor-advisory",
+         "x_refsource_FEDORA",
+         "x_transferred"
+        ],
+        "url": "https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/RMIIEFINL6FUIOPD2A3M5XC6DH45Y3CC/"
+       },
+       {
+        "name": "FEDORA-2021-aaf90ef84a",
+        "tags": [
+         "vendor-advisory",
+         "x_refsource_FEDORA",
+         "x_transferred"
+        ],
+        "url": "https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/WS5RVHOIIRECG65ZBTZY7IEJVWQSQPG3/"
+       },
+       {
+        "name": "[oss-security] 20211015 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/15/3"
+       },
+       {
+        "name": "[oss-security] 20211016 Re: CVE-2021-42013: Path Traversal and Remote Code Execution in Apache HTTP Server 2.4.49 and 2.4.50 (incomplete fix of CVE-2021-41773)",
+        "tags": [
+         "mailing-list",
+         "x_refsource_MLIST",
+         "x_transferred"
+        ],
+        "url": "http://www.openwall.com/lists/oss-security/2021/10/16/1"
+       },
+       {
+        "tags": [
+         "x_refsource_MISC",
+         "x_transferred"
+        ],
+        "url": "https://www.oracle.com/security-alerts/cpujan2022.html"
+       },
+       {
+        "tags": [
+         "x_refsource_CONFIRM",
+         "x_transferred"
+        ],
+        "url": "https://security.netapp.com/advisory/ntap-20211029-0009/"
+       },
+       {
+        "tags": [
+         "x_refsource_MISC",
+         "x_transferred"
+        ],
+        "url": "http://packetstormsecurity.com/files/164629/Apache-2.4.49-2.4.50-Traversal-Remote-Code-Execution.html"
+       },
+       {
+        "tags": [
+         "x_refsource_MISC",
+         "x_transferred"
+        ],
+        "url": "http://packetstormsecurity.com/files/164941/Apache-HTTP-Server-2.4.50-Remote-Code-Execution.html"
+       },
+       {
+        "name": "GLSA-202208-20",
+        "tags": [
+         "vendor-advisory",
+         "x_refsource_GENTOO",
+         "x_transferred"
+        ],
+        "url": "https://security.gentoo.org/glsa/202208-20"
+       }
+      ]
+     },
+     {
+      "metrics": [
+       {
+        "cvssV3_1": {
+         "scope": "UNCHANGED",
+         "version": "3.1",
+         "baseScore": 7.5,
+         "attackVector": "NETWORK",
+         "baseSeverity": "HIGH",
+         "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+         "integrityImpact": "NONE",
+         "userInteraction": "NONE",
+         "attackComplexity": "LOW",
+         "availabilityImpact": "NONE",
+         "privilegesRequired": "NONE",
+         "confidentialityImpact": "HIGH"
+        }
+       },
+       {
+        "other": {
+         "type": "ssvc",
+         "content": {
+          "id": "CVE-2021-41773",
+          "role": "CISA Coordinator",
+          "options": [
+           {
+            "Exploitation": "active"
+           },
+           {
+            "Automatable": "yes"
+           },
+           {
+            "Technical Impact": "total"
+           }
+          ],
+          "version": "2.0.3",
+          "timestamp": "2025-02-04T14:41:10.766482Z"
+         }
+        }
+       },
+       {
+        "other": {
+         "type": "kev",
+         "content": {
+          "dateAdded": "2021-11-03",
+          "reference": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2021-41773"
+         }
+        }
+       }
+      ],
+      "references": [
+       {
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2021-41773",
+        "tags": [
+         "government-resource"
+        ]
+       }
+      ],
+      "timeline": [
+       {
+        "time": "2021-11-03T00:00:00.000Z",
+        "lang": "en",
+        "value": "CVE-2021-41773 added to CISA KEV"
+       }
+      ],
+      "title": "CISA ADP Vulnrichment",
+      "providerMetadata": {
+       "orgId": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "shortName": "CISA-ADP",
+       "dateUpdated": "2025-10-21T23:25:30.864Z"
+      }
+     }
+    ]
+   },
+   "cveMetadata": {
+    "assignerOrgId": "f0158376-9dc2-43b6-827c-5f631a4d8d09",
+    "assignerShortName": "apache",
+    "cveId": "CVE-2021-41773",
+    "datePublished": "2021-10-05T08:40:12.000Z",
+    "dateReserved": "2021-09-29T00:00:00.000Z",
+    "dateUpdated": "2025-10-21T23:25:30.864Z",
+    "state": "PUBLISHED"
+   },
+   "dataType": "CVE_RECORD",
+   "dataVersion": "5.1"
+  }
+ ],
+ "exploited": {
+  "CVE-2025-14847": "2025-12-29",
+  "CVE-2025-53770": "2025-07-20",
+  "CVE-2025-29927": "2026-12-16",
+  "CVE-2025-24813": "2025-04-01",
+  "CVE-2024-4577": "2024-06-12",
+  "CVE-2024-38475": "2025-05-01",
+  "CVE-2021-41773": "2021-11-03"
+ }
+}

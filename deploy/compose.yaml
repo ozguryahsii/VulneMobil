@@ -1,0 +1,109 @@
+# VulneMobil on a server that it shares with other apps. Every service has a fixed ceiling:
+# together 1.9 GB of memory and at most 1.5 CPU cores. When the server is busy the other
+# apps go first, because containers get a CPU share of 1024 by default and these get less.
+#
+# install.sh checks the server and does this:
+#   cp server.env.example server.env      # then fill it in
+#   docker compose --env-file server.env build migrate   # one image for all three
+#   docker compose --env-file server.env up -d
+name: vulnemobil
+
+x-app: &app
+  build: ../backend
+  image: vulnemobil-server
+  env_file: server.env
+  environment: &env
+    VM_ENV: ${VM_ENV:-production}
+    VM_DATABASE_URL: postgresql://vm:${VM_DB_PASSWORD:?}@db/vm
+  volumes: ["./secrets:/run/secrets:ro"]
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging: &logs
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: vm
+      POSTGRES_PASSWORD: ${VM_DB_PASSWORD:?}
+    command: >
+      postgres -c shared_buffers=192MB -c effective_cache_size=512MB -c work_mem=8MB
+      -c maintenance_work_mem=64MB -c max_connections=40 -c max_wal_size=512MB
+      -c autovacuum_max_workers=2 -c max_parallel_workers_per_gather=0
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: pg_isready -U vm
+      interval: 5s
+      retries: 24
+    restart: unless-stopped
+    logging: *logs
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 0.5
+    cpu_shares: 256
+
+  migrate:
+    <<: *app
+    command: python -m vm.cli migrate
+    restart: "no"
+    depends_on: { db: { condition: service_healthy } }
+    mem_limit: 256m
+    cpus: 0.5
+
+  api:
+    <<: *app
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    # Only the web server on this machine reaches it. That server adds HTTPS and must replace
+    # an X-Forwarded-For header sent by the visitor, as Caddy does by default.
+    command: >
+      uvicorn vm.app:app --host 0.0.0.0 --port 8787 --no-server-header --no-access-log
+      --proxy-headers --forwarded-allow-ips=*
+    ports: ["127.0.0.1:${VM_PORT:-8787}:8787"]
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: 0.5
+    cpu_shares: 512
+
+  # All background work in one process, without Redis. It yields to everything else.
+  worker:
+    <<: *app
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    command: nice -n 15 ionice -c 3 python -m vm.cli worker
+    environment:
+      <<: *env
+      VM_HISTORY_DIR: /data
+    volumes: ["./secrets:/run/secrets:ro", "history:/data"]
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: 0.25
+    cpu_shares: 128
+    stop_grace_period: 30s
+
+  # HTTPS, only where no other web server runs: --profile https. install.sh decides.
+  web:
+    image: caddy:2
+    profiles: [https]
+    environment: { VM_HOST: "${VM_HOST:-localhost}" }
+    depends_on: [api]
+    ports: ["443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "web:/data"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/config, /tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    logging: *logs
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
+    cpu_shares: 512
+
+volumes:
+  db:
+  history:
+  web:

@@ -6,14 +6,33 @@ on:
       - 'apps/macos/**'
       - 'apps/mobile/*.tsx'
       - 'apps/mobile/api.ts'
+      - 'apps/mobile/incele.ts'
+      - 'apps/mobile/link.ts'
+      - 'apps/mobile/trial.ts'
       - 'apps/mobile/demo.ts'
+      - 'apps/mobile/planning.ts'
+      - 'backend/requirements.txt'
+      - 'backend/vm/**'
       - 'contracts/**'
+      - 'scripts/mac.sh'
+      - 'scripts/setup.sh'
       - '.github/workflows/mac.yml'
 permissions:
   contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   mac:
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            name: Intel
+          - runner: macos-15
+            name: Apple-Silicon
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     defaults:
       run:
@@ -26,18 +45,61 @@ jobs:
       - run: npm ci
       - run: VM_API_URL=https://example.invalid npm run build
       - run: npm run package
-      - name: Verify and open packaged Mac app
+      - name: Verify and open packaged demo app
         run: |
           bundle="out/VulneMobil-darwin-$(node -p process.arch)/VulneMobil.app"
           codesign --force --deep --sign - "$bundle"
           codesign --verify --deep --strict "$bundle"
           VM_APP="$bundle/Contents/MacOS/VulneMobil" node native.mjs
-          ditto -c -k --keepParent "$bundle" out/VulneMobil-Mac.zip
+          rm -rf "$bundle"
+      - name: Compile the Apple sign-in helper
+        run: |
+          # No team here, so this proves the code and the packaging, not Apple's sign-in.
+          xcodebuild -project apple/AppleSignIn.xcodeproj -scheme AppleSignIn -configuration Release \
+            -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath out/apple -quiet \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS= build
+          helper=out/apple/Build/Products/Release/AppleSignIn.app
+          code=0; "$helper/Contents/MacOS/AppleSignIn" </dev/null || code=$?
+          test "$code" = 1
+          # Signing the outer app must not replace the helper's signature.
+          mkdir -p out/outer.app/Contents/MacOS out/outer.app/Contents/Resources
+          cp /bin/echo out/outer.app/Contents/MacOS/outer
+          plutil -create xml1 out/outer.app/Contents/Info.plist
+          plutil -insert CFBundleExecutable -string outer out/outer.app/Contents/Info.plist
+          plutil -insert CFBundleIdentifier -string com.example.outer out/outer.app/Contents/Info.plist
+          ditto "$helper" out/outer.app/Contents/Resources/AppleSignIn.app
+          hash() { codesign -dvvv "$1" 2>&1 | grep ^CDHash=; }
+          codesign --force --sign - --identifier kept.helper out/outer.app/Contents/Resources/AppleSignIn.app
+          before=$(hash out/outer.app/Contents/Resources/AppleSignIn.app)
+          codesign --force --deep --sign - out/outer.app
+          codesign --verify --deep --strict out/outer.app
+          test "$before" = "$(hash out/outer.app/Contents/Resources/AppleSignIn.app)"
+          rm -rf out/outer.app
+      - name: Build the trial app as a user would
+        env:
+          # A made-up client: enough to check the button, the address scheme and the refusal.
+          EXPO_PUBLIC_GOOGLE_IOS_ID: 1-test.apps.googleusercontent.com
+        run: ../../scripts/mac.sh --no-open
+      - name: Use the trial app with its own server
+        run: |
+          bundle="out/VulneMobil-darwin-$(node -p process.arch)/VulneMobil.app"
+          codesign --verify --deep --strict "$bundle"
+          VM_APP="$bundle/Contents/MacOS/VulneMobil" VM_GOOGLE_CHECK=1 node trial.mjs
+          plutil -p "$bundle/Contents/Info.plist" | grep com.googleusercontent.apps.1-test
+          plutil -p "$bundle/Contents/Info.plist" | grep '"vulnemobil"'
+          # Nothing may be written into the sealed bundle while it runs.
+          codesign --verify --deep --strict "$bundle"
+          ! pgrep -fl 'vm.local|postgres/native'
+          ditto -c -k --keepParent "$bundle" "out/VulneMobil-Deneme-${{ matrix.name }}.zip"
+          du -sh "$bundle" out/*.zip
+      - name: Leave no change in the user's checkout
+        run: git diff --exit-code
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mac-demo
+          name: mac-deneme-${{ matrix.name }}
           path: |
             apps/macos/out/*.png
             apps/macos/out/*.zip
-          retention-days: 7
+          compression-level: 0
+          retention-days: 14

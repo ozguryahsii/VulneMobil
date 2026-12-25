@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { mkdirSync } from "node:fs";
 const output = resolve("out/screens");
 mkdirSync(output, { recursive: true });
-async function launch(t) {
+async function launch(t, link) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
     headless: true,
@@ -17,6 +17,15 @@ async function launch(t) {
     viewport: { width: 1180, height: 810 },
   });
   page.setDefaultTimeout(4000);
+  // Stands in for preload.cjs.
+  await page.addInitScript((first) => {
+    window.vm = {
+      links: (fn) => {
+        window.arrive = fn;
+        if (first) fn(first);
+      },
+    };
+  }, link);
   const errors = [];
   page.on("pageerror", (e) => {
     errors.push(e.message);
@@ -29,9 +38,10 @@ async function launch(t) {
       "/style.css": ["style.css", "text/css"],
       "/app.js": ["app.js", "application/javascript; charset=utf-8"],
       "/icon.png": ["icon.png", "image/png"],
-      "/welcome.png": ["welcome.png", "image/png"],
     };
-    const f = files[req.url];
+    const f = /^\/motion-[\w-]+\.png$/.test(req.url)
+      ? [req.url.slice(1), "image/png"]
+      : files[req.url];
     if (!Array.isArray(f)) {
       res.writeHead(404);
       res.end();
@@ -46,7 +56,11 @@ async function launch(t) {
   return {
     page,
     click: (name) => page.getByText(name, { exact: true }).first().click(),
-    shot: (name) => page.screenshot({ path: output + "/" + name + ".png" }),
+    shot: async (name) => {
+      // Cards are still on their way in right after a page change.
+      await page.waitForTimeout(name === "welcome" ? 2000 : 1000);
+      await page.screenshot({ path: output + "/" + name + ".png" });
+    },
   };
 }
 test("Guest search, language and sign-in boundary", async (t) => {
@@ -114,4 +128,24 @@ test("Independent confirmed-exploitation alerts without inventory", async (t) =>
     .first()
     .click();
   await page.getByText("Doğrulanmış aktif istismar").waitFor();
+});
+test("A link from another app opens the product and fills the form", async (t) => {
+  const { page, click, shot } = await launch(
+    t,
+    "vulnemobil://incele?v=1&urun=openssh&surum=9.6p1&dagitim=ubuntu",
+  );
+  await page.getByText("Bağlantıdan geldi: OpenSSH 9.6p1").waitFor();
+  await shot("link-held");
+  await click("Demo hesabıyla dene");
+  await page.getByText("9.6p1 sürümünü etkileyen açıklar · 1").waitFor();
+  await shot("link");
+  await click("Envanterime ekle");
+  await click("Envantere ekle");
+  await page.getByText("9.6p1 · ubuntu").waitFor();
+  await page.evaluate(() => window.arrive("vulnemobil://incele?urun=%3Cb%3E"));
+  await page.getByText("Bağlantı okunamadı").waitFor();
+  await click("‹ Kapat");
+  await page.evaluate(() => window.arrive("vulnemobil://baska?urun=nginx"));
+  await page.getByText("9.6p1 · ubuntu").waitFor();
+  assert.equal(await page.getByText(/geldi/).count(), 0);
 });

@@ -4,7 +4,7 @@
 body {
   margin: 0;
   font:
-    15px/1.45 -apple-system,
+    14px/1.45 -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
@@ -19,7 +19,13 @@ input {
   background: var(--btn, #182b4d);
   border-radius: 10px;
   padding: 10px 16px;
-  transition: filter 0.12s;
+  transition:
+    filter 0.12s,
+    scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.25s;
 }
 button {
   cursor: pointer;
@@ -29,7 +35,13 @@ button:hover {
   filter: brightness(1.2);
 }
 button:active {
-  transform: translateY(1px);
+  scale: 0.96;
+  transition-duration: 0.12s, 0.08s;
+}
+input:focus {
+  outline: 0;
+  border-color: #54dcca;
+  box-shadow: 0 0 0 4px rgb(84 220 202 / 28%);
 }
 :focus-visible {
   outline: 3px solid #54dcca;
@@ -54,6 +66,16 @@ button:active {
   height: 100vh;
   background: var(--bg);
 }
+.workspace,
+aside,
+article,
+.heading,
+.copy {
+  transition:
+    background-color 0.35s,
+    border-color 0.35s,
+    color 0.35s;
+}
 .light {
   --bg: #f3f6fa;
   --rail: #e7edf6;
@@ -73,7 +95,7 @@ aside {
   overflow: auto;
 }
 .brand {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 750;
   display: flex;
   align-items: center;
@@ -95,23 +117,62 @@ nav button {
   width: 100%;
   border-color: transparent;
 }
-nav button[aria-current="page"],
-nav .primary {
+.tabs {
+  position: relative;
+}
+.tabs > div {
+  display: grid;
+  gap: 7px;
+}
+.tabs button {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+.tabs button:hover:not([aria-current]) {
+  background: var(--btn);
+}
+.tabs button[aria-current="page"] {
+  color: #8dffea;
+}
+.segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--rail);
+}
+.segments button {
+  border-color: transparent;
+  background: transparent;
+}
+.segments button[aria-pressed="true"] {
   background: #164948;
   color: #8dffea;
 }
+.marker {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 10px;
+  background: #164948;
+  transition: top 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
 small {
   margin-top: auto;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: bold;
   letter-spacing: 2px;
   color: #8095b3;
 }
 main {
-  overflow: auto;
+  overflow: hidden auto;
   padding: 34px 5% 70px;
 }
 .column {
+  width: 100%;
   max-width: 880px;
   margin: auto;
   display: flex;
@@ -161,10 +222,15 @@ input {
   background: var(--panel);
   padding: 13px 16px;
 }
-input::placeholder {
+.field {
+  display: grid;
+  gap: 5px;
+}
+.field span {
+  font-size: 12px;
   color: #92a4c0;
 }
-.light input::placeholder {
+.light .field span {
   color: #566882;
 }
 .landing {
@@ -174,7 +240,10 @@ input::placeholder {
   background: #01072a;
 }
 .art {
-  background: url(welcome.png) center 43% / cover no-repeat;
+  display: grid;
+  align-items: center;
+  padding: 0 3%;
+  overflow: hidden;
 }
 .entry {
   display: flex;
@@ -185,7 +254,7 @@ input::placeholder {
   max-width: 640px;
 }
 h1 {
-  font-size: clamp(32px, 3.7vw, 54px);
+  font-size: clamp(31px, calc(3.7vw - 1px), 53px);
   line-height: 1.08;
   letter-spacing: -1.8px;
   margin: 18px 0 8px;
@@ -195,7 +264,7 @@ h1 {
 }
 .entry p {
   color: #b1c0dc;
-  font-size: 17px;
+  font-size: 16px;
   margin: 0 0 14px;
 }
 .entry button {
@@ -222,7 +291,7 @@ h1 {
     padding: 25px;
   }
   .brand {
-    font-size: 19px;
+    font-size: 18px;
   }
 }
 article > .stack {
@@ -232,4 +301,11 @@ article > .stack {
 article > .stack > *:not(button),
 article > .stack > button:only-of-type {
   grid-column: 1/-1;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
 }

@@ -1,66 +1,111 @@
 import Guest from "../Guest";
 import React, { useEffect, useState } from "react";
-import { Alert, View, Text, Image, ActivityIndicator } from "react-native";
+import { Alert, View, Text, ActivityIndicator, Settings } from "react-native";
 import * as Apple from "expo-apple-authentication";
-import {
-  GoogleSignin,
-  GoogleSigninButton,
-  isSuccessResponse,
-} from "@react-native-google-signin/google-signin";
 import * as Secure from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Live from "../Live";
-import { Api } from "../api";
+import { Api, type Proof } from "../api";
+import LinkScreen, { Held } from "../LinkScreen";
+import { useLink } from "../link";
+import Legal from "../Legal";
+import { explain } from "../failure";
+import { googleIdentity } from "../google";
+import SignInButtons from "../SignInButtons";
+import TrialEntry, { type Target } from "../TrialEntry";
+import { canceled, trialIdentity, type TrialServer } from "../trial";
+import { Chase } from "../scenes";
 import { theme } from "../ui";
-const mock = __DEV__ && process.env.EXPO_PUBLIC_MODE !== "api";
+import { clear } from "../push";
+const mock =
+  (__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") &&
+  process.env.EXPO_PUBLIC_MODE !== "api";
+// A trial build with a server address uses that server. Without one it asks for the Mac's.
+const address = process.env.EXPO_PUBLIC_API_URL;
+const trial = process.env.EXPO_PUBLIC_TRIAL === "1" && !mock && !address;
 const session = "vm-session";
-const api = () =>
-  new Api(
-    process.env.EXPO_PUBLIC_API_URL || "",
+const trialKey = "vm-trial";
+let server: Target | null = null;
+/** The first language of the phone that the app has. A phone with neither gets English. */
+function phoneEnglish() {
+  const wanted: unknown = Settings.get("AppleLanguages");
+  if (!Array.isArray(wanted) || !wanted.length) return false;
+  return !/^tr\b/i.test(wanted.find((l) => /^(tr|en)\b/i.test(l)) ?? "en");
+}
+function api(en = false) {
+  const client = new Api(
+    (trial ? server?.origin : address) || "",
     async () => JSON.parse((await Secure.getItemAsync(session)) || "null"),
     (s) =>
       s
         ? Secure.setItemAsync(session, JSON.stringify(s))
         : Secure.deleteItemAsync(session),
   );
+  // A new account starts in this language.
+  client.language = en ? "en" : "tr";
+  return client;
+}
 async function identity(
   provider: "apple" | "google",
   nonce: string,
-): Promise<string> {
-  if (provider === "apple") {
-    const a = await Apple.signInAsync({ nonce });
-    if (a.identityToken) return a.identityToken;
-  } else {
-    if (!process.env.EXPO_PUBLIC_GOOGLE_IOS_ID)
-      throw Error("Google iOS ID eksik");
-    GoogleSignin.configure({
-      iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_ID,
-    });
-    const g = await GoogleSignin.signIn();
-    if (isSuccessResponse(g) && g.data.idToken) return g.data.idToken;
-  }
-  throw Error("Giriş iptal edildi");
+): Promise<Proof> {
+  // Set only while a test account is in use; Apple and Google accounts are real.
+  if (trial && server?.account)
+    return trialIdentity(server as TrialServer, nonce);
+  const token =
+    provider === "apple"
+      ? await Apple.signInAsync({ nonce }).then(
+          (a) =>
+            a.identityToken && {
+              idToken: a.identityToken,
+              // Lets the server withdraw our access when the account is deleted.
+              ...(a.authorizationCode && {
+                authorizationCode: a.authorizationCode,
+              }),
+            },
+          (e) => {
+            if (e?.code === "ERR_REQUEST_CANCELED") return null;
+            throw e;
+          },
+        )
+      : await googleIdentity(nonce);
+  if (!token) throw Error(canceled);
+  return token;
 }
 export default function Home() {
   const { screen, text, button, card, mint } = theme();
   const [guest, visit] = useState(false);
-  const [en, language] = useState(false);
+  const [en, language] = useState(phoneEnglish);
+  const [legal, read] = useState(false);
+  const waiting = useLink();
   const [user, set] = useState<string | null>(null);
   const client = React.useRef<Api | null>(null);
   function feed() {
-    client.current = api();
+    client.current = api(en);
     set("api");
   }
   useEffect(() => {
     (async () => {
+      if (trial)
+        server = JSON.parse((await Secure.getItemAsync(trialKey)) || "null");
+      else if (!mock && (await Secure.getItemAsync(trialKey))) {
+        // This phone used the Mac's server before. Its session means nothing here.
+        await Secure.deleteItemAsync(session);
+        await Secure.deleteItemAsync(trialKey);
+      }
       if (mock) set((await AsyncStorage.getItem("active")) || "");
-      else if (await Secure.getItemAsync(session)) await feed();
+      else if ((!trial || server) && (await Secure.getItemAsync(session)))
+        await feed();
       else set("");
     })().catch((e) => {
       set("");
       Alert.alert(String(e));
     });
   }, []);
+  async function connect(next: Target) {
+    server = next;
+    await Secure.setItemAsync(trialKey, JSON.stringify(next));
+  }
   async function login(provider: "apple" | "google") {
     if (mock)
       return Alert.alert(
@@ -68,18 +113,28 @@ export default function Home() {
         "Gerçek giriş için API kipini yapılandır.",
       );
     try {
-      await api().login(provider, (nonce) => identity(provider, nonce));
+      await api(en).login(provider, (nonce) => identity(provider, nonce));
       await feed();
     } catch (e) {
-      Alert.alert("Giriş tamamlanamadı", String(e));
+      if (!String(e).includes(canceled))
+        Alert.alert(
+          en ? "Sign-in did not finish" : "Giriş tamamlanamadı",
+          // Apple's and Google's own failures say nothing about our server.
+          /^(TypeError|SyntaxError|Error: \d{3} )/.test(String(e))
+            ? explain(e, en)
+            : en
+              ? "The account could not be confirmed. Try again."
+              : "Hesap doğrulanamadı. Yeniden dene.",
+        );
     }
   }
+  if (legal && !waiting) return <Legal en={en} back={() => read(false)} />;
   if (guest)
     return (
       <Guest mock={mock} en={en} login={() => visit(false)} client={api} />
     );
   if (user === null) return screen(<ActivityIndicator />);
-  if (__DEV__ && mock && user) {
+  if ((__DEV__ || process.env.EXPO_PUBLIC_TRIAL === "1") && mock && user) {
     const Demo = require("../DemoScreen").default;
     return (
       <Demo
@@ -99,18 +154,22 @@ export default function Home() {
         api={client.current}
         exit={async () => {
           await Secure.deleteItemAsync(session);
+          await clear().catch(() => {});
           client.current = null;
           set("");
         }}
       />
     );
+  if (waiting && !waiting.link.ok)
+    return <LinkScreen key={waiting.id} {...{ waiting, en }} />;
   return screen(
     <>
+      <Held {...{ waiting, en }} />
       <View style={{ alignItems: "center", paddingTop: 25, gap: 12 }}>
         {text("VULNE  /  MOBİL", 15, mint)}
         <Text
           style={{
-            fontSize: 32,
+            fontSize: 31,
             color: "white",
             textAlign: "center",
             fontWeight: "900",
@@ -121,43 +180,35 @@ export default function Home() {
             : "Kullandığın ürünlerdeki açıkları takip et."}
         </Text>
       </View>
-      <View
-        style={{
-          width: "100%",
-          aspectRatio: 1,
-          overflow: "hidden",
-          marginVertical: "auto",
-        }}
-      >
-        <Image
-          source={require("../../../assets/welcome.png")}
-          accessible={false}
-          resizeMode="contain"
-          style={{
-            width: "100%",
-            height: "200%",
-            position: "absolute",
-            top: "-40%",
+      <Chase />
+      {trial ? (
+        <TrialEntry
+          en={en}
+          saved={server}
+          browse={(next) => connect(next).then(() => visit(true))}
+          login={async (next, provider) => {
+            await connect(next);
+            try {
+              await api(en).login(provider, (nonce) =>
+                identity(provider, nonce),
+              );
+            } catch (e) {
+              if (String(e).includes(canceled)) return;
+              throw e;
+            }
+            feed();
           }}
         />
-      </View>
-      {button(
-        en ? "Browse as guest" : "Misafir olarak göz at",
-        () => visit(true),
-        true,
+      ) : (
+        <>
+          {button(
+            en ? "Browse as guest" : "Misafir olarak göz at",
+            () => visit(true),
+            true,
+          )}
+          <SignInButtons login={login} />
+        </>
       )}
-      <Apple.AppleAuthenticationButton
-        buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
-        buttonStyle={Apple.AppleAuthenticationButtonStyle.WHITE}
-        cornerRadius={12}
-        style={{ height: 50 }}
-        onPress={() => login("apple")}
-      />
-      <GoogleSigninButton
-        style={{ width: "100%", height: 54 }}
-        size={GoogleSigninButton.Size.Wide}
-        onPress={() => login("google")}
-      />
       {mock &&
         button(
           en ? "Try demo account" : "Demo hesabıyla dene",
@@ -172,12 +223,7 @@ export default function Home() {
         )}
       {button("Türkçe / English", () => language(!en))}
       {button(en ? "Privacy and terms" : "Gizlilik ve kullanım koşulları", () =>
-        Alert.alert(
-          en ? "Development version" : "Geliştirme sürümü",
-          en
-            ? "Demo data stays on this device. Use sample data only. Release terms are pending."
-            : "Demo kayıtları cihazda tutulur. Gerçek envanter bilgisi girmeyin. Yayın koşulları henüz hazır değil.",
-        ),
+        read(true),
       )}
     </>,
   );

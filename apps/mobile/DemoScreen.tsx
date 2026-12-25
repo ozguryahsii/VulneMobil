@@ -1,8 +1,11 @@
 import AlertSettings from "./AlertSettings";
-import React, { useState, useEffect, useRef } from "react";
-import { View, Text, Pressable, Alert, Linking } from "react-native";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { View, Alert, Linking } from "react-native";
 import Storage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
+import LinkScreen from "./LinkScreen";
+import { dismiss, useLink } from "./link";
+import { Laptop, Lurker, Severity } from "./scenes";
 import { theme } from "./ui";
 import {
   fresh,
@@ -12,6 +15,8 @@ import {
   active,
   delivery,
   rank,
+  shelf,
+  versionsOf,
   State,
   Unit,
 } from "./demo";
@@ -35,6 +40,8 @@ export default function Demo({
     [mine, scope] = useState(false);
   const [extra, options] = useState<string[]>([]);
   const [edit, editing] = useState<Unit | null>(null);
+  const link = useLink();
+  const source = useMemo(() => shelf(a.en), [a.en]);
   const [undo, undoSet] = useState(0);
   const writes = useRef(Promise.resolve());
   const current = useRef(a);
@@ -57,7 +64,15 @@ export default function Demo({
       .then(() => Storage.setItem(key, JSON.stringify(next)))
       .catch(() => Alert.alert("Kayıt başarısız"));
   }
-  const { text: t, button: b, card, screen, field, mint, ink } = theme(a.light);
+  const {
+    text: t,
+    button: b,
+    card,
+    screen,
+    field,
+    tabs,
+    mint,
+  } = theme(a.light);
   const l = (tr: string, en: string) => (a.en ? en : tr);
   const product = l("Örnek Bulut Geçidi", "Sample Cloud Gateway");
   const titles = [
@@ -66,6 +81,8 @@ export default function Demo({
     l("Uyarılar", "Alerts"),
     l("Hesap", "Account"),
   ];
+  // Installations of the sample gateway. Others came through a link.
+  const own = a.units.filter((u) => !u.product);
   const badge = t(
     "VULNEMOBİL    /    DEMO " +
       user +
@@ -85,7 +102,7 @@ export default function Demo({
     muted: false,
   });
   function add() {
-    if (current.current.units.length) return;
+    if (current.current.units.some((u) => !u.product)) return;
     const u = unit();
     save({ units: [u], intro: false });
     undoSet(u.id);
@@ -131,7 +148,7 @@ export default function Demo({
   ];
   const sections = [
     l("Seni etkileyenler", "Affecting you"),
-    l("Doğrulama gerekiyor", "Check applicability"),
+    l("Etkiliyor mu, belli değil", "Not clear if you are affected"),
     l("Genel akış", "General feed"),
   ];
   const group = (c: (typeof rows)[number]) =>
@@ -155,6 +172,56 @@ export default function Demo({
     )
     .sort((x, y) => group(x) - group(y));
   if (!ready) return screen(badge);
+  if (link)
+    return (
+      <LinkScreen
+        key={link.id}
+        {...{ source }}
+        waiting={link}
+        en={a.en}
+        light={a.light}
+        account={{
+          api: {
+            // The only request of the form: the versions to choose from.
+            call: async <T,>(path: string) =>
+              ({
+                source: "releases",
+                versions: versionsOf(path.split("/")[1]),
+              }) as T,
+          },
+          save: (p, version, platform) => {
+            save({
+              units: [
+                ...current.current.units,
+                {
+                  ...unit(),
+                  product: { id: p.id, name: p.name },
+                  version: version ?? "",
+                  platform: platform ?? undefined,
+                },
+              ],
+              intro: false,
+            });
+            dismiss();
+            editing(null);
+            open(0);
+            go(1);
+          },
+          follow: (p) =>
+            b(
+              a.follows.includes(p.id)
+                ? "✓ " + l("Takip ediliyor", "Following")
+                : l("Takip et", "Follow"),
+              () =>
+                save({
+                  follows: a.follows.includes(p.id)
+                    ? a.follows.filter((x) => x !== p.id)
+                    : [...a.follows, p.id],
+                }),
+            ),
+        }}
+      />
+    );
   if (a.intro)
     return screen(
       <>
@@ -203,7 +270,7 @@ export default function Demo({
     return screen(
       <>
         {badge}
-        {t(product, 25)}
+        {t(edit.product?.name ?? product, 25)}
         {field(l("Sürüm", "Version"), edit.version, (version) =>
           editing({ ...edit, version }),
         )}
@@ -368,35 +435,14 @@ export default function Demo({
       })}
     </>,
   );
-  const nav = (
-    <View style={{ flexDirection: "row", padding: 6 }}>
-      {titles.map((s, i) => (
-        <Pressable
-          key={i}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: tab === i }}
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: 56,
-            borderTopWidth: 2,
-            borderColor: i === tab ? mint : "transparent",
-          }}
-          onPress={() => {
-            open(0);
-            go(i);
-          }}
-        >
-          <Text style={{ fontWeight: "700", color: i === tab ? mint : ink }}>
-            {s}
-            {i === 2 && a.events.some((e) => !e.read && e.until <= a.now)
-              ? " •"
-              : ""}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
+  const waiting = a.events.some((e) => !e.read && e.until <= a.now);
+  const nav = tabs(
+    titles.map((s, i) => s + (i === 2 && waiting ? " •" : "")),
+    tab,
+    (i) => {
+      open(0);
+      go(i);
+    },
   );
   return screen(
     <>
@@ -406,13 +452,14 @@ export default function Demo({
       {detail ? (
         <>
           {b("‹  " + titles[tab], () => open(0))}
+          {t(product, 18)}
           {t(c.cveId, 16, mint)}
           {t(c.title, 27)}
           {card(
             <>
               {t(l("Beni etkiliyor mu?", "Am I affected?"), 21)}
               {t(product + " · 4.2.0 ≤ v < 4.2.4")}
-              {a.units.map((u) => (
+              {own.map((u) => (
                 <View key={u.id} style={{ gap: 10 }}>
                   {risk(u, detail)}
                   {finding(u)}
@@ -426,7 +473,7 @@ export default function Demo({
                   {b(l("Düzenle", "Edit"), () => editing(u))}
                 </View>
               ))}
-              {!a.units.length && (
+              {!own.length && (
                 <>
                   {b(l("Kullanıyorum", "I use this"), add, true)}
                   {toggle(l("Sadece takip et", "Follow only"), a.follow, () =>
@@ -441,6 +488,7 @@ export default function Demo({
               {t(l("Ne olabilir?", "Potential impact"), 20)}
               {t(c.summary)}
               {t(score(detail) + "  •  EPSS —  •  KEV " + (c.kev ? "✓" : "—"))}
+              <Severity score={c.cvss[0]?.score} light={a.light} />
             </>,
           )}
           {card(
@@ -483,8 +531,12 @@ export default function Demo({
                 search,
               )}
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {b(l("Sana özel", "For you"), () => scope(true), mine)}
-                {b(l("Tümü", "All"), () => scope(false), !mine)}
+                {b(l("Tüm açıklar", "All"), () => scope(false), !mine)}
+                {b(
+                  l("Benim ürünlerim", "My products"),
+                  () => scope(true),
+                  mine,
+                )}
                 {b(
                   l("Filtre", "Filter") +
                     " · " +
@@ -520,21 +572,22 @@ export default function Demo({
                 )}
               {!visible.length &&
                 t(
-                  mine && !a.units.length && !a.follow
+                  mine && !own.length && !a.follow
                     ? l("Henüz ürün eklemedin.", "No products yet.")
                     : l("Filtreye uygun kayıt yok.", "No results."),
                 )}
               {visible.map((row, index) => {
                 const id = Number(row.cveId.slice(-1));
-                return card(
+                const first =
+                  !index || group(visible[index - 1]) !== group(row);
+                const entry = card(
                   <>
-                    {(!index || group(visible[index - 1]) !== group(row)) &&
-                      t(sections[group(row)], 19)}
+                    {t(product, 18)}
                     {t(row.cveId, 14, mint)}
                     {t(row.title, 22)}
-                    {t(product)}
                     {t(score(id))}
-                    {a.units.map((u) => (
+                    <Severity score={row.cvss[0]?.score} light={a.light} />
+                    {own.map((u) => (
                       <View key={u.id}>{risk(u, id)}</View>
                     ))}
                     {t(solution(id))}
@@ -543,10 +596,15 @@ export default function Demo({
                       () => open(id),
                       true,
                     )}
-                    {!a.units.length && b(l("Kullanıyorum", "I use this"), add)}
+                    {!own.length && b(l("Kullanıyorum", "I use this"), add)}
                     {bookmark(id)}
                   </>,
-                  id,
+                );
+                return (
+                  <React.Fragment key={id}>
+                    {first && t(sections[group(row)], 19)}
+                    {entry}
+                  </React.Fragment>
                 );
               })}
               {events}
@@ -554,18 +612,36 @@ export default function Demo({
           )}
           {tab === 1 && (
             <>
-              {!a.units.length && t(l("Envanter boş", "Empty inventory"))}
+              {!a.units.length && (
+                <>
+                  <Laptop size={190} />
+                  {t(l("Envanter boş", "Empty inventory"))}
+                </>
+              )}
               {a.units.map((u) =>
                 card(
                   <>
-                    {t(product, 20)}
-                    {risk(u, a.second ? 2 : 1)}
-                    {t(
-                      l("Açık bulgular", "Open findings") +
-                        " · " +
-                        (a.second ? [1, 2] : [1]).filter((id) =>
-                          active(a, u, id),
-                        ).length,
+                    {t(u.product?.name ?? product, 20)}
+                    {u.product ? (
+                      t(
+                        [
+                          u.version || l("sürüm girilmedi", "no version"),
+                          u.platform,
+                        ]
+                          .filter(Boolean)
+                          .join(" · "),
+                      )
+                    ) : (
+                      <>
+                        {risk(u, a.second ? 2 : 1)}
+                        {t(
+                          l("Açık bulgular", "Open findings") +
+                            " · " +
+                            (a.second ? [1, 2] : [1]).filter((id) =>
+                              active(a, u, id),
+                            ).length,
+                        )}
+                      </>
                     )}
                     {b(l("Düzenle", "Edit"), () => editing(u))}
                     {b(l("Takibi bırak", "Remove"), () => remove(u.id))}
@@ -574,17 +650,22 @@ export default function Demo({
                 ),
               )}
               {b(
-                a.units.length
+                own.length
                   ? l("Başka kurulum ekle", "Add another installation")
                   : "+ " + product,
-                () => (a.units.length ? editing(unit()) : add()),
+                () => (own.length ? editing(unit()) : add()),
                 true,
               )}
             </>
           )}
           {tab === 2 && (
             <>
-              {!a.events.length && t(l("Uyarı yok", "No alerts"))}
+              {!a.events.length && (
+                <>
+                  <Laptop size={190} happy />
+                  {t(l("Uyarı yok", "No alerts"))}
+                </>
+              )}
               {a.events.map((e) => {
                 const update = (patch: Partial<typeof e>) =>
                   save({
@@ -594,12 +675,22 @@ export default function Demo({
                   });
                 return card(
                   <>
-                    {t(
-                      (e.read ? "✓ " : "● ") +
-                        record(e.id, a.patch, a.en).cveId,
-                      17,
-                      mint,
-                    )}
+                    <View
+                      style={{
+                        display: "flex",
+                        flexDirection: "row",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      {t(
+                        (e.read ? "✓ " : "● ") +
+                          record(e.id, a.patch, a.en).cveId,
+                        17,
+                        mint,
+                      )}
+                      {!e.read && <Lurker />}
+                    </View>
                     {t(
                       e.key === "exploited"
                         ? l(
@@ -737,5 +828,6 @@ export default function Demo({
     </>,
     nav,
     String(tab) + "-" + detail,
+    detail ? 20 : tab,
   );
 }

@@ -1,0 +1,130 @@
+appId: ${APP_ID}
+name: VulneMobil iOS trial on a small iPhone with large text
+---
+# Same server as ios-trial.yaml. Account B is empty. Needs APP_ID, ORIGIN and CODE.
+- launchApp:
+    permissions:
+      notifications: unset
+- takeScreenshot: access-01-entry
+- scrollUntilVisible:
+    element: "Gizlilik ve kullanım koşulları"
+    centerElement: true
+    timeout: 120000
+- tapOn: "Gizlilik ve kullanım koşulları"
+- extendedWaitUntil:
+    visible: "Veri sorumlusu.*"
+    timeout: 120000
+- takeScreenshot: access-01-legal
+- tapOn: "Geri" # the spoken name, without the arrow
+- scrollUntilVisible:
+    element: "Mac adresi"
+    centerElement: true
+    timeout: 120000
+- tapOn: "Mac adresi"
+- inputText: ${ORIGIN}
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Eşleştirme kodu"
+    centerElement: true
+    timeout: 120000
+- tapOn: "Eşleştirme kodu"
+- inputText: ${CODE}
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Test hesabı A ile gir"
+    centerElement: true
+    timeout: 120000
+- takeScreenshot: access-02-buttons
+- scrollUntilVisible:
+    element: "Test hesabı B ile gir"
+    centerElement: true
+    timeout: 120000
+- tapOn: "Test hesabı B ile gir"
+- extendedWaitUntil:
+    visible: "Allow|İzin Ver|Devam|Mac'e ulaşılamadı.*"
+    timeout: 120000
+# A simulator that has just been created can be too busy for the first request. The app
+# then says so, and trying again has to work.
+- runFlow:
+    when:
+      visible: "Mac'e ulaşılamadı.*"
+    commands:
+      - takeScreenshot: access-02-retry
+      - scrollUntilVisible:
+          element: "Test hesabı B ile gir"
+          centerElement: true
+          timeout: 120000
+      - tapOn: "Test hesabı B ile gir"
+- tapOn:
+    text: "Allow|İzin Ver"
+    optional: true
+# The app says why before iOS asks about notifications.
+- extendedWaitUntil:
+    visible: "Devam"
+    timeout: 120000
+- takeScreenshot: access-02-why
+- tapOn: "Devam"
+- extendedWaitUntil:
+    visible: "Don.t Allow|İzin Verme"
+    timeout: 120000
+- takeScreenshot: access-02-question
+- tapOn:
+    text: "Don.t Allow|İzin Verme"
+- takeScreenshot: access-02-denied
+- extendedWaitUntil:
+    visible: "Hesap"
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 120000
+- takeScreenshot: access-03-feed
+- tapOn: "Envanter"
+- takeScreenshot: access-04-inventory
+# Account A's product must not be here.
+- assertNotVisible: "DEMO.*4\\.2\\.1"
+- tapOn: "Uyarılar"
+- assertVisible: "Uyarı yok"
+- takeScreenshot: access-05-alerts
+- tapOn: "Hesap"
+- takeScreenshot: access-06-account
+- scrollUntilVisible:
+    element: "Bildirimleri aç"
+    centerElement: true
+    timeout: 120000
+# Refusing keeps the person in the app; asking again leads to the Settings app.
+- assertVisible: "Bildirimleri aç"
+- tapOn: "Bildirimleri aç"
+# On a slow runner Maestro needs over 30 seconds to read a screen that is not the app's own.
+- extendedWaitUntil:
+    notVisible: "Bildirimleri aç"
+    timeout: 120000
+- takeScreenshot: access-09-settings
+# The app stays usable without the permission.
+- stopApp
+- launchApp:
+    permissions:
+      notifications: deny
+- extendedWaitUntil:
+    visible: "Uyarılar"
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible: "…"
+    timeout: 120000
+- tapOn: "Uyarılar"
+- assertVisible: "Uyarı yok"
+# Deleting account B ends its session and leads back to the entry screen.
+- tapOn: "Hesap"
+- scrollUntilVisible:
+    element: "Hesabımı sil"
+    centerElement: true
+    timeout: 120000
+- tapOn: "Hesabımı sil"
+- takeScreenshot: access-10-delete
+- tapOn: "Kalıcı olarak sil"
+- extendedWaitUntil:
+    visible: "Hesabın silindi"
+    timeout: 120000
+- tapOn: "OK|Tamam"
+- scrollUntilVisible:
+    element: "Test hesabı B ile gir"
+    timeout: 120000

@@ -1,17 +1,58 @@
 name: iPhone demo
 on:
   workflow_dispatch:
+    inputs:
+      flavor:
+        description: Which app to test
+        type: choice
+        options: [both, demo, api, store, script]
+        default: both
 permissions:
   contents: read
 jobs:
+  # What a user runs to try the app next to AnyAny.
+  script:
+    if: inputs.flavor == 'script'
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: scripts/iphone.sh --simulator
+      - if: failure()
+        run: tail -60 ~/Library/Caches/VulneMobil/simulator.log
+      - name: Open a link and show the screen
+        run: |
+          sleep 15
+          xcrun simctl openurl booted 'vulnemobil://incele?v=1&urun=nginx&surum=1.18.0&kaynak=anyany'
+          sleep 15
+          xcrun simctl io booted screenshot shot.png
+          sips -Z 900 -s format jpeg -s formatOptions 40 shot.png --out shot.jpg
+          echo "SHOT script $(base64 -i shot.jpg)"
+          git diff --exit-code
   simulator:
+    if: inputs.flavor != 'script'
+    # demo: sample data only. api: the app a user installs, against the real local server.
+    # store: App Store pictures of the same app, with real CVE records and a made-up inventory.
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: ${{ fromJSON(inputs.flavor == 'demo' && '["demo"]' || inputs.flavor == 'api' && '["api"]' || inputs.flavor == 'store' && '["store"]' || '["demo", "api"]') }}
     runs-on: macos-15-intel
-    timeout-minutes: 65
+    timeout-minutes: 90
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
-      EXPO_PUBLIC_MODE: mock
+      EXPO_PUBLIC_MODE: ${{ matrix.flavor == 'demo' && 'mock' || 'api' }}
+      EXPO_PUBLIC_TRIAL: '1'
+      VM_BUNDLE_ID: com.vulnemobil.app
+      EXPO_PUBLIC_APPLE_SIGNIN: '1'
+      EXPO_PUBLIC_GOOGLE_IOS_ID: 1234-ci.apps.googleusercontent.com
       EXPO_NO_TELEMETRY: '1'
       MAESTRO_CLI_NO_ANALYTICS: '1'
+      # The Intel runner can need longer than the default to start the driver.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,38 +63,55 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Select simulator for the installed SDK
+        env:
+          # The store wants the size of the largest iPhone.
+          PHONE: ${{ matrix.flavor == 'store' && 'iPhone 16 Pro Max' || 'iPhone' }}
         run: |
           mkdir -p evidence
           xcodebuild -version
           sdk=$(xcrun --sdk iphonesimulator --show-sdk-version | tr . -)
-          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-"+sys.argv[1]] if d["name"].startswith("iPhone")))' "$sdk")
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-"+sys.argv[1]] if d["name"].startswith(sys.argv[2])))' "$sdk" "$PHONE")
           echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
+      # An unchanged app is not compiled again, so a flow can be corrected quickly.
+      - id: app
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/build/Build/Products/Release-iphonesimulator/VulneMobil.app
+          key: iphone-${{ matrix.flavor }}-${{ hashFiles('apps/mobile/**', 'backend/vm/legal.json', 'contracts/**', 'assets/**') }}
       - name: Build isolated unsigned simulator demo
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           mkdir "$RUNNER_TEMP/demo"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/demo"
           cd "$RUNNER_TEMP/demo/apps/mobile"
           npm ci
-          # Only the disposable simulator copy embeds the mock data.
-          sed -i '' 's/__DEV__ && /true \&\& /g' app/index.tsx Guest.tsx
           npx expo prebuild --platform ios --no-install
       - name: Resolve native dependencies
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           cd "$RUNNER_TEMP/demo/apps/mobile/ios"
           pod install --repo-update
       - name: Compile simulator app
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           cd "$RUNNER_TEMP/demo/apps/mobile/ios"
           set -o pipefail
-          xcodebuild -workspace VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES -quiet build 2>&1 | tee "$RUNNER_TEMP/compile.log" || { tail -180 "$RUNNER_TEMP/compile.log" > "$GITHUB_WORKSPACE/evidence/build-errors.txt"; exit 1; }
+          xcodebuild -workspace VulneMobil.xcworkspace -scheme VulneMobil -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ONLY_ACTIVE_ARCH=YES -quiet build 2>&1 | tee "$RUNNER_TEMP/compile.log" || { tail -180 "$RUNNER_TEMP/compile.log" > "$GITHUB_WORKSPACE/evidence/build-errors.txt"; exit 1; }
           ditto -c -k --keepParent "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app" "$GITHUB_WORKSPACE/evidence/VulneMobil-Simulator.zip"
+      - if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/build/Build/Products/Release-iphonesimulator/VulneMobil.app
+          key: ${{ steps.app.outputs.cache-primary-key }}
       - name: Verify simulator readiness
-        timeout-minutes: 6
+        timeout-minutes: 15
         run: |
           open -a Simulator --args -CurrentDeviceUDID "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app"
+          # The app opens in the language of the phone and the flows read Turkish.
+          xcrun simctl spawn "$DEVICE" defaults write -g AppleLanguages -array tr
       - name: Install pinned Maestro CLI
         run: |
           cd "$RUNNER_TEMP"
@@ -63,20 +121,99 @@ jobs:
           chmod +x maestro/bin/maestro
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
       - name: Exercise the demo
+        if: matrix.flavor == 'demo'
         run: |
           xcrun simctl launch "$DEVICE" com.vulnemobil.app
-          mkdir -p evidence
-          sleep 4
+          sleep 10
           cd evidence
           xcrun simctl io "$DEVICE" screenshot launch.png
           maestro --device "$DEVICE" test -e CI_DEMO=yes --format junit --output report.xml ../.maestro/ios-demo.yaml
+      - name: Take the App Store pictures
+        if: matrix.flavor == 'store'
+        run: |
+          (cd apps/macos && node server.mjs)
+          root="$PWD/apps/macos/server/$(node -p 'process.platform+"-"+process.arch')"
+          work=$(mktemp -d)
+          mkfifo "$work/in"
+          export PYTHONPATH="$root/packages" PYTHONDONTWRITEBYTECODE=1
+          "$root/python/bin/python3.13" -m vm.local --data "$work/data" --postgres "$root/postgres/native" \
+            --lan --offline <"$work/in" >"$work/out" &
+          server=$!
+          exec 3>"$work/in" # the server stops when this closes
+          trap 'exec 3>&-; wait $server || true' EXIT
+          for _ in $(seq 120); do [ -s "$work/out" ] && break; kill -0 $server; sleep 1; done
+          field() { node -p 'JSON.parse(fs.readFileSync(process.argv[1]))[process.argv[2]]' "$work/out" "$1"; }
+          "$root/python/bin/python3.13" .maestro/store-seed.py "$(field origin)" "$(field code)"
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          cd evidence
+          maestro --device "$DEVICE" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$(field origin)" -e CODE="$(field code)" ../.maestro/store-shots.yaml
+      - name: Print the App Store pictures in full size
+        # A cloud session can read the log but cannot download artifacts.
+        if: matrix.flavor == 'store'
+        run: |
+          find evidence "$HOME/.maestro/tests" -name 'store-*.png' | sort | while IFS= read -r f; do
+            cp "$f" evidence/ 2>/dev/null || true
+            sips -s format jpeg -s formatOptions 80 "$f" --out "$RUNNER_TEMP/full.jpg" >/dev/null
+            sips -g pixelWidth -g pixelHeight "$f" | tail -2
+            base64 -i "$RUNNER_TEMP/full.jpg" | fold -w 8000 | sed "s/^/FULL $(basename "$f" .png) /"
+          done
+      - name: Exercise the trial app with the local server
+        if: matrix.flavor == 'api'
+        run: |
+          (cd apps/macos && node server.mjs)
+          root="$PWD/apps/macos/server/$(node -p 'process.platform+"-"+process.arch')"
+          work=$(mktemp -d)
+          mkfifo "$work/in"
+          PYTHONPATH="$root/packages" PYTHONDONTWRITEBYTECODE=1 "$root/python/bin/python3.13" -m vm.local \
+            --data "$work/data" --postgres "$root/postgres/native" --lan --offline <"$work/in" >"$work/out" &
+          server=$!
+          exec 3>"$work/in" # the server stops when this closes
+          trap 'exec 3>&-; wait $server || true' EXIT
+          for _ in $(seq 120); do [ -s "$work/out" ] && break; kill -0 $server; sleep 1; done
+          field() { node -p 'JSON.parse(fs.readFileSync(process.argv[1]))[process.argv[2]]' "$work/out" "$1"; }
+          # A phone uses the Mac's network address, which App Transport Security treats
+          # differently from localhost, so the simulator uses it too.
+          lan="http://$(ipconfig getifaddr "$(route -n get default | awk '/interface:/{print $2}')"):$(field origin | sed 's/.*://')"
+          echo "Server at $lan"
+          curl -fsS "$lan/healthz"
+          cd evidence
+          maestro --device "$DEVICE" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$lan" -e CONTROL="$(field origin)" -e CODE="$(field code)" --format junit --output report.xml ../.maestro/ios-trial.yaml
+          # Again on the smallest iPhone, with large text.
+          xcrun simctl shutdown "$DEVICE"
+          runtime=$(xcrun simctl list devices -j | python3 -c 'import json,sys; print(next(r for r,ds in json.load(sys.stdin)["devices"].items() if any(d["udid"]==sys.argv[1] for d in ds)))' "$DEVICE")
+          small=$(xcrun simctl create Small "iPhone SE (3rd generation)" "$runtime")
+          echo "DEVICE=$small" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$small" -b
+          xcrun simctl ui "$small" content_size accessibility-large
+          xcrun simctl install "$small" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/VulneMobil.app"
+          xcrun simctl spawn "$small" defaults write -g AppleLanguages -array tr
+          maestro --device "$small" test -e APP_ID=com.vulnemobil.app -e ORIGIN="$lan" -e CODE="$(field code)" --format junit --output report-small.xml ../.maestro/ios-access.yaml
+      - name: Describe the failed screen in the log
+        if: failure() && env.DEVICE != ''
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/failed.png"
+          sips -Z 700 -s format jpeg -s formatOptions 40 "$RUNNER_TEMP/failed.png" --out "$RUNNER_TEMP/failed.jpg"
+          echo "SCREEN $(base64 -i "$RUNNER_TEMP/failed.jpg")"
+          xcrun simctl spawn "$DEVICE" log show --last 5m --style compact --predicate 'process == "VulneMobil" AND (eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "Transport Security" OR eventMessage CONTAINS "-34018")' | cut -c1-300 | tail -40
+          maestro --device "$DEVICE" hierarchy --compact | cut -c1-240 | head -150
       - if: always() && env.DEVICE != ''
         timeout-minutes: 1
         continue-on-error: true
         run: xcrun simctl io "$DEVICE" screenshot evidence/final.png
+      - name: Print small copies of the screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          xcrun simctl spawn "$DEVICE" log show --last 10m --style compact --predicate 'process == "SpringBoard" AND eventMessage CONTAINS "com.vulnemobil.app" AND eventMessage CONTAINS[c] "banner"' | cut -c1-260 | tail -8 || true
+          find evidence "$HOME/.maestro/tests" -name '*.png' | sort | head -30 | while IFS= read -r f; do
+            sips -Z 640 -s format jpeg -s formatOptions 35 "$f" --out "$RUNNER_TEMP/shot.jpg" >/dev/null
+            echo "SHOT $(basename "$f" | tr " " _) $(base64 -i "$RUNNER_TEMP/shot.jpg")"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-demo
+          name: iphone-${{ matrix.flavor }}
           path: evidence/
           retention-days: 7

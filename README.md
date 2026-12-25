@@ -2,9 +2,16 @@
 
 Kullandığın ürünlerin güvenlik açıklarını, önceliklerini ve doğrulanmış çözümlerini takip et. Genel akış misafirlere açık. Kişisel uyarılar için hesap gerekir, envanter isteğe bağlıdır.
 
-**Geliştirme sürümü.** Demo kurgusal verilerle çalışır. Canlı hizmetin kurulumu ve gerçek sağlayıcı doğrulaması bekleniyor. Gerçek envanter veya gizli anahtar girmeyin.
+## Hemen dene
 
-[Claude devir belgesi](docs/CLAUDE_HANDOFF.md) · [Test sonuçları](docs/TEST_REPORT.md) · [API 1.4.0](contracts/openapi.yaml) · [Mac kurulum notları](docs/MAC.md) · [İş akışları](https://github.com/ozguryahsii/VulneMobil/actions)
+| Cihaz | Komut | Ayrıntı |
+|---|---|---|
+| Mac | `scripts/mac.sh` | [Mac belgesi](docs/MAC.md). Sunucu uygulamanın içinde çalışır, gerçek CVE kayıtlarını indirir |
+| iPhone ve Mac birlikte | `scripts/ios-xcode.sh` | [iPhone belgesi](docs/IPHONE.md). Kabloyla bağlı telefona kurar, telefon Mac'teki sunucuya bağlanır |
+
+**Deneme sürümü.** Seçilmiş bir sunucu yok, Apple ve Google girişi ile APNs gerçek hesaplarla denenmedi. Demo kipi kurgusal verilerle çalışır. Gerçek envanter veya gizli anahtar girmeyin.
+
+[Claude devir belgesi](docs/CLAUDE_HANDOFF.md) · [Test sonuçları](docs/TEST_REPORT.md) · [Sunucu](backend/README.md) · [Sunucu teslim raporu](docs/BACKEND_RETURN.md) · [API 1.11.0](contracts/openapi.yaml) · [Mac kurulum notları](docs/MAC.md) · [İş akışları](https://github.com/ozguryahsii/VulneMobil/actions)
 
 ![Masaüstü demo karşılama ekranı](docs/screens/welcome.png)
 
@@ -36,7 +43,7 @@ Mac ve Xcode üzerinde geliştirme istemcisini oluşturmak için aynı dizinde `
 
 Varsayılan geliştirme kipi mock. Demo hesabını seçin, envanteri atlayın ve ilk kayıtta Kullanıyorum düğmesine dokunun. Yeniden açıp Demo olayları bölümünden yeni CVE yayımlayın. 4.2.1 ve internet erişimini kaydedin. Çözüm takibini açın, yamayı iki kez yayımlayın ve Uyarılar sekmesindeki tek yama kaydını açın. Envanterden 4.2.4 sürümüne geçin. İkinci bir kurulum ekleyip kaldırın. Hesap sekmesinden diğer kullanıcıyı deneyin. Veriler yalnızca bu cihazda, hesap başına ayrı yerel depoda tutulur. Gerçek veri girmeyin.
 
-API denemesi için kökteki .env.example dosyasını apps/mobile/.env olarak kopyalayın. EXPO_PUBLIC_MODE değerini api yapın, HTTPS kök adresini /v1 olmadan girin. Google iOS istemci kimliği ve ters URL şeması sağlayın. Yerel yapılandırma değişince yeniden derleyin. EXPO_PUBLIC alanlarına gizli bilgi koymayın. API kipinde oturum, akış, arama ve filtreler, katalog, kurulumlar, favoriler, takipler, bulgular, bildirim kutusu, tercihler ve cihaz kaydı sunucuya bağlanır. Gerçek sunucu henüz doğrulanmadı. Kişisel sıralama için sunucu sayfalama öncesinde sort=personal uygulamalıdır.
+API denemesi için kökteki .env.example dosyasını apps/mobile/.env olarak kopyalayın. EXPO_PUBLIC_MODE değerini api yapın, HTTPS kök adresini /v1 olmadan girin. Google ile giriş için iOS istemci kimliğini girin, ters URL şeması gerekmez. Yerel yapılandırma değişince yeniden derleyin. EXPO_PUBLIC alanlarına gizli bilgi koymayın. API kipinde oturum, akış, arama ve filtreler, katalog, kurulumlar, favoriler, takipler, bulgular, bildirim kutusu, tercihler ve cihaz kaydı sunucuya bağlanır. Gerçek sunucu henüz doğrulanmadı. Kişisel sıralama için sunucu sayfalama öncesinde sort=personal uygulamalıdır.
 
 ## iOS kabul denemesi
 
@@ -57,6 +64,22 @@ Karşılamada Misafir olarak göz at ile kayıtları açın ve arayın. Kişisel
 ## Aktif istismar bildirimi
 
 Demo hesabında envanteri atlayın. Hesap sekmesinden Aktif istismar bildirimleri seçeneğini açın. CVSS uyarılarını kapalı bırakın. Demo olaylarından yeni CVE yayımlayıp Bilinen istismar seçeneğini açın. Uyarılar bölümünde tek doğrulama kaydı görünür. Gerçek kaynak doğrulaması ve APNs teslimatı sunucu entegrasyonunda sınanacaktır.
+
+## AnyAny ile birlikte kullanım
+
+AnyAny taramada bulduğu ürünü `vulnemobil://incele` bağlantısıyla burada açar. Uygulama o sürümün bilinen açıklarını listeler, kendiliğinden envantere eklemez ve takip başlatmaz. Bağlantıda yalnız ürün bilgisi bulunur. [Bağlantı biçimi ve ortak ürün listesi](docs/ANYANY.md).
+
+Simülatörde denemek için:
+
+```sh
+xcrun simctl openurl booted "vulnemobil://incele?v=1&urun=nginx&surum=1.18.0&kaynak=anyany"
+```
+
+Mac'te, paketlenmiş uygulamayla:
+
+```sh
+open "vulnemobil://incele?v=1&urun=openssh&surum=9.6p1&dagitim=ubuntu"
+```
 
 ## macOS üzerinde otomatik kabul
 
