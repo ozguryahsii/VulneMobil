@@ -30,6 +30,7 @@ uv run python -m vm.cli worker          # Redis olmadan bütün zamanlanmış i�
 | `migrate`, `migrate --to 0` | Şemayı kurar, geri alır. Geri alma bütün veriyi siler |
 | `sync cve`, `kev`, `epss`, `nvd`, `releases` | Bir kaynağı hemen eşitler |
 | `backfill ARŞİV` | Elle indirilmiş cvelistV5 arşivini tek seferde yükler. `VM_HISTORY_DIR` verilmişse gerekmez |
+| `reassess` | Eşleştirme kuralı değişince bütün envanterlerin bulgularını yeniden hesaplar. Bildirim göndermez, artık geçersiz uyarıları kaldırır |
 | `status` | Kaynak gecikmesi, bekleyen ve başarısız işler |
 | `retry-failed` | Denemesi biten işleri yeniden kuyruğa alır |
 | `confirm-exploitation CVE URL ZAMAN` | Üreticinin aktif istismar bildirimini kaydeder |

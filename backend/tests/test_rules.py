@@ -159,3 +159,84 @@ def test_quiet_hours_cross_midnight():
     assert digest_at(at("2026-01-02T06:00"), prefs) == at("2026-01-03T06:00")
     late = prefs | {"quiet_end": "10:30"}
     assert digest_at(at("2026-01-02T05:00"), late) == at("2026-01-02T07:30")
+
+
+def bounded(start, before, **more):
+    return {"from": start, "before": before, "status": "affected", "type": "custom"} | more
+
+
+def php():
+    """CVE-2024-4577 as published: every range ends at a fix, yet the default says affected."""
+    branches = [("8.1", "8.1.29"), ("8.2", "8.2.20"), ("8.3", "8.3.8")]
+    cna = [bounded(f"{b}.*", fix, type="semver") for b, fix in branches]
+    out = rows(*cna, default="affected", platform="Windows", source="cna:php")
+    for b, fix in branches:
+        out += rows(bounded(f"{b}.0", fix), default="affected", source="adp:CISA-ADP")
+    return out
+
+
+@pytest.mark.parametrize(
+    ("version", "expected"),
+    [
+        ("8.1.28", "affected"),
+        ("8.1.29", "excluded"),
+        ("8.1.30", "excluded"),
+        ("8.2.19", "affected"),
+        ("8.2.20", "excluded"),
+        ("8.3.7", "affected"),
+        ("8.3.8", "excluded"),
+        ("8.6.1", "excluded"),
+        ("8.3", "possible"),
+        ("8.0.30", "possible"),  # older than every listed branch, the source names no fix for it
+        ("7.4.33", "possible"),
+    ],
+)
+def test_a_stated_fix_beats_an_affected_default(version, expected):
+    assert assess(version, "Windows", php())[0] == expected
+
+
+def test_affected_default_without_a_stated_fix_stays_open():
+    through = bounded("0", None, through="6.5.22")
+    del through["before"]
+    one = rows(through, default="affected")
+    assert assess("6.5.22", None, one)[0] == "affected"
+    # Some sources mean "and earlier", others "no fix so far". The record does not say which.
+    assert assess("6.5.23", None, one) == ("possible", ["source"], ["unlisted"])
+    changed = through | {"through": "3.8.11", "changes": [{"at": "3.8.12", "status": "unaffected"}]}
+    found = [verdict(v, changed, default="affected") for v in ("3.8.11", "3.8.12", "3.9.0")]
+    assert found == ["affected", "excluded", "excluded"]
+    # A branch between two listed ones has no stated fix of its own.
+    gap = [bounded("7.4.0", "7.4.5"), bounded("8.2.0", "8.2.3")]
+    found = [verdict(v, *gap, default="affected") for v in ("7.4.6", "8.0.1", "8.2.3")]
+    assert found == ["excluded", "possible", "excluded"]
+    # The newest branch has no fix, so the older one's fix says nothing about later versions.
+    open_end = [bounded("8.1.0", "8.1.29"), through | {"from": "8.4.0", "through": "8.4.3"}]
+    found = [verdict(v, *open_end, default="affected") for v in ("8.1.30", "8.5.0")]
+    assert found == ["excluded", "possible"]
+
+
+def test_a_real_affected_default_is_kept():
+    exact = {"from": "4.6.2", "status": "affected", "type": "custom"}
+    assert verdict("4.7.0", exact, default="affected") == "affected"
+    assert verdict("4.7.0", default="affected") == "affected"
+    fixed = bounded("2.3.0", "*", status="unaffected")
+    assert [verdict(v, fixed, default="affected") for v in ("2.2.9", "2.3.0")] == [
+        "affected",
+        "excluded",
+    ]
+    mixed = [bounded("1.0", "2.0"), fixed]
+    assert verdict("2.1", *mixed, default="affected") == "affected"
+    # Another source or platform is no evidence of a fix.
+    other = rows(bounded("0", "2.0"), default="affected") + rows(default="affected", source="adp:y")
+    assert assess("2.1", None, other)[0] == "possible"
+
+
+def test_wildcard_as_the_start_of_a_range():
+    for start in ("8.1.*", "8.1.x"):
+        entry = bounded(start, "8.1.29")
+        assert [verdict(v, entry) for v in ("8.0.9", "8.1.0", "8.1.28", "8.1.29")] == [
+            "excluded",
+            "affected",
+            "affected",
+            "excluded",
+        ]

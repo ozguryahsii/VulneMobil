@@ -7,7 +7,7 @@ import signal
 import threading
 from datetime import datetime
 
-from . import auth, db, demo, ingest, jobs, push
+from . import auth, db, demo, engine, ingest, jobs, push
 from .config import settings
 
 
@@ -24,6 +24,7 @@ def main() -> None:
     fill.add_argument("--since-year", type=int, default=1999)
     sub.add_parser("worker", help="run all background jobs without Redis")
     sub.add_parser("process", help="handle waiting changes once")
+    sub.add_parser("reassess", help="apply changed matching rules to all findings, silently")
     sub.add_parser("status", help="source age and queue numbers as JSON")
     sub.add_parser("check-apple", help="ask Apple whether it accepts our key; sends nothing")
     sub.add_parser("retry-failed", help="queue failed changes again")
@@ -52,6 +53,8 @@ def main() -> None:
             jobs.loop(stop)
         case "process":
             result = {"changes": jobs.process(), "reminders": jobs.remind()}
+        case "reassess":
+            engine.absorb(None)
         case "status":
             result = jobs.status()
         case "check-apple":
