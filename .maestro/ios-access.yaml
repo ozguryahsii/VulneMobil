@@ -121,6 +121,10 @@ name: VulneMobil iOS trial on a small iPhone with large text
 - tapOn: "Hesabımı sil"
 - takeScreenshot: access-10-delete
 - tapOn: "Kalıcı olarak sil"
+- extendedWaitUntil:
+    visible: "Hesabın silindi"
+    timeout: 120000
+- tapOn: "OK|Tamam"
 - scrollUntilVisible:
     element: "Test hesabı B ile gir"
     timeout: 120000

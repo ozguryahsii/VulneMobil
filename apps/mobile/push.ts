@@ -37,6 +37,16 @@ export const hear = (sound: Sound, name: string) =>
   });
 /** Alerts of the account that signs out must not stay on the lock screen. */
 export const clear = () => N.dismissAllNotificationsAsync();
+/** The token that the server was last told. iOS reports it on every request for it. */
+let told = "";
+async function tell(client: Api, id: string, token: string, status: string) {
+  told = token;
+  await client.device(id, {
+    token,
+    environment: __DEV__ ? "sandbox" : "production",
+    permission: status,
+  } as components["schemas"]["Device"]);
+}
 export async function register(client: Api, ask = false) {
   let permission = await N.getPermissionsAsync();
   if (ask && permission.canAskAgain && !permission.granted)
@@ -49,11 +59,7 @@ export async function register(client: Api, ask = false) {
   const id = (await Store.getItemAsync(name)) ?? Crypto.randomUUID();
   await Store.setItemAsync(name, id);
   const token = await N.getDevicePushTokenAsync();
-  await client.device(id, {
-    token: String(token.data),
-    environment: __DEV__ ? "sandbox" : "production",
-    permission: permission.status,
-  });
+  await tell(client, id, String(token.data), permission.status);
   return true;
 }
 export async function unregister(client: Api) {
@@ -128,7 +134,17 @@ export function observe(
   const response = N.addNotificationResponseReceivedListener((r) =>
     handle(r).catch(fail),
   );
-  const token = N.addPushTokenListener(() => register(client).catch(fail));
+  // Asking iOS for the token here would call this listener again, without end.
+  const token = N.addPushTokenListener(async ({ data }) => {
+    try {
+      const id = await Store.getItemAsync(name);
+      const { granted, status } = await N.getPermissionsAsync();
+      if (active && id && granted && String(data) !== told)
+        await tell(client, id, String(data), status);
+    } catch {
+      /* The next start sends it. */
+    }
+  });
   N.getLastNotificationResponseAsync().then(handle).catch(fail);
   register(client).catch(fail);
   // The person may have changed the permission in Settings meanwhile.

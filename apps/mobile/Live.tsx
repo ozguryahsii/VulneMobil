@@ -1288,8 +1288,8 @@ export default function Live({
                 "Permanently delete your account and inventory?",
               ),
               l(
-                "Kimliğini yeniden doğrulaman gerekecek.",
-                "You will need to verify your identity again.",
+                "Silmeden önce kimliğini bir kez daha onaylaman istenecek. O ekranda devam etmek hesabını siler, yeni bir giriş açmaz.",
+                "You will be asked to confirm your identity once more. Continuing there deletes your account. It is not a new sign-in.",
               ),
               [
                 { text: l("Vazgeç", "Cancel"), style: "cancel" },
@@ -1299,10 +1299,31 @@ export default function Live({
                   onPress: () =>
                     run(async () => {
                       const me = await api.call<S["Me"]>("me");
-                      await api.deleteAccount((nonce) =>
-                        identity(me.provider, nonce),
-                      );
+                      try {
+                        await api.deleteAccount((nonce) =>
+                          identity(me.provider, nonce),
+                        );
+                      } catch (e) {
+                        if (!String(e).includes(canceled)) throw e;
+                        return Alert.alert(
+                          l(
+                            "Hesabın silinmedi",
+                            "Your account was not deleted",
+                          ),
+                          l(
+                            "Kimlik onayı tamamlanmadı. Hesabın ve envanterin duruyor.",
+                            "The identity check was not completed. Your account and inventory are still there.",
+                          ),
+                        );
+                      }
                       await exit();
+                      Alert.alert(
+                        l("Hesabın silindi", "Your account is deleted"),
+                        l(
+                          "Envanterin ve hesabına bağlı bütün kayıtlar silindi. Yeniden giriş yaparsan boş, yeni bir hesap açılır.",
+                          "Your inventory and everything linked to your account are deleted. Signing in again opens a new, empty account.",
+                        ),
+                      );
                     }, false),
                 },
               ],

@@ -1,6 +1,6 @@
 import hashlib
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -55,6 +55,10 @@ def exclusive(name: str) -> Iterator[bool]:
     with psycopg.connect(settings().database_url, autocommit=True) as conn:
         got = conn.execute("SELECT pg_try_advisory_lock(%s)", (key,)).fetchone()[0]
         yield got
+        if got:
+            # Closing alone frees it a moment later, when the server has noticed.
+            with suppress(psycopg.OperationalError):
+                conn.execute("SELECT pg_advisory_unlock(%s)", (key,))
 
 
 def migrate(target: int | None = None) -> list[str]:

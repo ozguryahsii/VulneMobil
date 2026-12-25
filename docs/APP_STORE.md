@@ -50,6 +50,8 @@ App Store Connect > VulneMobil > **TestFlight** > **Internal Testing** > **+** i
 | Destek URL | `https://SUNUCU/legal/support` | aynı |
 | Gizlilik URL | `https://SUNUCU/legal/privacy` | aynı |
 
+Ekran görüntüleri 1320 × 2868, App Store Connect'te **iPhone 6.9"** alanına yüklenir, küçük ekranlara Apple uyarlar. Yenisi GitHub Actions > iPhone demo > flavor `store` ile çekilir.
+
 Kategori: Utilities, ikinci Developer Tools. Fiyat: ücretsiz.
 
 **Açıklama**
@@ -106,7 +108,7 @@ Ad, e-posta, konum, kullanım verisi ve tanılama toplanmaz.
 **Notes for Review**
 
 > VulneMobil helps administrators track public vulnerability records (CVE) for software they run. It contains no exploit code and scans nothing.
-> No demo account is needed: tap "Misafir olarak göz at" (Browse as guest), or sign in with any Apple Account. "Türkçe / English" on the first screen switches the language.
+> No demo account is needed: tap "Browse as guest", or sign in with any Apple Account. The app follows the phone's language, Turkish or English.
 > To see matching: Inventory > search "PHP" > "I use this" > pick a version such as 8.2.12. Matches appear in Feed > My products.
 > Account deletion: Account > Delete my account.
 > Notifications arrive only when a new record matches, so none may appear during review.

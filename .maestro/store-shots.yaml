@@ -43,6 +43,7 @@ name: App Store screenshots
       INVENTORY: "Envanter"
       PLAN: "Plan"
       ALL: "Tüm açıklar"
+      MINE: "Benim ürünlerim"
       DETAILS: "Ayrıntılar"
 - tapOn: "Hesap"
 - scrollUntilVisible:
@@ -61,4 +62,5 @@ name: App Store screenshots
       INVENTORY: "Inventory"
       PLAN: "Plan"
       ALL: "All vulnerabilities"
+      MINE: "My products"
       DETAILS: "Details"

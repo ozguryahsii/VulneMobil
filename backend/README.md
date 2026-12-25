@@ -88,16 +88,18 @@ cd deploy
 ./backup.sh --check     # son yedeği geçici bir veritabanına geri yükler ve kayıtları sayar
 ```
 
+Yedekte yalnız kullanıcı verisi vardır: hesaplar, oturumlar, kurulumlar, planlar, takipler, ayarlar ve bildirimler. Güvenlik açığı kayıtları yoktur, sunucu onları kaynaklarından yeniden indirir. Yeni eklenen bir tablo, `backup.sh` içindeki `skip` listesine yazılmadıkça yedeğe girer.
+
 Yedekler `/opt/vulnemobil-backup` içindedir, yalnız root okur, 7 gün saklanır. Eski yedek ancak yenisi başarılıysa silinir. Son çalışmanın sonucu: `journalctl -u vulnemobil-backup -n 20`. Yedekler aynı sunucuda durur, sunucunun kendisi kaybolursa onlar da kaybolur.
 
-Yedeğe dönmek canlı veriyi yedektekiyle değiştirir. Yedekten sonra silinen hesaplar geri gelir, yeniden silinmeleri gerekir:
+Yedeğe dönmek canlı kullanıcı verisini yedektekiyle değiştirir, açık kayıtlarına dokunmaz. API bu sırada kısa süre durur. Yedekten sonra silinen hesaplar geri gelir, yeniden silinmeleri gerekir:
 
 ```sh
-cd /opt/vulnemobil/deploy
-docker compose --env-file server.env stop api worker
-docker exec -i vulnemobil-db-1 pg_restore -U vm -d vm --clean --if-exists --no-owner --single-transaction < /opt/vulnemobil-backup/DOSYA.dump
-docker compose --env-file server.env up -d api worker
+cd deploy
+./backup.sh --restore /opt/vulnemobil-backup/accounts-TARİH.dump
 ```
+
+Önceki durum aynı klasöre ayrıca kaydedilir. Yedekteki bir ürün veya CVE veritabanında yoksa hiçbir şey değişmez. Yeni bir sunucuda önce kurulumu yap ve açık kayıtlarının yüklenmesini bekle (yaklaşık 3 saat), sonra yedeğe dön. Kayıtlar tamamken hâlâ eksik varsa `--drop-missing` yalnız o girdileri atlar.
 
 Ölçümler (433.281 CVE, 4 çekirdekli test makinesi):
 
