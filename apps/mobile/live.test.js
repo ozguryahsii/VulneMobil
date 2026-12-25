@@ -12,7 +12,7 @@ import * as Apple from "expo-apple-authentication";
 import Home from "./app/index";
 import cve from "../../contracts/fixtures/cve.json";
 const mockStore = new Map();
-let mockTapped;
+let mockTapped, mockToken;
 const granted = { granted: true, status: "granted" };
 let mockPermission = granted;
 jest.mock("expo-secure-store", () => ({
@@ -46,10 +46,22 @@ jest.mock("expo-notifications", () => ({
     mockTapped = tapped;
     return { remove() {} };
   },
-  addPushTokenListener: () => ({ remove() {} }),
+  addPushTokenListener: (listen) => {
+    mockToken = listen;
+    return {
+      remove() {
+        mockToken = undefined;
+      },
+    };
+  },
   getLastNotificationResponseAsync: async () => null,
   clearLastNotificationResponseAsync: async () => {},
-  getDevicePushTokenAsync: async () => ({ data: "ab".repeat(32) }),
+  // iOS also reports the token to the listener, every time somebody asks for it.
+  getDevicePushTokenAsync: async () => {
+    const token = { data: "ab".repeat(32) };
+    setTimeout(() => mockToken?.(token));
+    return token;
+  },
   dismissAllNotificationsAsync: async () => {},
   scheduleNotificationAsync: jest.fn(async () => "id"),
 }));
@@ -113,6 +125,8 @@ beforeEach(() => {
     headers[path] = options.headers;
     if (options.body) sent[path] = options.body;
     if (down) throw TypeError("Network request failed");
+    if (options.method === "DELETE" && path === "me")
+      return { status: 204, ok: true };
     const [name, query] = path.split("?");
     const ask = new URLSearchParams(query);
     const page = (items, nextCursor = null) => ({
@@ -168,6 +182,7 @@ beforeEach(() => {
     } else if (name === "auth/challenge") body = { nonce: "n" };
     else if (name === "auth/apple")
       body = { accessToken: "a", refreshToken: "r", expiresAt: at };
+    else if (name === "auth/reauth") body = { reauthToken: "sure" };
     return { status: 200, ok: true, json: async () => body };
   };
 });
@@ -349,5 +364,42 @@ test("A failed sign-in is explained", async () => {
   expect(say.mock.calls[0][1]).toBe(
     "The account could not be confirmed. Try again.",
   );
+  say.mockRestore();
+});
+test("The phone is registered once, and again only with a new token", async () => {
+  render(<Home />);
+  await screen.findByText("About CVE-2026-1000");
+  const puts = () => asked.filter((a) => a.startsWith("PUT devices/"));
+  await waitFor(() => expect(puts()).not.toHaveLength(0));
+  await act(() => new Promise((done) => setTimeout(done, 200)));
+  expect(puts()).toHaveLength(1);
+  await act(async () => mockToken({ data: "cd".repeat(32) }));
+  await waitFor(() => expect(puts()).toHaveLength(2));
+  expect(sent[puts()[1].slice(4)]).toContain("cdcd");
+});
+test("Deleting the account says how it ended", async () => {
+  const say = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  render(<Home />);
+  await tap("Account");
+  const confirm = async () => {
+    say.mockClear();
+    await tap("Delete my account");
+    const [, text, buttons] = say.mock.calls[0];
+    expect(text).toMatch(/Continuing there deletes your account/);
+    say.mockClear();
+    await act(async () => buttons[1].onPress());
+    await waitFor(() => expect(say).toHaveBeenCalledTimes(1));
+    return say.mock.calls[0][0];
+  };
+  Apple.signInAsync.mockRejectedValueOnce(
+    Object.assign(Error("canceled"), { code: "ERR_REQUEST_CANCELED" }),
+  );
+  expect(await confirm()).toBe("Your account was not deleted");
+  expect(asked).not.toContain("DELETE me");
+  expect(mockStore.has("vm-session")).toBe(true);
+  expect(await confirm()).toBe("Your account is deleted");
+  expect(JSON.parse(sent.me)).toEqual({ reauthToken: "sure" });
+  expect(mockStore.has("vm-session")).toBe(false);
+  await screen.findByTestId("apple");
   say.mockRestore();
 });

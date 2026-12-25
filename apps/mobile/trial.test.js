@@ -239,7 +239,8 @@ test("Pair, add a product, get a local notification, stay isolated", async () =>
   await screen.findByText("Test hesabı A ile gir", {}, slow);
   expect(mockStore.has("vm-session")).toBe(false);
   expect(Notifications.dismissAllNotificationsAsync).toHaveBeenCalledTimes(2);
-  expect(ask).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+  expect(ask.mock.calls[1][0]).toBe("Hesabın silindi");
 });
 test("A link from another app survives the sign-in and fills the form", async () => {
   receive(
