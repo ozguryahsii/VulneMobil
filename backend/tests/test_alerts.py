@@ -482,3 +482,16 @@ def test_key_check_needs_no_phone(phone, status, reason, verdict):
     phone.answers = [httpx.Response(status, json={"reason": reason})]
     assert phone.sender.check() == verdict
     assert phone.requests[-1].url.path == "/3/device/" + "0" * 64
+
+
+def test_reassess_drops_a_false_alert_without_ringing(ann, phone, monkeypatch):
+    """What `vm.cli reassess` does after the matching rules changed."""
+    with monkeypatch.context() as old:
+        old.setattr(engine, "assess", lambda *_: ("affected", [], ["in_range"]))
+        ann.add("9.0.0")  # outside the affected range
+        run("publish")
+        assert ann.events() == ["high"] and phone.deliver() == 1
+    engine.absorb(None)
+    assert ann.events() == [] and phone.deliver() == 0
+    match = ann("GET", "cves/" + demo.SECOND)["matches"][0]
+    assert match["impact"] == "excluded"

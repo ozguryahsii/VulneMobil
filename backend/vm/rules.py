@@ -5,7 +5,7 @@ import unicodedata
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-RULE_VERSION = "1"
+RULE_VERSION = "2"
 LEVELS = {"info": 0, "review": 1, "check": 2, "high": 3, "urgent": 4}
 NAMES = {v: k for k, v in LEVELS.items()}
 # Only these CVE versionType values are compared as dotted numbers.
@@ -116,6 +116,8 @@ class _Entry:
         end = raw.get("before", raw.get("through"))
         self.single = end is None
         start = raw["from"].strip()
+        if not self.single and (branch := re.fullmatch(r"(.+)\.[*xX]", start)):
+            start = branch[1]  # From 8.1.* means from the first 8.1 release.
         self.start = (
             ()
             if start in ("", "0", "*", "unspecified", "n/a") and not self.single
@@ -177,10 +179,58 @@ class _Entry:
                 status = changed
         return status
 
+    def fix(self, key: tuple[float, ...]) -> bool:
+        """Whether the source states a fix for this range that the later version `key` has."""
+        reached = [status for at, status in self.changes if at <= key]
+        return reached[-1] == "unaffected" if reached else not (self.single or self.inclusive)
 
-def _row_status(version: str, row: dict) -> tuple[str, str]:
-    """(affected | unaffected | unknown, reason code) for one coverage row."""
-    entries = [e for e in row["versions"] if e.get("type", "").casefold() not in OPAQUE]
+
+def _entries(row: dict) -> list[dict]:
+    return [e for e in row["versions"] if e.get("type", "").casefold() not in OPAQUE]
+
+
+def _contradicts(row: dict) -> bool:
+    """Affected by default and nothing but affected ranges that end somewhere.
+
+    Such ranges say nothing if every other version is affected as well, so the default is
+    not taken at its word. An "unaffected" entry or a list of single versions is no such case.
+    """
+    entries = _entries(row)
+    return (
+        row.get("default_status") == "affected"
+        and all(e["status"] == "affected" for e in entries)
+        and any("before" in e or "through" in e for e in map(_written, entries))
+    )
+
+
+def _outside(point: tuple[float, ...], ranges: list[_Entry]) -> str:
+    """Status of a version that no range of a contradicting record covers.
+
+    Only a stated fix clears it: one in its own branch, or one below it with no later range.
+    """
+    key = _key(point)
+    if any(e.at(point) for e in ranges):
+        return "unaffected"  # The row with that range decides.
+    below = [
+        e
+        for e in ranges
+        if isinstance(end := e.start if e.single else e.end, tuple) and _key(end) <= key
+    ]
+    if not below:
+        return "unlisted"
+    last = max(below, key=lambda e: _key(e.start if e.single else e.end))
+    end = last.start if last.single else last.end
+    branch = len(end) > 1 and point[: len(end) - 1] == end[:-1]
+    newest = not any(_key(e.start) > key for e in ranges)
+    return "unaffected" if last.fix(key) and (branch or newest) else "unlisted"
+
+
+def _row_status(version: str, row: dict, ranges: list[_Entry]) -> tuple[str, str]:
+    """(affected | unaffected | unknown, reason code) for one coverage row.
+
+    ranges holds what the same source lists for the product in contradicting rows.
+    """
+    entries = _entries(row)
     default = row.get("default_status")
     if row["versions"] and not entries:
         return "unknown", "format"
@@ -205,12 +255,15 @@ def _row_status(version: str, row: dict) -> tuple[str, str]:
         for p in e.points(len(user))
         if len(p) > len(user) and p[: len(user)] == user
     ]
+    contradicts = _contradicts(row)
     seen = set()
     for point in points:
         found = [s for e in parsed if (s := e.at(point))]
         if found:
             # A narrower entry overrides, so mixed answers are not a certain verdict.
             seen.add(found[0] if len(set(found)) == 1 else "unknown")
+        elif contradicts:
+            seen.add(_outside(point, ranges))
         elif default:
             seen.add(default)
         elif any(e.single and e.affected for e in parsed):
@@ -253,6 +306,13 @@ def assess(version: str | None, platform: str | None, rows: list[dict], conflict
     if conflict:
         return "possible", ["source"], ["conflict"]
     sources: dict[str, set[str]] = {}
+    # CISA writes one row per branch, so a fix has to be looked up across the rows of a source.
+    ranges: dict[tuple, list[_Entry]] = {}
+    for row in rows:
+        if _contradicts(row):
+            parsed = [_Entry(e) for e in _entries(row)]
+            if all(e.ok for e in parsed):
+                ranges.setdefault((row["source_id"], row.get("platform")), []).extend(parsed)
     missing: set[str] = set()
     reasons: set[str] = set()
     for row in rows:
@@ -266,7 +326,9 @@ def assess(version: str | None, platform: str | None, rows: list[dict], conflict
             verdicts.add("possible")
             missing.add("version")
             continue
-        status, reason = _row_status(version, row)
+        status, reason = _row_status(
+            version, row, ranges.get((row["source_id"], row.get("platform")), [])
+        )
         if status == "unaffected":
             verdicts.add("excluded")
             reasons.add(reason)

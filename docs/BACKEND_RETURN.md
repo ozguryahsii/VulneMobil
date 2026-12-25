@@ -155,3 +155,11 @@ Sunucu ve alan adı seçimi, ücretli Apple geliştirici hesabı, APNs anahtarı
 - Hesap > Bildirim sesi altında dört ses var, varsayılan Hayalet. Seçim hesapta saklanır (`preferences.sound`, 007 geçişi) ve APNs bildirimi seçilen dosyanın adını taşır.
 - Ses dosyası olmayan eski uygulamalar standart sesi çalar. Yeni uygulamadaki seçim yeni sunucu ister, bu yüzden önce sunucu güncellenmeli.
 - Mac uygulaması aynı sesi kendisi çalar. iPhone'da ve gerçek APNs ile denenmedi.
+
+## Eşleştirme kuralı 2 · Yanlış "etkileniyorsun" sonucu
+
+- Bazı CVE kayıtları hem "listelenmeyen her sürüm etkilenir" der hem de yalnız sonu belli etkilenen aralıklar verir (ör. CVE-2024-4577). Kural bu varsayılana uyduğu için düzeltilmiş sürümler de etkileniyor görünüyordu. 25 Aralık 2026 arşivinde 5.392 kayıt bu biçimde.
+- Artık kaynağın belirttiği düzeltme varsayılanı ezer: aynı daldaki sonraki sürümler ve bütün aralıkların üstündeki sürümler "etkilenmiyor" olur. Kaynak düzeltme belirtmiyorsa ("6.5.22 ve öncesi" gibi) sonuç "kontrol et" olur, açık gizlenmez.
+- Tek tek sürüm listeleyen veya "unaffected" satırı da içeren kayıtlarda varsayılan eskisi gibi geçerlidir.
+- `8.1.*` biçimindeki aralık başlangıcı 8.1 olarak okunuyor. Önceden bu kayıtlar her sürüm için "kontrol et" veriyordu.
+- Sunucu güncellendikten sonra mevcut bulgular için bir kez `python -m vm.cli reassess` çalıştırılmalı. Bildirim göndermez. Canlı sunucuda henüz çalıştırılmadı.
