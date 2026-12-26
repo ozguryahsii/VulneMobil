@@ -1,4 +1,4 @@
-"""APNs delivery. Payloads carry only an opaque alert id and a generic sentence."""
+"""APNs delivery. The banner names the product and the CVE, the payload adds the alert id."""
 
 import json
 import logging
@@ -13,7 +13,7 @@ from . import db
 from .config import secret, settings
 from .engine import CVE_FIELDS, context
 from .rules import LEVELS, delivery
-from .text import PUSH, pick
+from .text import push
 
 log = logging.getLogger("vm.push")
 HOSTS = {
@@ -66,7 +66,12 @@ class Apns:
         """Returns (sent | retry | gone | failed, detail)."""
         body = {
             "aps": {
-                "alert": {"title": "VulneMobil", "body": pick(PUSH, job["language"])},
+                "alert": {
+                    "title": "VulneMobil",
+                    "body": push(
+                        job["language"], job["cve_id"], job["product"], job.get("count", 1)
+                    ),
+                },
                 # A file in the app. A version without it plays the default sound.
                 "sound": job["sound"] + ".wav",
             },
@@ -129,7 +134,11 @@ def _claim() -> dict | None:
     with db.tx() as conn:
         at = db.now(conn)
         job = conn.execute(
-            "SELECT d.*, v.token, v.environment, v.client_id, v.permission, u.language, a.user_id, p.sound"
+            "SELECT d.*, v.token, v.environment, v.client_id, v.permission, u.language, a.user_id, p.sound,"
+            " a.cve_id, (SELECT n.name FROM findings f JOIN inventory i ON i.id = f.inventory_id"
+            " JOIN products n ON n.id = i.product_id WHERE f.user_id = a.user_id"
+            " AND f.cve_id = a.cve_id AND f.priority > 0"
+            " ORDER BY f.priority DESC, i.created_at LIMIT 1) AS product"
             " FROM deliveries d JOIN devices v ON v.id = d.device_id"
             " JOIN alerts a ON a.id = d.alert_id JOIN users u ON u.id = a.user_id"
             " JOIN preferences p ON p.user_id = a.user_id"
@@ -149,14 +158,17 @@ def _claim() -> dict | None:
         if verdict != "send":
             _set(conn, job["id"], "dropped", verdict)
             return {"outcome": "dropped"}
-        if job["digest"] and _batch(conn, job, at) != job["id"]:
-            return {"outcome": "batched"}
+        count = 1
+        if job["digest"]:
+            first, count = _batch(conn, job, at)
+            if first != job["id"]:
+                return {"outcome": "batched"}
         conn.execute(
             "UPDATE deliveries SET status = 'sending', attempts = attempts + 1, due_at = %s"
             " WHERE id = %s",
             (at + LEASE, job["id"]),
         )
-        return dict(job, attempts=job["attempts"] + 1)
+        return dict(job, attempts=job["attempts"] + 1, count=count)
 
 
 def _recheck(conn, job: dict, at: datetime) -> tuple[str, datetime | None]:
@@ -190,7 +202,7 @@ def _recheck(conn, job: dict, at: datetime) -> tuple[str, datetime | None]:
     return "send", None
 
 
-def _batch(conn, job: dict, at: datetime) -> uuid.UUID:
+def _batch(conn, job: dict, at: datetime) -> tuple[uuid.UUID, int]:
     """One summary push per device. The most important alert represents the batch."""
     rows = conn.execute(
         "SELECT d.id, a.event FROM deliveries d JOIN alerts a ON a.id = d.alert_id"
@@ -200,10 +212,17 @@ def _batch(conn, job: dict, at: datetime) -> uuid.UUID:
     ).fetchall()
     rows.sort(key=lambda r: (-LEVELS.get(r["event"], 1), r["id"] != job["id"], str(r["id"])))
     if not rows:
-        return job["id"]
+        return job["id"], 1
+    first = rows[0]["id"]
     for r in rows[1:]:
-        _set(conn, r["id"], "batched", "")
-    return rows[0]["id"]
+        # Names the push that stands for it, so that push can say how many it carries.
+        _set(conn, r["id"], "batched", str(first))
+    carried = conn.execute(
+        "SELECT count(*) AS n FROM deliveries WHERE device_id = %s AND status = 'batched'"
+        " AND detail = %s",
+        (job["device_id"], str(first)),
+    ).fetchone()["n"]
+    return first, 1 + carried
 
 
 def _set(conn, delivery_id, status: str, detail: str) -> None:

@@ -279,19 +279,30 @@ test("Old alerts wait behind a button", async () => {
   await screen.findByText("Reason 101");
   screen.getByText("Reason 1");
 });
-test("A tapped notification shows the record with its buttons and the new alert", async () => {
+test("A tapped notification opens the alerts with the new one, also over a record", async () => {
   render(<Home />);
   await screen.findByText("About CVE-2026-1000");
+  await tap("Details");
+  await screen.findByText("‹ Feed");
   alerts = [alertOf(2), alertOf(1)];
+  // A remote notification of an older server or a summary may carry nothing at all.
+  await act(async () =>
+    mockTapped({ notification: { request: { content: { data: null } } } }),
+  );
+  await screen.findByText("Reason 2");
+  screen.getByText("Reason 1");
+  expect(screen.queryByText("‹ Feed")).toBeNull();
+  expect(asked.filter((a) => a.startsWith("GET alerts/"))).toHaveLength(0);
+});
+test("The sample of a notification sound opens nothing", async () => {
+  render(<Home />);
+  await screen.findByText("About CVE-2026-1000");
   await act(async () =>
     mockTapped({
-      notification: { request: { content: { data: { alertId: "a2" } } } },
+      notification: { request: { content: { data: { sample: true } } } },
     }),
   );
-  await screen.findByText("About CVE-2026-1002");
-  await screen.findByText("Planned");
-  await tap("Alerts");
-  await screen.findByText("Reason 2");
+  expect(screen.queryByText("Reason 1")).toBeNull();
 });
 test("Coming back to the app brings new alerts, and stays quiet offline", async () => {
   const change = jest.spyOn(AppState, "addEventListener");
