@@ -96,7 +96,24 @@ FIX = {
         "After updating, compare the installed version with the fixed version in the vendor source.",
     ),
 }
-PUSH = ("Kontrol etmen gereken yeni bir uyarı var.", "A new alert needs your attention.")
+# The banner names the product and the vulnerability. The version stays in the app.
+PUSH = {
+    "one": ("{p} için yeni uyarı: {c}", "New alert for {p}: {c}"),
+    "bare": ("Yeni uyarı: {c}", "New alert: {c}"),
+    "many": (
+        "{n} yeni uyarın var. En önemlisi {p}: {c}",
+        "You have {n} new alerts. The most important is {p}: {c}",
+    ),
+    "many_bare": (
+        "{n} yeni uyarın var. En önemlisi {c}",
+        "You have {n} new alerts. The most important is {c}",
+    ),
+}
+
+
+def push(lang: str, cve_id: str, product: str | None, count: int = 1) -> str:
+    key = ("many" if count > 1 else "one") if product else ("many_bare" if count > 1 else "bare")
+    return pick(PUSH[key], lang).format(p=product, c=cve_id, n=count)
 
 
 def pick(pair: tuple[str, str], lang: str) -> str:

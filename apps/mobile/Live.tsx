@@ -250,13 +250,16 @@ export default function Live({
         look(first);
       }
     });
-    const show = (cve: S["Cve"]) => {
+    // A tapped notification leads to the list of alerts, where the new one is on top.
+    const show = () => {
       dismiss();
+      open(undefined);
+      editing(undefined);
       declare(undefined);
       begin(undefined);
       read(false);
       showOffline(false);
-      open(cve);
+      go(3);
       // The alert is newer than the lists on the screen.
       freshen();
     };

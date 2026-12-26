@@ -65,7 +65,7 @@ apps/mobile içinde npm ci sonrasında, repo kökünden `node scripts/check-back
 
 OpenAPI 3.1, API 1.4.0, /v1. Hesap yalnız bearer oturumundan belirlenir. Apple ve Google kimlik belirteçleri sunucuda doğrulanmalı. Tek kullanımlık challenge, sağlayıcıya bağlı doğrulama, refresh rotasyonu ve logout iptali gereklidir. Google SDK akışında nonce bağlama henüz doğrulanmadı. Sunucu kabul kuralları kesinleşmeden canlı kullanım yapılmamalı.
 
-APNs doğrudan cihaz tokenı, environment ve permission kullanır. Bildirimde opak alertId ve genel metin bulunur. Oturumla alerts/{id} ardından cves/{cveId} okunur. Çıkışta cihaz bağını sunucuda da kaldırın. Gerçek gönderim ve tekrar denemeler M4'te kontrol edilecek.
+APNs doğrudan cihaz tokenı, environment ve permission kullanır. Bildirim metni ürün adını ve CVE kodunu taşır, sürümü ve hesabı taşımaz; günlük özette uyarı sayısı ve en önemlisi yazar. Yük ayrıca opak alertId içerir. iPhone'da bildirime dokunmak Uyarılar sekmesini açar (kullanıcı kararı, 26 Aralık 2026). Çıkışta cihaz bağını sunucuda da kaldırın. Gerçek gönderim ve tekrar denemeler M4'te kontrol edilecek.
 
 CVE kaydı, üretici bülteni, CISA KEV ve FIRST EPSS verilerini kaynak ve zaman bilgisiyle ayırın. Demo aralığı yalnız sentetik ürüne aittir. Liste sıralamasında eşitlikleri cveId ile çözün. Örnekler ve kararlar contracts altında. Açık konular için TEST_REPORT.md dosyasına bakın.
 

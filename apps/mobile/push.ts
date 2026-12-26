@@ -113,23 +113,18 @@ function poll(client: Api) {
 }
 export function observe(
   client: Api,
-  show: (c: components["schemas"]["Cve"]) => void,
+  /** The person tapped a notification of ours. */
+  show: () => void,
   fail: () => void,
   /** The app is in front again after a while in the background. */
   back?: () => void,
 ) {
   let active = true;
   async function handle(r: N.NotificationResponse | null) {
-    const id = r?.notification.request.content.data.alertId;
-    if (typeof id !== "string" || !active) return;
+    // The sample of a sound is no alert. Every other one of ours is, whatever it carries.
+    if (!r || r.notification.request.content.data?.sample || !active) return;
     await N.clearLastNotificationResponseAsync();
-    const alert = await client.call<components["schemas"]["Alert"]>(
-      "alerts/" + encodeURIComponent(id),
-    );
-    const c = await client.call<components["schemas"]["Cve"]>(
-      "cves/" + encodeURIComponent(alert.cveId),
-    );
-    if (active) show(c);
+    if (active) show();
   }
   const response = N.addNotificationResponseReceivedListener((r) =>
     handle(r).catch(fail),

@@ -345,6 +345,8 @@ def test_digest_is_one_push(ann, phone):
     assert phone.deliver() == 1
     high = next(a for a in sign_in("ann").alerts() if a["event"] == "high")
     assert high["id"].encode() in phone.requests[0].content
+    banner = json.loads(phone.requests[0].content)["aps"]["alert"]["body"]
+    assert banner == "2 yeni uyarın var. En önemlisi DEMO • Örnek Bulut Geçidi: " + high["cveId"]
 
 
 def test_snooze_and_deferred_finding_ring_once(ann, phone):
@@ -413,9 +415,11 @@ def test_push_request(ann, phone):
     text = r.content.decode()
     # The path expo-notifications reads on iOS.
     assert '"body": {"alertId": "' + alert in text
-    assert "A new alert" in text
+    # The banner says which product and which vulnerability, and nothing else about the account.
+    banner = json.loads(text)["aps"]["alert"]["body"]
+    assert banner == "New alert for DEMO • Örnek Bulut Geçidi: " + ann.alerts()[0]["cveId"]
     assert json.loads(text)["aps"]["sound"] == "ghost.wav"
-    for private in ("4.2.1", "CVE-", "DEMO", "Geçidi", "ann"):
+    for private in ("4.2.1", "ann"):
         assert private not in text
 
 
